@@ -11,17 +11,13 @@
 
 ## 2. Оплата заказов с /start/
 
-1. Зарегистрируйте магазин в **ЮKassa** (нужен ИП или самозанятый, договор онлайн).
-2. В ЮKassa: Интеграция → ключи API → скопируйте `shopId` и секретный ключ.
-3. В ЮKassa: Интеграция → HTTP-уведомления → адрес `https://devlarion.ru/api/order/yookassa`, событие `payment.succeeded`.
-4. На сервере: `nano /opt/devlarion/classic/server/orders/.env`
-   - `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY` — из шага 2;
-   - `YOOKASSA_RECEIPT=on`, если подключена онлайн-касса (чеки по 54-ФЗ; для самозанятого чек выдаёт «Мой налог», тогда оставьте `off`);
-   - `TELEGRAM_BOT_TOKEN` — токен @devlarion_ai (BotFather), `OWNER_CHAT_ID` — ваш ID (бот ответит на `/id`).
-5. `systemctl restart devlarion-orders`. Пока ключей нет, заказ приходит вам в Telegram, а посетитель видит «Илья пришлёт ссылку на оплату».
-6. **Тест:** сделайте заказ на 1 ₽-тарифе в тестовом магазине ЮKassa (тестовые ключи) до боевых.
+Способ оплаты выбирается по языку сайта (файл `server/orders/.env` на сервере):
 
-Заказы лежат в `/var/lib/devlarion-orders/orders.jsonl`. После оплаты вам приходит «✅ Оплачен заказ» с анкетой клиента. Дальше вы собираете сайт и бота по выбранному дизайну и пишете клиенту.
+- **Для зарубежных клиентов (devlarion.com): крипто через xRocket.** В Telegram: @xRocket → Pay → создайте приложение и скопируйте API-ключ в `XROCKET_API_KEY`. `PAYMENT_PROVIDER_EN=xrocket`, курс для пересчёта рублей в USDT: `RUB_PER_USD`. Посетитель получает ссылку на счёт в USDT, а вы получаете «✅ Оплачен заказ (крипто)» только после того, как сервер сам перечитал счёт в xRocket.
+- **Для российских клиентов (devlarion.ru): `PAYMENT_PROVIDER_RU=manual`.** Заказ приходит вам в Telegram, вы отправляете ссылку на оплату. Когда выберете платёжный сервис, добавим его в `server/orders/handler.mjs` по образцу xRocket (около 30 строк). ЮKassa в коде есть как необязательный вариант.
+- Токен бота и ID для уведомлений: `TELEGRAM_BOT_TOKEN`, `OWNER_CHAT_ID` (бот ответит на `/id`), `TELEGRAM_API_BASE=http://127.0.0.1:8088` (мост через Ригу).
+
+После правки: `systemctl restart devlarion-orders`. Заказы лежат в `/var/lib/devlarion-orders/orders.jsonl`. Проверку делайте с тестовым счётом на минимальную сумму.
 
 ## 3. Где что менять
 

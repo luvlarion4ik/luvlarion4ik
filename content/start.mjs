@@ -78,8 +78,8 @@ export function renderStartPage(lang, { home, tg, icons }) {
   ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("")}</section>`;
 
   const steps = `<section class="section wrap"><h2>${l("Как это работает", "How it works")}</h2><ol class="st-steps">${(ru
-    ? [["Выберите тариф и дизайн", "Ниже на странице, это займёт пару минут."], ["Расскажите о бизнесе", "Название, услуги, цены, контакты и фото. Можно прислать позже в Telegram."], ["Оплатите онлайн", "Картой или через СБП. Чек придёт на почту."], ["Получите сайт и бота", "Через 1–3 рабочих дня пришлём ссылки и покажем, как всё работает."]]
-    : [["Choose a plan and design", "Further down this page, it takes a couple of minutes."], ["Tell us about the business", "Name, services, prices, contacts and photos. You can send them later in Telegram."], ["Pay online", "By card or SBP. The receipt arrives by email."], ["Get your site and bot", "In 1–3 working days we send the links and show you how it all works."]]
+    ? [["Выберите тариф и дизайн", "Ниже на странице, это займёт пару минут."], ["Расскажите о бизнесе", "Название, услуги, цены, контакты и фото. Можно прислать позже в Telegram."], ["Оплатите", "Ссылку на оплату вы получите сразу после заказа или от Ильи в Telegram. Чек придёт на почту."], ["Получите сайт и бота", "Через 1–3 рабочих дня пришлём ссылки и покажем, как всё работает."]]
+    : [["Choose a plan and design", "Further down this page, it takes a couple of minutes."], ["Tell us about the business", "Name, services, prices, contacts and photos. You can send them later in Telegram."], ["Pay", "You get a payment link right after ordering. Crypto (USDT via xRocket) and invoices are supported."], ["Get your site and bot", "In 1–3 working days we send the links and show you how it all works."]]
   ).map(([h, p], i) => `<li class="reveal" style="--d:${i * 70}ms"><span>${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join("")}</ol></section>`;
 
   const planCards = `<section id="plans" class="section wrap"><div class="sec-head"><h2>${l("Тарифы", "Plans")}</h2><p class="lede">${l("Небольшим компаниям хватит «Старта». Если нужны запись, MAX и CRM, берите «Бизнес». Для задач крупнее соберём проект под вас.", "Start covers most small businesses. Choose Business for booking, MAX and a CRM. For bigger needs we scope a project with you.")}</p></div>
@@ -100,7 +100,7 @@ export function renderStartPage(lang, { home, tg, icons }) {
   </section>`;
 
   const order = `<section id="order" class="section wrap st-order" data-start-order data-telegram="${esc(tg)}">
-    <div class="sec-head"><h2>${l("Соберите заказ", "Build your order")}</h2><p class="lede">${l("Итог пересчитывается сразу. Оплата проходит на защищённой странице платёжной системы.", "The total updates as you go. Payment happens on the payment provider’s secure page.")}</p></div>
+    <div class="sec-head"><h2>${l("Соберите заказ", "Build your order")}</h2><p class="lede">${l("Итог пересчитывается сразу. Оплата проходит по защищённой ссылке платёжного сервиса.", "The total updates as you go. Payment happens through a secure link from the payment service.")}</p></div>
     <form class="st-form" novalidate>
       <fieldset class="st-group"><legend>${l("1. Тариф", "1. Plan")}</legend><div class="st-options">${plans.filter(p => p.price !== null).map((p, i) => `<label class="st-option"><input type="radio" name="plan" value="${p.id}" ${i === 0 ? "checked" : ""}><span><b>${p[lang].name}</b><small>${money(p.price)}</small></span></label>`).join("")}</div></fieldset>
       <fieldset class="st-group"><legend>${l("2. Дизайн", "2. Design")}</legend><div class="st-designs">${designs.map((d, i) => `<label class="st-design"><input type="radio" name="design" value="${d.id}" ${i === 0 ? "checked" : ""}><span class="st-swatch" style="--a:${d.colors[0]};--b:${d.colors[1]};--c:${d.colors[2]}"><i></i><i></i><i></i></span><b>${d[lang][0]}</b><small>${d[lang][1]}</small></label>`).join("")}</div></fieldset>
@@ -130,13 +130,13 @@ export function renderStartPage(lang, { home, tg, icons }) {
     ["Что нужно от меня?", "Название, список услуг с ценами, контакты, логотип и несколько фото. Если чего-то нет, подберём фото и напишем тексты (это доп. опция)."],
     ["Кому принадлежат сайт и бот?", "Вам. Домен регистрируем на вас, бота создаём в вашем аккаунте Telegram, исходники передаём по запросу."],
     ["Можно потом расширить?", "Да. Пакет можно развить до «Бизнеса» или полноценного проекта: доплачиваете только разницу в работах."],
-    ["Как проходит оплата?", "Онлайн картой или через СБП, на странице платёжной системы. Для компаний можем выставить счёт: напишите в Telegram."],
+    ["Как проходит оплата?", "По ссылке на оплату, которую вы получите после заказа. Компаниям выставляем счёт: напишите в Telegram."],
   ] : [
     ["How is the package different from bespoke work?", "The package uses a ready design and a tested bot flow, so it’s cheaper and faster. Bespoke projects start at 25,000 ₽ for a site and 20,000 ₽ for a bot, with structure and features made for you."],
     ["What do you need from me?", "Name, services and prices, contacts, a logo and a few photos. If something is missing, we can pick photos and write copy (an extra)."],
     ["Who owns the site and bot?", "You do. The domain is registered to you, the bot is created in your Telegram account and source files are handed over on request."],
     ["Can I extend it later?", "Yes. You can grow it into Business or a full project and pay only for the difference in work."],
-    ["How does payment work?", "Online by card or SBP on the payment provider’s page. Companies can get an invoice: message us in Telegram."],
+    ["How does payment work?", "You pay by a link you receive after ordering: crypto (USDT through xRocket) or an invoice for companies. Message us in Telegram for other options."],
   ]).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>`;
 
   return `<div class="st-page">${hero}${facts}${steps}${planCards}${audiences}${order}${faq}</div>`;

@@ -1,8 +1,13 @@
 // Orders for the "website + bot" package. Web-standard Request in, Response out.
 //   POST /api/order           create an order; returns { id, paymentUrl? }
 //   POST /api/order/yookassa  YooKassa webhook; the payment is re-read from the API before it counts
+// Payment providers (chosen per language, so Russian and foreign customers can pay differently):
+//   PAYMENT_PROVIDER_RU=manual|yookassa   PAYMENT_PROVIDER_EN=xrocket|manual|yookassa
+//   manual   = no online payment: the order reaches the owner, who sends a payment link
+//   xrocket  = crypto invoice in USDT through xRocket Pay (XROCKET_API_KEY)
 // Environment:
 //   ALLOWED_ORIGINS=https://devlarion.ru,https://devlarion.com
+//   XROCKET_API_KEY, RUB_PER_USD               (xRocket: rubles are converted to USDT at RUB_PER_USD)
 //   YOOKASSA_SHOP_ID, YOOKASSA_SECRET_KEY      (without them orders still arrive, just without a payment link)
 //   YOOKASSA_RECEIPT=on                        (send a 54-FZ receipt; needs online cash register in YooKassa)
 //   TELEGRAM_BOT_TOKEN, OWNER_CHAT_ID          (owner notifications)
@@ -63,6 +68,23 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
     return { paymentId: data.id, url: data.confirmation.confirmation_url };
   }
 
+  async function createXRocket(env, order, returnUrl) {
+    const rate = Number(env.RUB_PER_USD) > 0 ? Number(env.RUB_PER_USD) : 80;
+    const amount = Math.max(1, Math.round(order.once / rate * 100) / 100);
+    const response = await http('https://pay.xrocket.tg/tg-invoices', {
+      method: 'POST', headers: { 'Rocket-Pay-Key': env.XROCKET_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        amount, currency: 'USDT', numPayments: 1, description: ('Devlarion: website and bot, order ' + order.id.slice(0, 8)).slice(0, 1000),
+        hiddenMessage: 'Thank you! Ilia will contact you to confirm the details.', payload: order.id, expiredIn: 3600,
+        callbackUrl: returnUrl,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    const link = data?.data?.link;
+    if (!response.ok || !data?.success || !link) throw new Error('xrocket ' + response.status);
+    return { paymentId: String(data.data.id), url: link, amount };
+  }
+
   return async function handle(request, env = {}, ip = '') {
     const url = new URL(request.url);
     const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map(item => item.trim()).filter(Boolean);
@@ -85,6 +107,21 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
       return json({ ok: true });
     }
 
+    if (url.pathname.endsWith('/api/order/xrocket') && request.method === 'POST') {
+      const event = await request.json().catch(() => null);
+      const invoiceId = event?.data?.id ?? event?.id;
+      if (!invoiceId || !env.XROCKET_API_KEY) return json({ ok: true });
+      // Never trust the webhook body: read the invoice back from xRocket.
+      const response = await http('https://pay.xrocket.tg/tg-invoices/' + encodeURIComponent(invoiceId), { headers: { 'Rocket-Pay-Key': env.XROCKET_API_KEY } });
+      const invoice = (await response.json().catch(() => ({})))?.data;
+      const orderId = invoice?.payload;
+      const order = orderId && await store.get(orderId);
+      if (!order || invoice.status !== 'paid' || order.status === 'paid' || String(order.paymentId) !== String(invoice.id)) return json({ ok: true });
+      await store.update(orderId, { status: 'paid', paidAt: new Date(now()).toISOString() });
+      await notify(env, summary(order, '✅ Оплачен заказ (крипто)'));
+      return json({ ok: true });
+    }
+
     if (!url.pathname.endsWith('/api/order')) return json({ error: 'not_found' }, 404);
     if (request.method !== 'POST') return json({ error: 'method' }, 405);
     if (allowed.length && !allowed.includes(origin)) return json({ error: 'forbidden_origin' }, 403);
@@ -101,16 +138,21 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
     await store.add(order);
 
     let paymentUrl = '';
-    if (env.YOOKASSA_SHOP_ID && env.YOOKASSA_SECRET_KEY) {
-      const site = allowed.includes(origin) ? origin : (allowed[0] || 'https://devlarion.ru');
-      const back = typeof input.returnUrl === 'string' && input.returnUrl.startsWith(site + '/') ? input.returnUrl : site + '/start/#thanks';
-      try {
+    const provider = String(order.lang === 'en' ? (env.PAYMENT_PROVIDER_EN || (env.XROCKET_API_KEY ? 'xrocket' : 'manual')) : (env.PAYMENT_PROVIDER_RU || (env.YOOKASSA_SHOP_ID ? 'yookassa' : 'manual')));
+    const site = allowed.includes(origin) ? origin : (allowed[0] || 'https://devlarion.ru');
+    const back = typeof input.returnUrl === 'string' && input.returnUrl.startsWith(site + '/') ? input.returnUrl : site + '/start/#thanks';
+    try {
+      if (provider === 'yookassa' && env.YOOKASSA_SHOP_ID && env.YOOKASSA_SECRET_KEY) {
         const payment = await createPayment(env, order, back);
         paymentUrl = payment.url;
-        await store.update(order.id, { status: 'awaiting_payment', paymentId: payment.paymentId });
-      } catch (error) {
-        console.error(error.message);
+        await store.update(order.id, { status: 'awaiting_payment', provider, paymentId: payment.paymentId });
+      } else if (provider === 'xrocket' && env.XROCKET_API_KEY) {
+        const payment = await createXRocket(env, order, back);
+        paymentUrl = payment.url;
+        await store.update(order.id, { status: 'awaiting_payment', provider, paymentId: payment.paymentId, usdt: payment.amount });
       }
+    } catch (error) {
+      console.error(error.message);
     }
     await notify(env, summary(order, paymentUrl ? '🧾 Новый заказ, ждёт оплаты' : '🧾 Новый заказ (без онлайн-оплаты, пришлите ссылку)'));
     return json({ id: order.id, paymentUrl });

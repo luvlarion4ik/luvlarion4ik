@@ -54,3 +54,29 @@ test('foreign origins and broken input are refused', async () => {
   assert.equal((await send({ ...valid, email: 'nope' })).status, 400);
   assert.equal((await send({ ...valid, plan: 'company' })).status, 400);
 });
+
+test('foreign customers get an xRocket USDT invoice and the webhook re-reads it before marking paid', async () => {
+  const rows = [];
+  const store = {
+    async add(order) { rows.push(order); },
+    async get(id) { return rows.filter(row => row.id === id).reduce((acc, row) => ({ ...acc, ...row }), null); },
+    async update(id, patch) { rows.push({ id, ...patch }); },
+  };
+  const calls = [];
+  const http = async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url.endsWith('/tg-invoices')) return new Response(JSON.stringify({ success: true, data: { id: 77, link: 'https://t.me/xrocket?start=inv_77' } }), { status: 200 });
+    if (url.includes('/tg-invoices/77')) return new Response(JSON.stringify({ success: true, data: { id: 77, status: 'paid', payload: 'order-1' } }), { status: 200 });
+    return new Response('{}', { status: 200 });
+  };
+  const handle = createOrderHandler({ store, fetch: http, id: () => 'order-1' });
+  const env = { ALLOWED_ORIGINS: 'https://devlarion.com', XROCKET_API_KEY: 'k', RUB_PER_USD: '80' };
+  const post = (path, body) => handle(new Request('https://devlarion.com' + path, { method: 'POST', headers: { origin: 'https://devlarion.com', 'content-type': 'application/json' }, body: JSON.stringify(body) }), env, '1.1.1.1');
+  const result = await (await post('/api/order', { ...valid, lang: 'en' })).json();
+  assert.equal(result.paymentUrl, 'https://t.me/xrocket?start=inv_77');
+  const sent = JSON.parse(calls[0].init.body);
+  assert.equal(sent.currency, 'USDT');
+  assert.equal(sent.amount, 224.75);
+  await post('/api/order/xrocket', { data: { id: 77 } });
+  assert.equal(rows.filter(row => row.id === 'order-1').reduce((a, r) => ({ ...a, ...r }), {}).status, 'paid');
+});

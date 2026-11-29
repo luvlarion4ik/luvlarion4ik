@@ -4,27 +4,27 @@ Devlarion development studio · Ilia Larionov
 
 I help businesses take enquiries and cut manual work. I build catalogue websites, booking bots and tools that connect the systems your team uses.
 
-[View our work](http://localhost:8081/#work) · [Estimate a project](http://localhost:8081/#quiz) · [Growth Map](http://localhost:8081/growth-map/) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
+[View our work](https://devlarion.com/#work) · [Estimate a project](https://devlarion.com/#quiz) · [Growth Map](https://devlarion.com/growth-map/) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
 
 ## Who we work with
 
-- [Self-employed and sole traders](http://localhost:8081/self-employed/)
-- [Small and medium businesses](http://localhost:8081/business/)
-- [Enterprise](http://localhost:8081/enterprise/)
+- [Self-employed and sole traders](https://devlarion.com/self-employed/)
+- [Small and medium businesses](https://devlarion.com/business/)
+- [Enterprise](https://devlarion.com/enterprise/)
 
 ## Growth
 
-- [Why businesses need a website](http://localhost:8081/why-website/)
-- [SEO](http://localhost:8081/seo/)
-- [GEO (AI search)](http://localhost:8081/geo/)
-- [Support](http://localhost:8081/support/)
-- [Why a bundle is better](http://localhost:8081/bundle/)
+- [Why businesses need a website](https://devlarion.com/why-website/)
+- [SEO](https://devlarion.com/seo/)
+- [GEO (AI search)](https://devlarion.com/geo/)
+- [Support](https://devlarion.com/support/)
+- [Why a bundle is better](https://devlarion.com/bundle/)
 
 ## Project pricing
 
-- [Enquiry website](http://localhost:8081/#small-business) — from ≈ $305
-- [Telegram or MAX bot](http://localhost:8081/#small-business) — from ≈ $244
-- [Catalogue mini app](http://localhost:8081/#small-business) — from ≈ $671
+- [Enquiry website](https://devlarion.com/#small-business) — from ≈ $305
+- [Telegram or MAX bot](https://devlarion.com/#small-business) — from ≈ $244
+- [Catalogue mini app](https://devlarion.com/#small-business) — from ≈ $671
 
 For companies of any size, we tailor the terms and discuss any applicable discount. We send the final quote after our call.
 
@@ -37,7 +37,7 @@ For companies of any size, we tailor the terms and discuss any applicable discou
 
 ## Devlarion products
 
-- [AuraWatch](http://localhost:8081/aurawatch/) — An assistant for iPhone and Apple Watch, currently in closed beta. Silent Prompter displays a suggestion on the dimmed watch face.
+- [AuraWatch](https://devlarion.com/aurawatch/) — An assistant for iPhone and Apple Watch, currently in closed beta. Silent Prompter displays a suggestion on the dimmed watch face.
 - **City Technologies** — We are integrating a commercial service into a public-sector platform to simplify access for users. Project details are covered by a confidentiality agreement.
 - **Larion Keyway** — A keyboard-driven macOS app based on Magerko’s open-source Copilot. We are preparing a licensed commercial release.
 - **Cognivue** — A tool for teams exploring how an audience might respond to an interface or advertising creative before launch.
