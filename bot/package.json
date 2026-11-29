@@ -1,0 +1,17 @@
+{
+  "name": "devlarion-telegram-contact",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check tgcloud/handlers/message.js && node --check tgcloud/handlers/callback_query.js && node --check tgcloud/lib/contact.js && node --check tgcloud/lib/growth.js && node --check tgcloud/lib/store.js && node --check tgcloud/schema.js",
+    "status": "tgcloud status"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "0.2.0"
+  }
+}
