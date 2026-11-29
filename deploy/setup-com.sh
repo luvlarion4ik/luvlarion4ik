@@ -12,8 +12,6 @@ scp() { command scp $O "$@"; }
 scp -q "$REPO/deploy/nginx-devlarion-com.conf" "$HOST:/etc/nginx/sites-available/devlarion-com.conf"
 scp -q "$REPO/deploy/nginx-devlarion-ru-redirects.conf" "$HOST:/etc/nginx/snippets/devlarion-ru-redirects.conf"
 scp -q "$REPO/deploy/nginx-devlarion-orders.conf" "$HOST:/etc/nginx/snippets/devlarion-orders.conf"
-scp -q "$REPO/deploy/nginx-devlarion-cache.conf" "$HOST:/etc/nginx/snippets/devlarion-cache.conf"
-scp -q "$REPO/server/growth-map/deploy/nginx.conf" "$HOST:/etc/nginx/snippets/devlarion-gm-ai.conf"
 scp -q "$REPO/server/orders/devlarion-orders.service" "$HOST:/etc/systemd/system/devlarion-orders.service"
 
 ssh "$HOST" bash -s <<'REMOTE'

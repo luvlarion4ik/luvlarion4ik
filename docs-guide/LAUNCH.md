@@ -53,3 +53,10 @@
 - [ ] Бот отвечает на `/map` и присылает карту.
 - [ ] В оферте/политике указаны реквизиты (раздел «Конфиденциальность», `content/site.json` → `legal`).
 - [ ] Вы можете собрать сайт и бота за 1–3 дня по любому из 4 дизайнов (подготовьте шаблоны заранее).
+
+## 7. Как сейчас устроен сервер (выложено 30.11.2026)
+
+- **devlarion.com** (английская версия, HTTPS) раздаётся из `/opt/devlarion/site-v2/dist/en`, nginx-конфиг `/etc/nginx/sites-available/devlarion-com.conf`, сертификат Let's Encrypt (обновляется certbot).
+- **Служба заказов** `devlarion-orders` (порт 8790), настройки `/opt/devlarion/site-v2/server/orders/.env`.
+- **devlarion.ru** пока остаётся на прежней сборке (`/opt/devlarion/classic`), чтобы не потерять кабинет со Studio и капчу Карты роста, которых нет в этой ветке. Копия nginx до изменений: `/opt/devlarion/backups/nginx-before-com-*`.
+- Обновить .com после правок: `rsync` репозитория в `/opt/devlarion/site-v2/` и `node scripts/build.mjs` от пользователя `devlarion`.
