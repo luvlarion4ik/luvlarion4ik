@@ -1,30 +1,21 @@
 /* Devlarion: тёплая бумага, медный акцент и общие темы сайта. */
-:root {
-  --paper:#f5f1e9; --ink:#231e19; --sub:#635b52; --rule:#c9c2b7; --surface:#eee8dd;
-  --accent:#964c32; --night:#211d1b; --light:#faf4ea; --ok:#3d704b; --warn:#865215; --bad:#a23a32;
+/* Same three themes as the site (docs/assets/v2.css): copper, sky, midnight. */
+:root, :root[data-theme=copper] {
+  --paper:#fffdfa; --ink:#1f1a16; --sub:#5f574e; --rule:#e2d9cc; --rule-strong:#cbbfae; --surface:#f5efe6; --canvas:#ebe3d8;
+  --accent:#9a4a2e; --night:#1f1a16; --light:#faf5ee; --ok:#2f6b42; --warn:#8a5410; --bad:#a8322b;
   --edge:clamp(1rem, 4vw, 2.5rem);
   --card-pad:clamp(1.05rem, 2.7vw, 1.85rem);
   color-scheme:light;
 }
+:root[data-theme=sky] {
+  --paper:#ffffff; --ink:#14181b; --sub:#56626b; --rule:#dde4ea; --rule-strong:#c3ced7; --surface:#f0f4f7; --canvas:#d9e3ea;
+  --accent:#245f9e; --night:#14181b; --light:#ffffff; --ok:#2f6b42; --warn:#8a5410; --bad:#a8322b;
+  color-scheme:light;
+}
 :root[data-theme=midnight] {
-  --paper:#18212a; --ink:#f1ede4; --sub:#c4c8cd; --rule:#49535e; --surface:#202c39;
-  --accent:#e8ac8c; --night:#14191d; --ok:#7fc495; --warn:#e3b06a; --bad:#ef8a80;
+  --paper:#16191c; --ink:#eeeae3; --sub:#a3a9af; --rule:#2b3035; --rule-strong:#3c4248; --surface:#1e2226; --canvas:#0d0f11;
+  --accent:#e4a585; --night:#0d0f11; --light:#f2eee8; --ok:#7fc495; --warn:#e3b06a; --bad:#ef8a80;
   color-scheme:dark;
-}
-:root[data-theme=sage] {
-  --paper:#eff1e8; --ink:#202920; --sub:#4e604f; --rule:#bdc9b9; --surface:#e4e9dc;
-  --accent:#435f48; --night:#1c241e;
-}
-:root[data-theme=bordeaux] {
-  --paper:#f5ebe9; --ink:#392024; --sub:#694e51; --rule:#d5bfc0; --surface:#ecdedd;
-  --accent:#853c46; --night:#2b161b;
-}
-@media (prefers-color-scheme:dark) {
-  :root:not([data-theme]) {
-    --paper:#18212a; --ink:#f1ede4; --sub:#c4c8cd; --rule:#49535e; --surface:#202c39;
-    --accent:#e8ac8c; --night:#14191d; --ok:#7fc495; --warn:#e3b06a; --bad:#ef8a80;
-    color-scheme:dark;
-  }
 }
 
 * { box-sizing:border-box; }
@@ -504,3 +495,12 @@ h3 { font-size:clamp(1.2rem, 2vw, 1.55rem); }
 .ac-up-status:empty { display:none; }
 @media (prefers-reduced-motion:no-preference) { .ac-upload.is-drag .ac-upload-ico { animation:ac-bob .8s ease-in-out infinite alternate; } }
 @keyframes ac-bob { to { transform:translateY(-4px); } }
+
+/* v2 alignment: pill buttons, one typeface, quieter cards */
+body { font-family:'Bureau Sans', system-ui, sans-serif; }
+.ac-btn { border-radius:999px; }
+.ac-card { border-color:var(--rule); }
+/* plain labels instead of mono caps (the code field keeps its monospace digits) */
+.ac-eyebrow, .ac-table th, .ac-kpi small, .ac-day-title, .ac-step-n { font-family:inherit; text-transform:none; letter-spacing:0; }
+.ac-eyebrow { font-size:.9rem; font-weight:500; }
+h1, h2, h3 { font-family:'Bureau Sans', system-ui, sans-serif; letter-spacing:-.03em; }
