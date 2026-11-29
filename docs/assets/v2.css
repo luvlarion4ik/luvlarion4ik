@@ -269,3 +269,7 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 .pt-hero{display:block;padding-top:clamp(7rem,10vw,8.5rem)}.pt-hero-copy{max-width:52rem}
+/* legacy labels: drop the mono/caps "tech" look, keep the information */
+.pt-status,.pt-demo-badge,.pt-card small,.pt-log time,.pt-mode,.tech-list li,.gm-pane .gm-rec-kicker,.service-kicker,.case-type{font-family:inherit!important;text-transform:none!important;letter-spacing:0!important}
+.pt-log time,.pt-table td{font-variant-numeric:tabular-nums}
+.pt-status i{box-shadow:none}
