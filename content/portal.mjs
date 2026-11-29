@@ -365,7 +365,6 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
         <div class="actions">${portalLoginLink(lang, portal, tg)}<a class="ghost" href="${home}#quiz">${l('Рассчитать проект', 'Estimate a project')}</a></div>
         <p class="pt-status ${open ? 'pt-status--open' : ''}"><i aria-hidden="true"></i>${open ? l('Кабинет открыт', 'Portal is open') : l('Предпросмотр · регистрация откроется после тестовых приёмок', 'Preview · registration opens after test acceptance runs')}</p>
       </div>
-      <div class="pt-hero-art" aria-hidden="true">${art.orbit}<div class="pt-hero-mark"><devlarion-logo variant="mark" height="132" intro></devlarion-logo></div></div>
     </section>
     <section class="wrap pt-stage" aria-labelledby="pt-demo-title">
       <h2 id="pt-demo-title">${l('Как выглядит кабинет', 'What the portal looks like')}</h2>

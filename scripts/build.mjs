@@ -171,8 +171,7 @@ for(const lang of ["ru","en"]){
    <p>${l("© 2026 Devlarion. Все права на оригинальные материалы и дизайн защищены.","© 2026 Devlarion. All rights reserved for original materials and design.")}</p>
    <h2>${l("Компоненты сайта","Site components")}</h2>
    <ul>
-     <li>${link("Manrope · SIL OFL 1.1",brand+"fonts/manrope-OFL.txt")}</li>
-     <li>${link("JetBrains Mono · SIL OFL 1.1",brand+"fonts/jetbrainsmono-OFL.txt")}</li>
+     <li>${link("Onest · SIL OFL 1.1",brand+"fonts/onest-OFL.txt")}</li>
      <li>${link("Animateicons · MIT",asset+"licenses/animateicons.txt")}</li>
      <li>${link("Simple Icons · CC0",asset+"licenses/simple-icons.txt")}</li>
    </ul><p>${l("Названия и знаки сторонних сервисов принадлежат их владельцам.","Third-party names and marks belong to their owners.")}</p>
