@@ -8,6 +8,7 @@ const matchingCases = {
 };
 
 export function pageArt(lang, route, { asset, home, work }) {
+  if (route === 'private-ai/') return '<div class="page-art theme-art" aria-hidden="true"></div>';
   const caseId = matchingCases[route];
   if (!caseId) return '';
   const project = work.find(({ id }) => id === caseId);

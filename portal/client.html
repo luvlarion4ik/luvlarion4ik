@@ -7,47 +7,76 @@
   <title>Личный кабинет — Devlarion</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
   <link rel="stylesheet" href="/assets/brand/fonts.css">
-  <link rel="stylesheet" href="%%BASE%%static/account.css?v=studio-launch">
+  <link rel="stylesheet" href="%%BASE%%static/account.css?v=workspace-2">
   <script src="/assets/theme.js"></script>
-  <script defer src="%%BASE%%static/client.js?v=studio-launch"></script>
+  <script defer src="%%BASE%%static/client.js?v=workspace-2"></script>
 </head>
-<body data-base="%%BASE%%">
+<body class="ac-workspace-page" data-base="%%BASE%%">
   <a class="ac-skip" href="#main">К содержанию</a>
   <header class="ac-bar">
     <div class="ac-wrap">
-      <a class="ac-brand" href="%%SITE%%"><img src="/assets/brand/logo-horizontal-copper-light.svg" width="140" height="32" alt="Devlarion"></a>
+      <div class="ac-brand-line">
+        <a class="ac-brand" href="%%SITE%%" aria-label="Devlarion, главная">
+          <img class="ac-brand-light" src="/assets/brand/logo-horizontal-copper.svg" width="140" height="32" alt="">
+          <img class="ac-brand-dark" src="/assets/brand/logo-horizontal-copper-light.svg" width="140" height="32" alt="">
+        </a>
+        <span>Кабинет</span>
+      </div>
       <nav aria-label="Настройки кабинета">
-        <button type="button" class="ac-linkbtn" data-open-profile hidden>Профиль и логин</button>
-        <a href="%%BASE%%?mode=reset" data-password-settings hidden>Изменить пароль</a>
+        <div class="theme-picker ac-theme-picker" hidden>
+          <button type="button" aria-label="Цветовая тема" aria-expanded="false" aria-controls="theme-choices">
+            <svg class="ac-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9H12V3Z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5"/></svg>
+          </button>
+          <div id="theme-choices" hidden>
+            <fieldset class="ac-theme-options">
+              <legend>Цветовая тема</legend>
+              <label><input type="radio" name="theme-choice" value="auto"> Системная</label>
+              <label><input type="radio" name="theme-choice" value="copper"> Медь</label>
+              <label><input type="radio" name="theme-choice" value="sky"> Небо</label>
+              <label><input type="radio" name="theme-choice" value="midnight"> Тёмная</label>
+            </fieldset>
+          </div>
+        </div>
+        <button type="button" class="ac-linkbtn" aria-haspopup="dialog" data-open-profile hidden>Профиль</button>
         <form method="post" action="%%BASE%%logout"><button type="submit">Выйти</button></form>
       </nav>
     </div>
   </header>
   <main id="main" class="ac-main">
-    <div class="ac-wrap">
-      <div data-preview hidden class="ac-preview">Режим просмотра кабинета клиента. Отправка сообщений отключена.</div>
-      <div class="ac-hello">
-        <div>
-          <p class="ac-eyebrow">Личный кабинет</p>
-          <h1 data-hello>Мои проекты</h1>
-          <p class="ac-note" data-company hidden></p>
-          <p class="ac-note ac-caption" data-login-id hidden></p>
+    <div class="ac-wrap ac-workspace">
+      <div data-preview hidden class="ac-preview">Режим просмотра. Данные нельзя изменить.</div>
+      <aside class="ac-sidebar" aria-label="Рабочее пространство" data-workspace-sidebar hidden>
+        <div class="ac-project-picker" data-project-picker hidden>
+          <label for="ac-project-select">Ваши проекты</label>
+          <div class="ac-project-select-wrap"><select id="ac-project-select" data-project-select></select></div>
         </div>
-        <div class="ac-hello-actions">
-          <a class="ac-btn" href="%%STUDIO_URL%%">Открыть DevLarion Studio</a>
-          <button type="button" class="ac-btn ac-btn--ghost" data-new-request hidden>Новая заявка</button>
-          <a class="ac-btn ac-btn--ghost" href="%%SUPPORT%%">Написать команде в Telegram</a>
+        <div class="ac-workspace-tabs" data-workspace-tabs hidden></div>
+        <nav class="ac-workspace-tools" aria-label="Другие действия">
+          <button type="button" class="ac-btn ac-btn--outline" aria-haspopup="dialog" data-new-request hidden><span aria-hidden="true">+</span> Новая заявка</button>
+          <a href="#studio-projects" data-studio-nav hidden>Проекты Studio <span aria-hidden="true">↓</span></a>
+          <a href="%%SUPPORT%%" aria-label="Поддержка в Telegram">Поддержка <span aria-hidden="true">↗</span></a>
+        </nav>
+        <div class="ac-client-info">
+          <strong data-hello></strong>
+          <small data-company hidden></small>
+          <small data-login-id hidden></small>
         </div>
-      </div>
-      <section class="ac-studio-projects" id="studio-projects" aria-labelledby="ac-studio-projects-title" tabindex="-1" data-studio-projects hidden>
-        <h2 id="ac-studio-projects-title">Мои проекты</h2>
-        <div data-studio-project-list aria-busy="true">
-          <p class="ac-loading" role="status">Загружаем проекты Studio…</p>
+      </aside>
+      <div class="ac-workspace-main">
+        <div data-root aria-busy="true">
+          <h1 class="ac-loading-title">Мои проекты</h1>
+          <p class="ac-loading" role="status">Загружаем проекты…</p>
+          <noscript><p class="ac-note">Для просмотра проектов включите JavaScript.</p></noscript>
         </div>
-      </section>
-      <div data-root aria-busy="true">
-        <p class="ac-loading" role="status">Загружаем проекты…</p>
-        <noscript><p class="ac-note">Для просмотра проектов включите JavaScript.</p></noscript>
+        <section class="ac-studio-projects" id="studio-projects" aria-labelledby="ac-studio-projects-title" tabindex="-1" data-studio-projects hidden>
+          <div class="ac-studio-head">
+            <h2 id="ac-studio-projects-title">Проекты Studio</h2>
+            <a class="ac-btn ac-btn--ghost" href="%%STUDIO_URL%%">Открыть Studio <span aria-hidden="true">↗</span></a>
+          </div>
+          <div data-studio-project-list aria-busy="true">
+            <p class="ac-loading" role="status">Загружаем проекты Studio…</p>
+          </div>
+        </section>
       </div>
     </div>
   </main>
@@ -61,13 +90,14 @@
   <dialog class="ac-dialog" data-profile-dialog aria-labelledby="ac-profile-title">
     <form method="dialog" class="ac-stack" data-profile-form>
       <h2 id="ac-profile-title">Профиль</h2>
-      <p class="ac-note">Задайте удобный логин, чтобы входить без Telegram ID. Вход по @username и по Telegram ID тоже продолжит работать.</p>
-      <label class="ac-field"><span>Логин для входа</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="например, anna_sever"></label>
-      <small class="ac-note">3–32 символа: латиница, цифры и _. Начинается с буквы.</small>
+      <p class="ac-note">Можно входить по логину, @username или Telegram ID.</p>
+      <label class="ac-field"><span>Логин</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="например, anna_sever"></label>
+      <small class="ac-note">Начните с буквы. 3–32 символа: латиница, цифры и подчёркивание.</small>
       <label class="ac-field"><span>Как к вам обращаться</span><input name="name" maxlength="80"></label>
       <label class="ac-field"><span>Компания</span><input name="company" maxlength="120"></label>
-      <label class="ac-check"><input type="checkbox" name="notify" checked><span>Уведомления в Telegram: новые этапы, счета, сметы и ответы команды</span></label>
-      <div class="ac-danger"><span>Безопасность</span><button type="button" class="ac-btn ac-btn--ghost ac-btn--sm" data-logout-all>Выйти на всех устройствах</button></div>
+      <label class="ac-check"><input type="checkbox" name="notify" checked><span>Уведомления в Telegram</span></label>
+      <a href="%%BASE%%?mode=reset" data-password-settings>Изменить пароль</a>
+      <div class="ac-danger"><button type="button" class="ac-btn ac-btn--ghost ac-btn--sm" data-logout-all>Выйти на всех устройствах</button></div>
       <p class="ac-form-error" data-profile-error role="alert"></p>
       <div class="ac-dialog-actions"><button class="ac-btn" type="submit" value="save">Сохранить</button><button class="ac-btn ac-btn--ghost" type="button" data-close-dialog>Отмена</button></div>
     </form>
@@ -75,7 +105,6 @@
   <dialog class="ac-dialog" data-request-dialog aria-labelledby="ac-request-title">
     <form method="dialog" class="ac-stack" data-request-form>
       <h2 id="ac-request-title">Новая заявка</h2>
-      <p class="ac-note">Заявка сразу появится у команды и в вашем кабинете. Ответим в течение дня.</p>
       <fieldset class="ac-topics"><legend>Что нужно</legend>
         <label><input type="radio" name="topic" value="Сайт" checked><span>Сайт</span></label>
         <label><input type="radio" name="topic" value="Бот или мини-приложение"><span>Бот</span></label>

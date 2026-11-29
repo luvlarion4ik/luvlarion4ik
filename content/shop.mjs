@@ -77,7 +77,7 @@ export const hardware = [
       'https://www.apple.com/newsroom/2026/09/the-new-mac-mini-and-mac-studio-are-available-today/ — справочно: M6 от $899, M5 Pro от $1 699',
     ] },
     chips: {
-      M4: { ru: 'M4: 10 ядер CPU, 10 ядер GPU, до 32 ГБ памяти, 120 ГБ/с. Прошлое поколение из остатков — самый доступный вход: модели до ~8–14 млрд параметров в 4 бит.', en: 'M4: 10-core CPU, 10-core GPU, up to 32 GB, 120 GB/s. Previous generation from remaining stock, the cheapest entry: models up to ~8–14B parameters in 4-bit.' },
+      M4: { ru: 'M4: 10 ядер CPU, 10 ядер GPU, до 32 ГБ памяти, 120 ГБ/с. Штатный Ethernet 1 Гбит/с и Wi‑Fi 6E. Ориентир: модели до ~8–14 млрд параметров в 4 бит.', en: 'M4: 10-core CPU, 10-core GPU, up to 32 GB, 120 GB/s. Standard Gigabit Ethernet and Wi‑Fi 6E. Approximate capacity: models up to ~8–14B parameters in 4-bit.' },
       M6: { ru: 'M6: 12 ядер CPU, 12 ядер GPU, до 32 ГБ памяти, 170 ГБ/с. Модели до ~14 млрд параметров в 4 бит.', en: 'M6: 12-core CPU, 12-core GPU, up to 32 GB, 170 GB/s. Models up to ~14B parameters in 4-bit.' },
       'M5 Pro': { ru: 'M5 Pro: до 18 ядер CPU и 20 ядер GPU, до 64 ГБ памяти, 307 ГБ/с, Thunderbolt 5. С 64 ГБ — модели до ~70 млрд в 4 бит.', en: 'M5 Pro: up to 18-core CPU and 20-core GPU, up to 64 GB, 307 GB/s, Thunderbolt 5. With 64 GB: models up to ~70B in 4-bit.' },
     },
@@ -99,8 +99,8 @@ export const hardware = [
       { k: 'm5p-64-2t', chip: 'M5 Pro', ru: '64 ГБ · SSD 2 ТБ', en: '64 GB · 2 TB SSD', rub: null, market: null },
     ],
     more: { ru: [['Для кого', 'Небольшой офис или отдел: ИИ-помощник по документам, расшифровка встреч, поиск по базе знаний — без облака и без серверной.'], ['Какую версию брать', 'M4 — самый доступный вход для одного сотрудника. M6 — для одного-двух сотрудников и моделей до ~14 млрд параметров. M5 Pro с 48–64 ГБ — для команды и моделей уровня 30–70 млрд в 4 бит.'], ['Связка', 'Несколько Mac mini на M5 Pro объединяются через Thunderbolt 5 в кластер; соберём его с 10-гигабитным коммутатором.'], ['Что входит', 'Поставка, настройка macOS, Ollama/LM Studio/MLX, развёртывание модели и OpenAI-совместимого API, подключение к вашим системам, гарантия на нашу работу.']], en: [['Who it is for', 'A small office or team: a document assistant, meeting transcription, knowledge-base search, with no cloud and no server room.'], ['Which version', 'M4 is the cheapest entry for one person. M6 for one or two people and models up to ~14B. M5 Pro with 48–64 GB for a team and 30–70B models in 4-bit.'], ['Linking', 'Several M5 Pro Mac minis can be clustered over Thunderbolt 5; we set it up with a 10 Gb switch.'], ['What’s included', 'Supply, macOS set-up, Ollama/LM Studio/MLX, model and OpenAI-compatible API deployment, integration, warranty on our work.']] },
-    ru: ['Apple Mac mini', 'Компактный и тихий компьютер для локальных ИИ-моделей: помощник по документам и базе знаний прямо в офисе.', ['Чип M4, M6 или M5 Pro', 'Единая память 16–64 ГБ', 'Ethernet 2,5 Гбит/с, Wi‑Fi 7', 'Модель и API настроены']],
-    en: ['Apple Mac mini', 'A compact, quiet computer for local AI models: a document and knowledge-base assistant right in the office.', ['M4, M6 or M5 Pro chip', '16–64 GB unified memory', '2.5 Gb Ethernet, Wi‑Fi 7', 'Model and API set up']] },
+    ru: ['Apple Mac mini', 'Компактный и тихий компьютер для локальных ИИ-моделей: помощник по документам и базе знаний прямо в офисе.', ['Чип M4, M6 или M5 Pro', 'Единая память 16–64 ГБ', 'Ethernet и Wi‑Fi по поколению', 'Модель и API настроены']],
+    en: ['Apple Mac mini', 'A compact, quiet computer for local AI models: a document and knowledge-base assistant right in the office.', ['M4, M6 or M5 Pro chip', '16–64 GB unified memory', 'Ethernet and Wi‑Fi vary by generation', 'Model and API set up']] },
   { id: 'mac-studio', mode: 'buy', art: 'spark-dark',
     sources: { date: '2026-11-22', urls: [
       'https://re-store.ru/kompyutery-noutbuki/apple/mac-studio/ — M5 Max 36/512 399 990 ₽, M5 Ultra 96 ГБ/1 ТБ 899 990 ₽',
@@ -335,7 +335,7 @@ export function renderShop(lang, ctx) {
       <div class="shop-seg" role="group" aria-label="${esc(names[lang === 'ru' ? 0 : 1])}">${vals.map((v, j) => `<button type="button" data-opt="${gi}" data-val="${esc(v[0])}" aria-pressed="${j ? 'false' : 'true'}">${esc(v[L])}</button>`).join('')}</div>`).join('')}
       ${opts.notes ? `<p class="shop-chip-note" data-chip-note>${esc(Object.values(opts.notes)[0][lang])}</p>` : ''}</div>` : '';
     const gal = gallery ? esc(JSON.stringify(gallery.map(f => [ctx.asset + 'photos/' + f, CREDIT[f] || '']))) : '';
-    return `<article class="shop-item${kind === 'hw' ? ' shop-hw' : ' shop-row'}" data-cat="${cat}" data-id="${id}" data-title="${esc(configs ? cfgTitle(configs[0]) : title)}" data-rub="${rub ?? ''}" data-unit="${unit ?? ''}"${gal ? ` data-gallery="${gal}"` : ''}${configs ? ` data-cfg="${configs[0].k}" data-configs="${cfgData}"` : ''}${opts ? ` data-cfg="${esc(optSel)}" data-opts="${esc(JSON.stringify(optDef))}"` : ''}${chips ? ` data-chips="${chipData}"` : ''}>
+    return `<article class="shop-item${kind === 'hw' ? ' shop-hw' : ' shop-row'}" id="${id}" data-cat="${cat}" data-id="${id}" data-title="${esc(configs ? cfgTitle(configs[0]) : title)}" data-rub="${rub ?? ''}" data-unit="${unit ?? ''}"${gal ? ` data-gallery="${gal}"` : ''}${configs ? ` data-cfg="${configs[0].k}" data-configs="${cfgData}"` : ''}${opts ? ` data-cfg="${esc(optSel)}" data-opts="${esc(JSON.stringify(optDef))}"` : ''}${chips ? ` data-chips="${chipData}"` : ''}>
       ${art}
       <div class="shop-body">${vendor ? `<p class="shop-vendor">${esc(vendor)}</p>` : ''}<h3>${gallery ? `<button type="button" class="shop-open" data-open-product>${esc(title)}</button>` : esc(title)}</h3>${model ? `<button type="button" class="shop-3d" data-open3d="${model}" data-title="${esc(title)}">${pick(lang, 'Посмотреть в 3D', 'View in 3D')}</button>` : ''}<p class="shop-text">${esc(text)}</p>
       ${specs ? `<ul class="shop-specs">${specs.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
@@ -374,6 +374,7 @@ export function renderShop(lang, ctx) {
     hour: pick(lang, '/ час', '/ hour'), month: pick(lang, '/ мес.', '/ month'), none: pick(lang, 'Ничего не нашлось. Попробуйте другое слово.', 'Nothing found. Try another word.'), lang,
   });
   return `<section class="section wrap audience-section shop" data-shop data-tg="${esc(ctx.tg)}" data-labels="${esc(labels)}">
+    <div class="shop-basket-row"><button type="button" class="shop-fab" data-shop-open aria-controls="shop-cart" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10.2L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>${pick(lang, 'Корзина', 'Basket')}</span><b data-shop-count>0</b></button></div>
     <div class="shop-toolbar">
       <div class="shop-filters" role="group" aria-label="${pick(lang, 'Разделы каталога', 'Catalogue sections')}">${chips.map(([id, name], n) => `<button type="button" aria-pressed="${n ? 'false' : 'true'}" data-filter="${id}">${esc(name)}</button>`).join('')}</div>
       <div class="shop-tools">
@@ -383,13 +384,11 @@ export function renderShop(lang, ctx) {
     </div>
     <section class="shop-section" data-section="hw"><div class="shop-section-head"><h2>${pick(lang, 'Оборудование', 'Hardware')}</h2><p class="audience-note-line">${pick(lang, 'Цены ориентировочные. Подтвердим стоимость и сроки поставки для выбранной конфигурации.', 'Prices are indicative. We’ll confirm the price and lead time for your chosen configuration.')}</p></div>${hwGroups}</section>
     <section class="shop-section" data-section="svc"><div class="shop-section-head"><h2>${pick(lang, 'Разработка и сопровождение', 'Development and support')}</h2></div>${svcGroups}</section>
-    <p class="shop-none" data-none hidden></p>
+    <div class="shop-none" data-none hidden><p role="status"></p><button class="ghost" type="button" data-reset-filters>${pick(lang, 'Сбросить фильтры', 'Reset filters')}</button></div>
   </section>
   ${renderWhyPrice(lang)}
-  <button type="button" class="shop-fab" data-shop-open aria-controls="shop-cart" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10.2L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>${pick(lang, 'Корзина', 'Basket')}</span><b data-shop-count>0</b></button>
-  <div class="shop-scrim" data-shop-scrim hidden></div>
-  <aside class="shop-cart" id="shop-cart" aria-label="${pick(lang, 'Корзина', 'Basket')}" hidden>
-    <div class="shop-cart-head"><h2>${pick(lang, 'Подборка для заявки', 'Items for your enquiry')}</h2><button type="button" class="shop-close" data-shop-close aria-label="${pick(lang, 'Закрыть', 'Close')}">×</button></div>
+  <dialog class="shop-cart" id="shop-cart" aria-labelledby="shop-cart-heading">
+    <div class="shop-cart-head"><h2 id="shop-cart-heading">${pick(lang, 'Подборка для заявки', 'Items for your enquiry')}</h2><button type="button" class="shop-close" data-shop-close autofocus aria-label="${pick(lang, 'Закрыть', 'Close')}">×</button></div>
     <ul class="shop-list" data-shop-list></ul>
     <div class="shop-total" data-shop-total></div>
     <a class="button shop-send" data-shop-send href="${esc(ctx.tg)}">${pick(lang, 'Открыть черновик в Telegram', 'Open draft in Telegram')}</a>
@@ -397,7 +396,7 @@ export function renderShop(lang, ctx) {
     <p class="shop-save-status" data-shop-status role="status"></p>
     <button type="button" class="shop-clear" data-shop-clear>${pick(lang, 'Очистить корзину', 'Clear basket')}</button>
     <p class="audience-note-line">${pick(lang, 'Стоимость, сроки и условия подтвердим в предложении.', 'We’ll confirm the price, lead time and terms in your quote.')}</p>
-  </aside>`;
+  </dialog>`;
 }
 
 function renderWhyPrice(lang) {

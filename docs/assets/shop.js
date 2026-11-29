@@ -10,7 +10,7 @@
   const grids = [...shop.querySelectorAll('[data-grid]')];
   const original = new Map(grids.map(g => [g, [...g.children]]));
   const $ = s => document.querySelector(s);
-  const fab = $('[data-shop-open]'), count = $('[data-shop-count]'), cart = $('#shop-cart'), scrim = $('[data-shop-scrim]');
+  const fab = $('[data-shop-open]'), count = $('[data-shop-count]'), cart = $('#shop-cart');
   const list = $('[data-shop-list]'), total = $('[data-shop-total]'), send = $('[data-shop-send]'), none = shop.querySelector('[data-none]');
   const search = shop.querySelector('[data-search]'), sort = shop.querySelector('[data-sort]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,7 +25,10 @@
   const optsOf = el => el._opts ??= JSON.parse(el.dataset.opts);
   const optTitle = (el, sel) => {
     const o = optsOf(el);
-    const labels = o.groups.map((g, i) => g.values.find(v => v.v === sel[i])?.label).filter(Boolean);
+    const allowed = o.allow[sel[0]] || {};
+    const labels = o.groups.map((g, i) =>
+      (!allowed[g.id] || allowed[g.id].includes(sel[i])) && g.values.find(v => v.v === sel[i])?.label
+    ).filter(Boolean);
     return labels.length === o.groups.length ? o.base + ' · ' + labels.join(' · ') : null;
   };
   function pickOpt(el, group, value) {
@@ -48,15 +51,25 @@
     render();
   }
   function info(line) {
-    const [id, k] = line.split(':'), el = byId[id];
+    const [id, k] = line.split(':'), el = Object.hasOwn(byId, id) ? byId[id] : null;
     if (!el) return null;
-    if (el.dataset.opts) return k ? { title: optTitle(el, k.split('|')), rub: 0, unit: el.dataset.unit } : null;
+    if (el.dataset.opts) {
+      const title = k && optTitle(el, k.split('|'));
+      return title ? { title, rub: 0, unit: el.dataset.unit } : null;
+    }
     if (!k) return el.dataset.configs ? null : { title: el.dataset.title, rub: +el.dataset.rub || 0, unit: el.dataset.unit };
     const c = cfgsOf(el)?.find(x => x.k === k);
     return c ? { title: c.title, rub: c.rub, unit: el.dataset.unit } : null;
   }
-  try { state = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
-  for (const id of Object.keys(state)) if (!info(id) || !(state[id] > 0)) delete state[id];
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || '{}');
+    if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+      state = Object.fromEntries(Object.entries(stored).flatMap(([id, value]) => {
+        const quantity = Number(value);
+        return info(id) && Number.isSafeInteger(quantity) && quantity > 0 ? [[id, Math.min(99, quantity)]] : [];
+      }));
+    }
+  } catch { /* A damaged draft starts with an empty basket. */ }
 
   const save = () => { try { localStorage.setItem(key, JSON.stringify(state)); } catch {} };
   const qty = () => Object.values(state).reduce((a, b) => a + b, 0);
@@ -74,19 +87,28 @@
       el.querySelector('[data-add]').hidden = q > 0;
     }
     const ids = Object.keys(state);
+    const focused = document.activeElement?.closest('[data-qty-action]');
     list.replaceChildren(...ids.map(id => {
       const it = info(id), q = state[id], rub = it.rub;
       const li = document.createElement('li');
+      li.dataset.line = id;
       const name = document.createElement('strong'); name.textContent = it.title;
       const price = document.createElement('small');
       price.textContent = rub ? t.from + ' ' + fmt(rub * q) + unitText(it.unit) + (q > 1 ? ' · ' + q + ' × ' + fmt(rub) : '') : t.request;
       const ctrl = document.createElement('div'); ctrl.className = 'shop-line-qty';
-      const mk = (txt, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
+      const mk = (txt, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.dataset.qtyAction = txt; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
       const out = document.createElement('output'); out.textContent = q;
       ctrl.append(mk('−', '−1', () => change(id, -1)), out, mk('+', '+1', () => change(id, 1)), mk('×', t.remove, () => change(id, -q)));
       li.append(name, price, ctrl);
       return li;
     }));
+    if (focused) {
+      const replacement = [...list.querySelectorAll('[data-qty-action]')].find(button =>
+        button.dataset.qtyAction === focused.dataset.qtyAction &&
+        button.closest('li').dataset.line === focused.closest('li').dataset.line
+      );
+      (replacement || cart.querySelector('[data-shop-close]')).focus({ preventScroll: true });
+    }
     if (!ids.length) { const li = document.createElement('li'); li.className = 'shop-empty'; li.textContent = t.empty; list.append(li); }
     const sums = { once: 0, month: 0, hour: 0 };
     let request = false;
@@ -95,7 +117,8 @@
     if (request) { const p = document.createElement('p'); p.className = 'shop-total-note'; p.textContent = t.onRequest; total.append(p); }
     const text = t.greeting + '\n' + ids.map(id => '• ' + info(id).title + (state[id] > 1 ? ' × ' + state[id] : '')).join('\n');
     send.href = tg + (tg.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
-    send.toggleAttribute('aria-disabled', !ids.length);
+    send.setAttribute('aria-disabled', String(!ids.length));
+    send.toggleAttribute('inert', !ids.length);
   }
 
   function fly(from) {
@@ -111,9 +134,9 @@
       { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
       { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5 - 80}px)) scale(.8)`, opacity: 1, offset: .5 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3)`, opacity: .4 },
-    ], { duration: 700, easing: 'cubic-bezier(.45,0,.3,1)' }).onfinish = () => {
+    ], { duration: 380, easing: 'cubic-bezier(.23,1,.32,1)' }).onfinish = () => {
       dot.remove();
-      fab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+      count.animate([{ transform:'scale(.92)' }, { transform:'scale(1)' }], { duration:140, easing:'cubic-bezier(.23,1,.32,1)' });
     };
   }
 
@@ -172,7 +195,10 @@
       const sorted = sort.value === 'default' ? kids : [...kids].sort((a, b) => {
         const cmp = el => (+el.dataset.rub || Infinity) * (el.dataset.unit === 'hour' ? 720 : 1);
         const pa = cmp(a), pb = cmp(b);
-        return sort.value === 'asc' ? pa - pb : (pb === Infinity ? -1 : pa === Infinity ? 1 : pb - pa);
+        if (pa === pb) return 0;
+        if (!Number.isFinite(pa)) return 1;
+        if (!Number.isFinite(pb)) return -1;
+        return sort.value === 'asc' ? pa - pb : pb - pa;
       });
       g.append(...sorted);
       const any = kids.some(k => !k.hidden);
@@ -181,7 +207,7 @@
     }
     for (const sec of shop.querySelectorAll('[data-section]')) sec.hidden = ![...sec.querySelectorAll('[data-grid]')].some(g => !g.hidden);
     none.hidden = shown > 0;
-    none.textContent = t.none;
+    none.querySelector('p').textContent = shown ? '' : t.none;
   }
 
   shop.addEventListener('click', event => {
@@ -209,20 +235,32 @@
   search.addEventListener('input', apply);
   sort.addEventListener('change', apply);
 
-  let lastFocus = null;
-  function open(on) {
-    cart.hidden = !on;
-    scrim.hidden = !on;
-    fab.setAttribute('aria-expanded', String(on));
-    document.documentElement.classList.toggle('shop-locked', on);
-    if (on) { lastFocus = document.activeElement; cart.querySelector('[data-shop-close]').focus(); }
-    else lastFocus?.focus();
-  }
-  fab.addEventListener('click', () => open(cart.hidden));
-  scrim.addEventListener('click', () => open(false));
-  $('[data-shop-close]').addEventListener('click', () => open(false));
+  shop.querySelector('[data-reset-filters]').addEventListener('click', () => {
+    search.value = '';
+    sort.value = 'default';
+    shop.querySelector('[data-filter="all"]').click();
+    search.focus();
+  });
+
+  fab.addEventListener('click', () => {
+    if (cart.open) return;
+    cart.showModal();
+    fab.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('shop-locked');
+  });
+  cart.addEventListener('close', () => {
+    fab.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('shop-locked');
+    fab.focus({ preventScroll: true });
+  });
+  cart.addEventListener('click', event => {
+    if (event.target !== cart) return;
+    const bounds = cart.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) cart.close();
+  });
+  $('[data-shop-close]').addEventListener('click', () => cart.close());
   $('[data-shop-clear]').addEventListener('click', () => { state = {}; save(); render(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !cart.hidden) open(false); });
   send.addEventListener('click', e => { if (!qty()) e.preventDefault(); });
   const saveBtn = $('[data-shop-save]'), status = $('[data-shop-status]');
   saveBtn.addEventListener('click', async () => {
@@ -233,18 +271,26 @@
       const r = await fetch('/account/api/requests', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Заказ из магазина', text: 'Состав заказа:\n' + lines }) });
       if (r.status === 401) { status.innerHTML = ''; const a = document.createElement('a'); a.href = '/account/'; a.textContent = t.open; status.append(t.login + ' ', a); return; }
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || '');
+      if (!r.ok || typeof data.project?.id !== 'string') throw new Error(data.error || '');
       status.textContent = t.saved; state = {}; save(); render();
     } catch (err) { status.textContent = err.message || t.login; } finally { saveBtn.disabled = false; }
   });
 
-  // Переход по ссылке #id подсвечивает товар.
-  const target = location.hash && byId[decodeURIComponent(location.hash.slice(1))];
-  if (target) {
+  let highlighted;
+  function highlightItem() {
+    let key;
+    try { key = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = Object.hasOwn(byId, key) ? byId[key] : null;
+    if (!target) return;
+    highlighted?.classList.remove('shop-focus');
+    highlighted = target;
+    if (target.hidden) shop.querySelector('[data-reset-filters]').click();
     target.scrollIntoView({ block: 'center' });
     target.classList.add('shop-focus');
     setTimeout(() => target.classList.remove('shop-focus'), 2400);
   }
+  addEventListener('hashchange', highlightItem);
+  highlightItem();
   for (const el of items) if (el.dataset.opts) pickOpt(el, 0, el.dataset.cfg.split('|')[0]);
   render();
   apply();

@@ -850,7 +850,7 @@
 @media (max-width: 899px), (max-width: 1024px) and (pointer: coarse) { .gm-about-grid, .gm-how { grid-template-columns: 1fr; } .gm-how { gap: 2rem; } .gm-about { padding-top: 2.2rem; } }
 @media (prefers-reduced-motion: reduce) { .gm-faq details p { animation: none; } .gm-about-grid article { transition: none; } }
 .gm-app [tabindex="-1"]:focus { outline: none; }
-.gm-cta .button { background: var(--accent); color: var(--night); border-color: transparent; }
+.gm-cta .button { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .gm-cta .button:hover { filter: brightness(1.06); text-decoration: none; }
 .gm-app:is([data-phase="choose"], [data-phase="resume"], [data-phase="text"], [data-phase="scan"]) .gm-toolbar { display: none; }
 @media (max-width: 899px), (max-width: 1024px) and (pointer: coarse) {

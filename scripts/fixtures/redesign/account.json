@@ -1,0 +1,67 @@
+{
+  "clients": [
+    {
+      "id": "a110ca71",
+      "name": "Демо-клиент",
+      "company": "Тестовая компания",
+      "tgId": "100000001",
+      "tgUsername": "devlarion_review_fixture",
+      "login": "demo_devlarion",
+      "notify": false,
+      "created": "2026-11-02T09:00:00Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "a110ca72",
+      "clientId": "a110ca71",
+      "title": "Сайт и автоматизация заявок",
+      "summary": "Тестовый проект. Сайт принимает заявку, CRM назначает её менеджеру, а клиент видит статус в кабинете.",
+      "status": "review",
+      "created": "2026-11-02T09:00:00Z",
+      "updated": "2026-11-29T10:30:00Z",
+      "stages": [
+        { "title": "Уточнение задачи", "state": "done", "date": "2026-11-07", "note": "Сценарий согласован" },
+        { "title": "Дизайн и разработка", "state": "done", "date": "2026-11-25", "note": "Готовы сайт и форма заявки" },
+        { "title": "Проверка версии", "state": "active", "date": "2026-12-03", "note": "Нужно согласовать интеграцию с CRM" },
+        { "title": "Запуск", "state": "todo", "date": "2026-12-12", "note": "Проверка формы и передача доступов" }
+      ],
+      "estimates": [
+        { "title": "Подключение CRM", "amount": 58000, "currency": "RUB", "status": "sent", "note": "Маршрутизация заявки, проверка передачи данных и инструкция." }
+      ],
+      "invoices": [
+        { "number": "DEMO-21", "title": "Первый этап", "amount": 72000, "currency": "RUB", "status": "paid", "due": "2026-11-08" },
+        { "number": "DEMO-22", "title": "Разработка сайта", "amount": 72000, "currency": "RUB", "status": "unpaid", "due": "2026-12-05" }
+      ],
+      "files": [
+        { "title": "Бриф тестового проекта", "kind": "document", "note": "Пример документа для обзора кабинета", "date": "2026-11-24", "file": "review-brief.txt" }
+      ],
+      "messages": [
+        { "id": "b110ca71", "from": "studio", "text": "Версия с формой готова. Посмотрите смету подключения CRM: она откроется в разделе «Сметы и счета».", "at": "2026-11-29T10:30:00Z", "readByClient": false }
+      ],
+      "history": [
+        { "at": "2026-11-25T15:00:00Z", "who": "studio", "text": "Готова версия сайта для проверки" },
+        { "at": "2026-11-29T10:30:00Z", "who": "studio", "text": "Смета подключения CRM отправлена на согласование" }
+      ]
+    },
+    {
+      "id": "a110ca73",
+      "clientId": "a110ca71",
+      "title": "Поддержка витрины",
+      "summary": "Отдельный тестовый проект для проверки переключения.",
+      "status": "support",
+      "created": "2026-10-15T10:00:00Z",
+      "updated": "2026-11-25T10:00:00Z",
+      "stages": [
+        { "title": "Запуск", "state": "done", "date": "2026-10-29" },
+        { "title": "Сопровождение", "state": "active", "date": "2026-12-29" }
+      ],
+      "estimates": [],
+      "invoices": [],
+      "files": [],
+      "messages": [],
+      "history": []
+    }
+  ],
+  "pending": []
+}

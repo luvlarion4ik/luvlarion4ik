@@ -1,5 +1,6 @@
 // Orders for the "website + bot" package. Web-standard Request in, Response out.
-//   POST /api/order           create an order; returns { id, paymentUrl? }
+//   POST /api/order           create an order; returns { id, paymentUrl, status }
+//   GET  /api/order?status=ID check anonymous payment state
 //   POST /api/order/yookassa  YooKassa webhook; the payment is re-read from the API before it counts
 // Payment providers (chosen per language, so Russian and foreign customers can pay differently):
 //   PAYMENT_PROVIDER_RU=manual|yookassa   PAYMENT_PROVIDER_EN=xrocket|manual|yookassa
@@ -19,9 +20,23 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
 });
 const text = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const rub = value => (Math.round(value * 100) / 100).toFixed(2);
+const orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const responseFor = order => json({
+  id: order.id,
+  paymentUrl: order.status === 'awaiting_payment' ? order.paymentUrl || '' : '',
+  status: order.status,
+});
 
 export function createOrderHandler({ store, fetch: http = fetch, now = () => Date.now(), id = () => crypto.randomUUID() } = {}) {
   const hits = new Map();
+  const writes = new Map();
+  async function serialize(orderId, operation) {
+    const previous = writes.get(orderId) ?? Promise.resolve();
+    const current = previous.catch(() => {}).then(operation);
+    writes.set(orderId, current);
+    try { return await current; }
+    finally { if (writes.get(orderId) === current) writes.delete(orderId); }
+  }
   const limited = ip => {
     const t = now(), recent = (hits.get(ip) ?? []).filter(at => t - at < 10 * 60 * 1000);
     recent.push(t); hits.set(ip, recent);
@@ -31,11 +46,13 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
   async function notify(env, message) {
     if (!env.TELEGRAM_BOT_TOKEN || !env.OWNER_CHAT_ID) return;
     try {
-      await http(String(env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '') + '/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
+      const response = await http(String(env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '') + '/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ chat_id: env.OWNER_CHAT_ID, text: message, link_preview_options: { is_disabled: true } }),
+        signal: AbortSignal.timeout(5000),
       });
-    } catch (error) { console.error('telegram notify failed', error.message); }
+      if (!response.ok) console.error('Order notification failed:', response.status);
+    } catch { console.error('Order notification failed'); }
   }
 
   function summary(order, head) {
@@ -61,10 +78,10 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
       }] } } : {}),
     };
     const response = await http('https://api.yookassa.ru/v3/payments', {
-      method: 'POST', headers: { authorization: auth, 'content-type': 'application/json', 'idempotence-key': order.id }, body: JSON.stringify(body),
+      method: 'POST', headers: { authorization: auth, 'content-type': 'application/json', 'idempotence-key': order.id }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.confirmation?.confirmation_url) throw new Error('yookassa ' + response.status + ' ' + (data.description || ''));
+    if (!response.ok || !data.id || !data.confirmation?.confirmation_url) throw new Error('yookassa ' + response.status);
     return { paymentId: data.id, url: data.confirmation.confirmation_url };
   }
 
@@ -78,10 +95,11 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
         hiddenMessage: 'Thank you! Ilia will contact you to confirm the details.', payload: order.id, expiredIn: 3600,
         callbackUrl: returnUrl,
       }),
+      signal: AbortSignal.timeout(10000),
     });
     const data = await response.json().catch(() => ({}));
     const link = data?.data?.link;
-    if (!response.ok || !data?.success || !link) throw new Error('xrocket ' + response.status);
+    if (!response.ok || !data?.success || !data.data?.id || !link) throw new Error('xrocket ' + response.status);
     return { paymentId: String(data.data.id), url: link, amount };
   }
 
@@ -96,33 +114,57 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
       if (!paymentId || !env.YOOKASSA_SHOP_ID) return json({ ok: true });
       // Never trust the webhook body: read the payment back from YooKassa.
       const auth = 'Basic ' + btoa(env.YOOKASSA_SHOP_ID + ':' + env.YOOKASSA_SECRET_KEY);
-      const response = await http('https://api.yookassa.ru/v3/payments/' + encodeURIComponent(paymentId), { headers: { authorization: auth } });
+      const response = await http('https://api.yookassa.ru/v3/payments/' + encodeURIComponent(paymentId), {
+        headers: { authorization: auth }, signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return json({ error: 'provider_unavailable' }, 502);
       const payment = await response.json().catch(() => ({}));
       const orderId = payment.metadata?.orderId;
-      const order = orderId && await store.get(orderId);
-      if (!order || payment.status !== 'succeeded' || order.status === 'paid') return json({ ok: true });
-      if (Number(payment.amount?.value) !== order.once) return json({ ok: true });
-      await store.update(orderId, { status: 'paid', paidAt: new Date(now()).toISOString(), paymentId });
-      await notify(env, summary(order, '✅ Оплачен заказ'));
-      return json({ ok: true });
+      if (!orderId || payment.id !== paymentId || !['succeeded', 'canceled'].includes(payment.status)) return json({ ok: true });
+      return serialize(orderId, async () => {
+        const order = await store.get(orderId);
+        if (!order || order.status !== 'awaiting_payment' || order.provider !== 'yookassa' || order.paymentId !== paymentId ||
+          payment.amount?.currency !== 'RUB' || Number(payment.amount.value) !== order.once) return json({ ok: true });
+        if (payment.status === 'canceled') {
+          await store.update(orderId, { status: 'canceled' });
+        } else {
+          await store.update(orderId, { status: 'paid', paidAt: new Date(now()).toISOString() });
+          await notify(env, summary(order, '✅ Оплачен заказ'));
+        }
+        return json({ ok: true });
+      });
     }
 
     if (url.pathname.endsWith('/api/order/xrocket') && request.method === 'POST') {
       const event = await request.json().catch(() => null);
       const invoiceId = event?.data?.id ?? event?.id;
       if (!invoiceId || !env.XROCKET_API_KEY) return json({ ok: true });
-      // Never trust the webhook body: read the invoice back from xRocket.
-      const response = await http('https://pay.xrocket.tg/tg-invoices/' + encodeURIComponent(invoiceId), { headers: { 'Rocket-Pay-Key': env.XROCKET_API_KEY } });
+      const response = await http('https://pay.xrocket.tg/tg-invoices/' + encodeURIComponent(invoiceId), {
+        headers: { 'Rocket-Pay-Key': env.XROCKET_API_KEY }, signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return json({ error: 'provider_unavailable' }, 502);
       const invoice = (await response.json().catch(() => ({})))?.data;
       const orderId = invoice?.payload;
-      const order = orderId && await store.get(orderId);
-      if (!order || invoice.status !== 'paid' || order.status === 'paid' || String(order.paymentId) !== String(invoice.id)) return json({ ok: true });
-      await store.update(orderId, { status: 'paid', paidAt: new Date(now()).toISOString() });
-      await notify(env, summary(order, '✅ Оплачен заказ (крипто)'));
-      return json({ ok: true });
+      if (!orderId || invoice.status !== 'paid') return json({ ok: true });
+      return serialize(orderId, async () => {
+        const order = await store.get(orderId);
+        if (!order || order.status !== 'awaiting_payment' || order.provider !== 'xrocket' ||
+          String(order.paymentId) !== String(invoice.id)) return json({ ok: true });
+        await store.update(orderId, { status: 'paid', paidAt: new Date(now()).toISOString() });
+        await notify(env, summary(order, '✅ Оплачен заказ (крипто)'));
+        return json({ ok: true });
+      });
     }
 
     if (!url.pathname.endsWith('/api/order')) return json({ error: 'not_found' }, 404);
+    if (request.method === 'GET') {
+      if ((origin && allowed.length && !allowed.includes(origin)) || request.headers.get('sec-fetch-site') === 'cross-site') {
+        return json({ error: 'forbidden_origin' }, 403);
+      }
+      const orderId = url.searchParams.get('status') ?? '';
+      const order = orderIdPattern.test(orderId) && await store.get(orderId);
+      return order ? json({ status: order.status }) : json({ error: 'not_found' }, 404);
+    }
     if (request.method !== 'POST') return json({ error: 'method' }, 405);
     if (allowed.length && !allowed.includes(origin)) return json({ error: 'forbidden_origin' }, 403);
     if (limited(ip)) return json({ error: 'too_many' }, 429);
@@ -134,34 +176,60 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
     const design = designs.some(item => item.id === input.design) ? input.design : designs[0].id;
     if (!priced || !fields.name || !fields.business || !fields.contact || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fields.email)) return json({ error: 'invalid' }, 400);
 
-    const order = { id: id(), createdAt: new Date(now()).toISOString(), lang: input.lang === 'en' ? 'en' : 'ru', status: 'new', design, ...priced, ...fields };
-    await store.add(order);
-
-    let paymentUrl = '';
-    const provider = String(order.lang === 'en' ? (env.PAYMENT_PROVIDER_EN || (env.XROCKET_API_KEY ? 'xrocket' : 'manual')) : (env.PAYMENT_PROVIDER_RU || (env.YOOKASSA_SHOP_ID ? 'yookassa' : 'manual')));
-    const site = allowed.includes(origin) ? origin : (allowed[0] || 'https://devlarion.ru');
-    const back = typeof input.returnUrl === 'string' && input.returnUrl.startsWith(site + '/') ? input.returnUrl : site + '/start/#thanks';
-    try {
-      if (provider === 'yookassa' && env.YOOKASSA_SHOP_ID && env.YOOKASSA_SECRET_KEY) {
-        const payment = await createPayment(env, order, back);
-        paymentUrl = payment.url;
-        await store.update(order.id, { status: 'awaiting_payment', provider, paymentId: payment.paymentId });
-      } else if (provider === 'xrocket' && env.XROCKET_API_KEY) {
-        const payment = await createXRocket(env, order, back);
-        paymentUrl = payment.url;
-        await store.update(order.id, { status: 'awaiting_payment', provider, paymentId: payment.paymentId, usdt: payment.amount });
-      }
-    } catch (error) {
-      console.error(error.message);
+    const requestId = input.requestId;
+    if (requestId !== undefined && (typeof requestId !== 'string' || !orderIdPattern.test(requestId))) {
+      return json({ error: 'invalid' }, 400);
     }
-    await notify(env, summary(order, paymentUrl ? '🧾 Новый заказ, ждёт оплаты' : '🧾 Новый заказ (без онлайн-оплаты, пришлите ссылку)'));
-    return json({ id: order.id, paymentUrl });
+    if (input.consent !== true) return json({ error: 'consent_required' }, 400);
+
+    const orderId = requestId ?? id();
+    const details = { lang: input.lang === 'en' ? 'en' : 'ru', design, ...priced, ...fields };
+    return serialize(orderId, async () => {
+      const existing = await store.get(orderId);
+      if (existing) {
+        const matches = Object.entries(details).every(([key, value]) => JSON.stringify(existing[key]) === JSON.stringify(value));
+        return matches ? responseFor(existing) : json({ error: 'order_conflict' }, 409);
+      }
+
+      const createdAt = new Date(now()).toISOString();
+      const order = { id: orderId, createdAt, consentAt: createdAt, status: 'new', ...details };
+      await store.add(order);
+
+      const provider = order.lang === 'en'
+        ? env.PAYMENT_PROVIDER_EN || (env.XROCKET_API_KEY ? 'xrocket' : 'manual')
+        : env.PAYMENT_PROVIDER_RU || (env.YOOKASSA_SHOP_ID ? 'yookassa' : 'manual');
+      const site = allowed.includes(origin) ? origin : (allowed[0] || 'https://devlarion.ru');
+      const back = new URL('/start/', site);
+      back.hash = 'payment=' + orderId;
+      let payment;
+      try {
+        if (provider === 'yookassa' && env.YOOKASSA_SHOP_ID && env.YOOKASSA_SECRET_KEY) {
+          payment = await createPayment(env, order, back.href);
+        } else if (provider === 'xrocket' && env.XROCKET_API_KEY) {
+          payment = await createXRocket(env, order, back.href);
+        }
+      } catch { console.error('Order payment link creation failed:', provider); }
+
+      if (payment) {
+        const patch = {
+          status: 'awaiting_payment', provider, paymentId: payment.paymentId, paymentUrl: payment.url,
+          ...(payment.amount === undefined ? {} : { usdt: payment.amount }),
+        };
+        await store.update(orderId, patch);
+        Object.assign(order, patch);
+      }
+      await notify(env, summary(order, payment ? '🧾 Новый заказ, ждёт оплаты' : '🧾 Новый заказ (без онлайн-оплаты, пришлите ссылку)'));
+      return responseFor(order);
+    });
   };
 }
 
 // Append-only JSON lines store: one file, easy to read and back up.
 export function fileStore(path, fs) {
-  const read = async () => (await fs.readFile(path, 'utf8').catch(() => '')).split('\n').filter(Boolean).map(line => JSON.parse(line));
+  const read = async () => (await fs.readFile(path, 'utf8').catch(error => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  })).split('\n').filter(Boolean).map(line => JSON.parse(line));
   return {
     async add(order) { await fs.appendFile(path, JSON.stringify(order) + '\n'); },
     async get(id) { return (await read()).filter(row => row.id === id).reduce((acc, row) => ({ ...acc, ...row }), null); },

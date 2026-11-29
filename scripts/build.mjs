@@ -1,22 +1,27 @@
 import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { mkdir, readFile, writeFile, readdir, cp } from "node:fs/promises";
-import { identity as id, copy, homeCopy, styleCopy, siteBase, languageBases } from "../content/profile.mjs";
+import { identity as id, copy, homeCopy, siteBase, languageBases } from "../content/profile.mjs";
 import { renderHome } from "../content/home.mjs";
 import { renderStartPage, startMeta, plans as startPlans } from "../content/start.mjs";
 import { seoRoutes, growthMapSeoMeta, renderGrowthMapSeoPage, growthMapSeoFaq } from "../content/growth-map-seo.mjs";
 import { cases, products, contacts } from "../content/work.mjs";
 import { estimator, serviceRate, starterPackages, renderQuiz, packageStartingPrice } from "../content/pricing.mjs";
-import { offerPages, renderOfferPage, renderOffers, renderCompanySolutions, renderReadySolutions } from "../content/solutions.mjs";
+import { offerPages, renderOfferPage, renderReadySolutions } from "../content/solutions.mjs";
 import { site, esc, formatStartingPrice, regionControl, renderTeam, renderCaseFilter, renderCaseDetails, renderCurators, renderProductDetails, renderReferral, renderLegal } from "../content/site.mjs";
 import { segments, topics, pageFAQ, renderSegmentPage, renderTopicPage } from "../content/segments.mjs";
 import { enterprisePages, renderEnterprisePage } from "../content/enterprise.mjs";
 import { auraCopy, auraCover, renderAuraCase } from "../content/aurawatch.mjs";
 import { renderPortalPage } from "../content/portal.mjs";
-import { growthMapAssets, growthMapText, renderGrowthMapPage, renderGrowthMapServiceButton, renderGrowthMapTeaser } from "../content/growth-map.mjs";
+import { growthMapAssets, growthMapText, renderGrowthMapPage, renderGrowthMapServiceButton } from "../content/growth-map.mjs";
 import { validateSite } from "./validate-site.mjs";
 
 await validateSite(site);
 const root=new URL("../",import.meta.url), files={}, icons={};
+const preview = process.argv.includes("--preview");
+const dist = preview && process.env.DEVLARION_PREVIEW_DIR
+  ? pathToFileURL(process.env.DEVLARION_PREVIEW_DIR + "/")
+  : new URL("dist/",root);
 for(const f of await readdir(new URL("docs/assets/icons/",root))) icons[f.slice(0,-4)]=await readFile(new URL("docs/assets/icons/"+f,root),"utf8");
 const bases=languageBases(), asset="/assets/", brand=asset+"brand/";
 const siteRoots = Object.values(bases).map(value => new URL(value));
@@ -42,8 +47,6 @@ const growthMapPricing = Object.fromEntries(Object.entries(estimator).map(([id, 
 const growthMapRates = JSON.parse(await readFile(new URL("docs/assets/exchange-rates.json",root),"utf8")).rates;
 const readAsset = name => readFile(new URL("docs/assets/"+name,root),"utf8");
 const themeScript = await readAsset("theme.js");
-// The browser may resolve an incoming transition while the external CSS is still loading.
-const navigationMotion = '<style media="(prefers-reduced-motion: no-preference)">@view-transition { navigation: auto; }</style>';
 const styleGroups = {
   common: [],
   home: ["quiz.css","home.css","cases.css"],
@@ -62,7 +65,6 @@ const styleLinks = Object.fromEntries(await Promise.all(Object.entries(styleGrou
   files["docs/assets/"+name] = payload;
   return [group,`<link rel="stylesheet" href="${asset}${name}?v=${version}">`];
 })));
-const serviceIcon = { web: "web", mini: "mini", automation: "bot" };
 const caseRoute = project => "work/" + project.id + "/";
 const audiencePages = [...segments,...topics,...enterprisePages];
 const routes = ["", "start/", ...seoRoutes, "links/", "aurawatch/", "privacy/", "licenses/", "solutions/", "cabinet/", "growth-map/", ...Object.keys(offerPages), ...audiencePages.map(page=>page.route), ...cases.ru.map(caseRoute)];
@@ -81,14 +83,14 @@ for(const lang of ["ru","en"]){
  });
  const lab = products[lang];
  const socials = [
+   ["Telegram", id.telegram, "telegram", "telegram"],
+   [l("Почта", "Email"), "mailto:" + contacts.email, "mail", "mail"],
    ["Threads", id.threads, "threads", "threads"],
    ["GitHub", id.github, "github", "github"],
-   ["Telegram", id.telegram, "telegram", "telegram"],
-   [l("Почта", "Email"), "mailto:" + contacts.email, "email", "mail"],
  ];
  const channelSlot='<span data-channel hidden></span>';
  const social = `<div class="social social--icons">${channelSlot}${socials.map(([label, href, goal, icon]) =>
-   `<a class="social-icon" href="${esc(href)}" aria-label="${label}" title="${label}" data-goal="${goal}">${icons[icon]}</a>`
+   `<a class="social-icon" href="${esc(href)}" aria-label="${label}" title="${label}" data-goal="${goal}"><span aria-hidden="true">${icons[icon]}</span></a>`
  ).join("")}</div>`;
  const shareLabel = l("Поделиться", "Share");
  const shareButton = (anchor = "", classes = "share-control", icon = false) => `<button type="button" class="${classes}" data-share data-share-anchor="${esc(anchor)}" ${icon ? `aria-label="${shareLabel}" title="${shareLabel}"` : ""}>${icon ? icons.share : shareLabel}</button>`;
@@ -102,9 +104,11 @@ for(const lang of ["ru","en"]){
  </dialog>`;
  const contactTitle = l("Контакты", "Contacts");
  const contactUrl = home + "links/";
- const navRest = ["#work", "#bureau", "links/"].map((target, i) =>
-   `<a href="${home}${target}">${t.nav[i + 1]}</a>`
- ).join("") + `<a href="${home}cabinet/">${l("Кабинет","Portal")}</a>`;
+ const navRest = [
+   ["start/", l("Готовые решения", "Ready packages")],
+   ["#work", l("Работы", "Work")],
+   ["#bureau", l("О студии", "Studio")],
+ ].map(([target, label]) => `<a href="${home}${target}">${esc(label)}</a>`).join("");
  const servicesMenu = () => {
    const groups = [
      [homeCopy[lang].audience, segments.map(page => [page.route,page[lang].label])],
@@ -153,12 +157,8 @@ for(const lang of ["ru","en"]){
    <img src="${brand}mark.svg" alt="" width="50" height="52">
    <span class="dl-footer-word" aria-hidden="true">${Array.from("evlarion", (letter, index) => `<span style="--i:${index}">${letter}</span>`).join("")}</span>
  </a>`;
- const motionSite=siteBase(process.env.DEVLARION_MOTION_URL || "https://luvlarion4ik.github.io/devlarion-motion/")+(ru?"":"en/");
- const studioSite=process.env.DEVLARION_STUDIO_URL ? siteBase(process.env.DEVLARION_STUDIO_URL) : "";
+ const studioSite=siteBase(process.env.DEVLARION_STUDIO_URL || "https://studio.devlarion.ru/");
  const studioLink=studioSite ? link(l("Конструктор «Сборка»","Sborka site builder"),studioSite,"link","studio") : "";
- const styles=styleCopy[lang];
- const styleChoices = `<button type="button" class="btn" data-site-version="classic" aria-current="page">${styles.classic}</button>
-   <a class="btn" href="${motionSite}" data-site-version="motion">${styles.motion}</a>`;
  const themeNames=l(["Авто","Медь","Небо","Тёмная"],["Auto","Copper","Sky","Midnight"]);
  const themeLabel=l("Цветовая тема","Colour theme");
  const themes=`<div class="theme-picker" hidden>
@@ -171,17 +171,17 @@ for(const lang of ["ru","en"]){
  const footLinks=[[l("Услуги","Services"),home+"services/"],[l("Кейсы","Work"),home+"#work"],[l("Процесс","Process"),home+"#process"],[l("Команда","Team"),home+"#bureau"],[l("Рассчитать проект","Estimate"),home+"#quiz"]];
  const foot = route => `<footer class="foot"><div class="wrap"><div class="foot-grid">
    <div>${headerLogo(false)}<p>${t.intro}</p></div>
-   <div><h4>${l("Разделы","Sections")}</h4><ul>${footLinks.map(([a,b])=>`<li><a href="${b}">${a}</a></li>`).join("")}</ul></div>
-   <div><h4>${l("Сервисы","Services")}</h4><ul><li><a href="${home}start/">${l("Сайт и бот за 12 990 ₽","Website and bot for 12,990 ₽")}</a></li><li><a href="${home}growth-map/">${esc(mapLabel)}</a></li><li><a href="${home}shop/">${l("Магазин","Shop")}</a></li><li><a href="${home}cabinet/">${l("Кабинет","Client portal")}</a></li>${studioSite?`<li><a href="${studioSite}" data-goal="studio">${l("Конструктор «Сборка»","Sborka site builder")}</a></li>`:""}</ul></div>
-   <div><h4>${l("Связь","Contact")}</h4><ul><li><a href="${id.telegram}" data-goal="telegram">Telegram</a></li><li><a href="https://t.me/devlarion_ai?start=map_${lang}" data-goal="bot">${l("Бот Devlarion","Devlarion bot")}</a></li><li><a href="${id.threads}" data-goal="threads">Threads</a></li><li><a href="mailto:${contacts.email}" data-goal="mail">${contacts.email}</a></li></ul>${social}</div>
+   <div><h2>${l("Разделы","Sections")}</h2><ul>${footLinks.map(([a,b])=>`<li><a href="${b}">${a}</a></li>`).join("")}</ul></div>
+   <div><h2>${l("Сервисы","Services")}</h2><ul><li><a href="${home}start/">${l("Готовый сайт с ботом","Ready website and bot")}</a></li><li><a href="${home}growth-map/">${esc(mapLabel)}</a></li><li><a href="${home}shop/">${l("Магазин","Shop")}</a></li><li><a href="${home}cabinet/">${l("Кабинет","Client portal")}</a></li>${studioSite?`<li><a href="${studioSite}" data-goal="studio">${l("Конструктор «Сборка»","Sborka site builder")}</a></li>`:""}</ul></div>
+   <div><h2>${l("Связь","Contact")}</h2><ul><li><a href="${id.telegram}" data-goal="telegram">Telegram</a></li><li><a href="https://t.me/devlarion_ai?start=map_${lang}" data-goal="bot">${l("Бот Devlarion","Devlarion bot")}</a></li><li><a href="${id.threads}" data-goal="threads">Threads</a></li><li><a href="mailto:${contacts.email}" data-goal="mail">${contacts.email}</a></li></ul>${social}</div>
   </div>
-  <div class="foot-word" aria-hidden="true"><span>Devlarion</span></div>
-  <div class="foot-fine"><span>© 2026 Devlarion · ${renderLegal(lang)}</span><span><a href="${home}privacy/">${l("Конфиденциальность","Privacy")}</a> · <a href="${home}licenses/">${l("Лицензии","Licences")}</a> · <a href="${url(other,"")}">${ru?"English · devlarion.com":"Русский · devlarion.ru"}</a></span>
+  <div class="foot-fine"><span>© 2026 Devlarion · ${renderLegal(lang)}</span><span><a href="${home}privacy/">${l("Конфиденциальность","Privacy")}</a> · <a href="${home}licenses/">${l("Лицензии","Licences")}</a> · <a href="${url(other,route)}">${ru?"English · devlarion.com":"Русский · devlarion.ru"}</a></span>
    <span><button hidden data-preferences>${l("Настройки аналитики","Analytics preferences")}</button> ${shareButton()}</span></div></div></footer>`;
- const mobileBar=route=>["links/","growth-map/","cabinet/","shop/","404.html"].includes(route)?"":`<div class="mobilebar">${route==="aurawatch/"?beta:tg}</div>`;
+ const mobileBar=route=>["","start/","links/","growth-map/","cabinet/","shop/","404.html"].includes(route)?"":`<div class="mobilebar">${route==="aurawatch/"?beta:tg}</div>`;
  const section=(key,title,content,cls="")=>`<section id="${key}" class="section wrap ${cls}"><h2>${title}</h2>${content}</section>`;
  const aura = auraCopy[lang];
  const caseAssets = asset;
+ const portalConfig = process.env.DEVLARION_PORTAL_URL ? { ...site.portal, url: process.env.DEVLARION_PORTAL_URL } : site.portal;
  const portalIntro=l("Заявка, смета, версии работы, счета и поддержка в личном кабинете Devlarion.","Your request, estimate, work versions, invoices and support in the Devlarion client portal.");
  const productPreviews = {
    city: {
@@ -216,9 +216,8 @@ for(const lang of ["ru","en"]){
    ${product.links.length ? `<div class="product-links">${product.links.map(item => link(item.label,item.href)).join("")}</div>` : ""}
  </article>`).join("");
  const demoBadge = project => project.concept ? `<small class="demo-badge">${l("Демо-данные","Demo data")}</small>` : "";
- const caseCover = (project, href, featured = false) => `<a class="case-cover${featured ? " featured-stage" : ""}" href="${esc(href)}" aria-label="${esc(project.name)}">
-   <div class="${featured ? "featured-browser" : "case-window"}">${featured ? `<span aria-hidden="true">${esc(new URL(project.href).hostname)}</span>` : ""}${pic(project.image, project.alt, project.size)}</div>
-   <img class="${featured ? "featured-phone" : "case-mobile"}" src="${asset+project.mobile}" width="390" height="844" alt="" loading="lazy">
+ const caseCover = (project, href) => `<a class="case-cover editorial-cover" href="${esc(href)}" aria-label="${esc(project.name)}">
+   ${pic(project.image, project.alt, project.size)}
  </a>`;
  const caseTerms = project => `<dl>
    <dt>${l("Задача","Brief")}</dt><dd>${esc(project.task)}</dd>
@@ -230,7 +229,7 @@ for(const lang of ["ru","en"]){
    const featured = project.id === "orient-logic" || project.id === "kitchens";
    const reverse = project.id === "kitchens";
    return `<article class="case exhibit${featured ? " exhibit-featured" : ""}${reverse ? " exhibit-reverse" : ""}" id="${esc(project.id)}" data-case-people="${esc(people)}">
-     ${caseCover(project,details,featured)}
+     ${caseCover(project,details)}
      <div class="exhibit-copy"><div><small>${esc(project.type)}</small> ${demoBadge(project)}</div>
        <h3>${esc(project.name)}</h3><p>${esc(project.result)}</p>
        ${project.demoNote ? `<p class="demo-note">${esc(project.demoNote)}</p>` : ""}
@@ -251,7 +250,10 @@ for(const lang of ["ru","en"]){
      <small>${esc(project.type)}</small> ${demoBadge(project)}
      <h1>${esc(project.name)}</h1><p class="intro">${esc(project.result)}</p>
      ${project.demoNote ? `<p class="demo-note">${esc(project.demoNote)}</p>` : ""}
-     ${caseCover(project,project.href)}
+     <figure class="case-device-pair editorial-cover">
+      ${pic(project.image, project.alt, project.size)}
+      ${pic(project.mobile, l("Версия интерфейса для телефона", "Mobile interface"), [390, 844])}
+     </figure>
      <h2>${l("Задача и решение","Brief and build")}</h2>
      ${caseTerms(project)}${renderCaseDetails(lang,project)}${supportingShot}
      <div class="actions">${link(project.concept ? l("Открыть сайт демо","Open demo website") : l("Открыть сайт проекта","Open the project website"),project.href,"button")}${shareButton()}</div>
@@ -275,79 +277,92 @@ for(const lang of ["ru","en"]){
      </div>
    </a>`;
  }).join("")}</div>`;
- const featured = work.find(c => c.name === "Orient Logic");
- const casePreview = `<a class="featured-case" href="#orient-logic">
-   <div class="featured-stage">
-     <div class="featured-browser"><span aria-hidden="true">orientlogic.ru</span><img src="${asset+featured.image}" width="1440" height="900" alt="" fetchpriority="high"></div>
-     <img class="featured-phone" src="${asset+featured.mobile}" width="390" height="844" alt="">
-   </div>
-   <div class="featured-caption"><div><small>${l("Клиентский проект · Логистика","Client project · Logistics")}</small><strong>Orient Logic</strong><span>${l("Ассистент, заявки, CRM и личные кабинеты","Assistant, enquiries, CRM and customer accounts")}</span></div><span class="featured-arrow" aria-hidden="true">↓</span></div>
- </a>`;
  const teamSection = section("bureau", t.bureau, renderTeam(lang, {bio:t.bio, work, home, asset, link}));
  const processSection = section("process", t.process, `<p class="intro" id="about">${l("Работаем по договору с ИП.", "We work under a contract with a sole proprietor.")}</p><ol class="steps">${t.steps.map(([title, text]) =>
    `<li><h3>${title}</h3><p>${text}</p></li>`
  ).join("")}</ol>`);
+ const briefTopics = [
+   ["custom", l("Разработка на заказ", "Custom development")],
+   ["enterprise", l("Корпоративный ИИ и интеграции", "Enterprise AI and integrations")],
+   ["equipment", l("Оборудование и мощности", "Equipment and compute")],
+   ["other", l("Другая задача", "Something else")],
+ ];
  const contactPage = `<div class="contact-page">
-   <div class="wrap contact-hero">
-     <h1>${contactTitle}</h1>
-     <p class="intro">${t.close}</p>
-     <div class="contact-channels">
-       ${channelSlot}
-       ${socials.map(([label, href, goal, icon]) => `<a class="contact-channel" href="${esc(href)}" data-goal="${goal}">
-         ${icons[icon]}<span>${esc(label)}</span>${icons.diagonal}
-       </a>`).join("")}
+   <div class="wrap contact-hero studio-contact-grid">
+     <div>
+       <h1>${l("Обсудим ваш проект", "Let’s discuss your project")}</h1>
+       <p class="intro">${l("Илья Ларионов ведёт первый разговор о проекте. Расскажите, что хотите запустить или изменить.", "Ilia Larionov handles the first project conversation. Tell him what you want to launch or improve.")}</p>
+       <div class="contact-channels">
+         ${channelSlot}
+         ${socials.map(([label, href, goal, icon]) => `<a class="contact-channel" href="${esc(href)}" data-goal="${goal}">
+           ${icons[icon]}<span>${esc(label)}</span>${icons.diagonal}
+         </a>`).join("")}
+       </div>
+       <div class="actions contact-shortcuts">
+         ${link(l("Выбрать готовый пакет", "Choose a ready package"), home + "start/")}
+         ${link(t.estimate, home + "#quiz")}
+       </div>
      </div>
+     <section id="brief" class="contact-brief ym-hide-content" aria-labelledby="brief-title">
+       <h2 id="brief-title">${l("Короткий бриф", "Project brief")}</h2>
+       <form data-tg-form="${esc(id.telegram)}" hidden>
+         <label for="contact-topic">${l("Тип проекта", "Project type")}</label>
+         <select id="contact-topic" name="topic">${briefTopics.map(([key, label]) => `<option value="${key}">${esc(label)}</option>`).join("")}</select>
+         <label for="contact-brief">${l("Что должно измениться", "What do you want to change?")}</label>
+         <textarea id="contact-brief" name="brief" rows="5" required minlength="12" maxlength="1200" aria-describedby="contact-hint"></textarea>
+         <p id="contact-hint">${l("Укажите, как устроен процесс сейчас и какой результат нужен.", "Describe how the process works today and the outcome you need.")}</p>
+         <button class="button" type="submit" data-goal="project_brief">${l("Открыть черновик в Telegram", "Open draft in Telegram")}</button>
+         <p>${l("Вы проверите текст перед отправкой.", "Review the message before sending it.")}</p>
+       </form>
+       <noscript>${tg}</noscript>
+     </section>
    </div>
    ${teamSection}
    ${processSection}
-   ${renderGrowthMapTeaser(lang, home, asset)}
-   ${section("contact-links", l("Услуги и проекты", "Services and projects"), `<div class="actions">
-     ${link(t.estimate, home + "#quiz", "ghost")}
+   ${section("contact-links", l("Услуги и работы", "Services and work"), `<div class="actions">
      ${link(t.cases, home + "#work", "ghost")}
-     ${link("AuraWatch", home + "aurawatch/", "ghost")}
      ${segments.map(page => link(page[lang].label, home + page.route, "ghost")).join("")}
    </div>`)}
  </div>`;
- const parts=renderHome({parts:true,lang,icons,asset,home,work,lab:[],packages:[],link,tg,beta,social,person,caseRoute,pic,productPreviews:{}});
- const homeHTML=`${parts.hero}${parts.startStrip}${parts.mani}
- <section class="wrap segment-strip" aria-label="${esc(front.audience)}"><h2 class="segment-strip-title">${esc(front.audience)}</h2>${segmentPicker}</section>
- ${renderGrowthMapTeaser(lang, home, asset)}
- <div id="services">${renderOffers(lang,icons,site.ready)}</div>
- ${section("service-directions",t.services,`<div id="small-business" class="service-group"><h3>${l("Цены для самозанятых, ИП и небольших команд","Pricing for freelancers, sole traders and small teams")}</h3><p>${l("В каждом пакете один сценарий. Подключение оплаты, CRM и дополнительные функции оцениваем отдельно.","Each package covers one workflow. We quote payment processing, CRM integrations and extra features separately.")}</p><p><a class="link" href="${home}self-employed/">${l("Все пакеты для самозанятых и ИП →","All packages for freelancers and sole proprietors →")}</a> <a class="link" href="${home}business/">${l("Малому и среднему бизнесу →","Small and medium business →")}</a></p><div class="service-grid">${packages.map(p=>`<article><span class="service-mark">${icons[serviceIcon[p.id]]}</span><h4>${esc(p.title)}</h4><p>${esc(p.description)}</p><div class="rate"><div class="starter-price" data-region-price-row><span class="starter-price-prefix">${l("от", "from")}</span><strong class="starter-price-amount" data-region-price="${p.rub}">${formatStartingPrice(p.rub,lang)}</strong></div></div>${link(l("Обсудить пакет","Discuss this package"),id.telegram+"?text="+encodeURIComponent(l("Хочу обсудить пакет «","I'd like to discuss the “")+p.title+l("».","”.")),"link","telegram")}</article>`).join("")}</div></div>
- <p data-region-note hidden></p>
- <div id="companies" class="service-group"><h3>${l("ИИ, интеграции и сервисы для компаний","AI, integrations and custom services for companies")}</h3>
-   <p>${l("В карточках указано, что входит в работу и от какой суммы начинается проект.","The cards show what each service includes and its starting price.")}</p>
-   ${renderCompanySolutions(lang,icons,site.pricing)}<p><a class="link" href="${home}enterprise/">${l("Крупным компаниям: диагностика и пилот →","Large companies: discovery and pilot →")}</a></p></div>
- <aside class="service-support"><div><strong>${l("Два месяца поддержки","Two months of support")}</strong><p>${l("Исправления в согласованном объёме входят в каждый проект.","Every project includes fixes within the agreed scope.")}</p></div>${link(t.estimate,"#quiz")}</aside>`)}
- ${section("why", front.why, `<p class="intro">${esc(front.whyText)}</p>${link(front.whyLink, home + "why-website/")}`)}
- ${section("growth",front.growth,`<div class="home-growth">${["seo/","geo/","support/"].map((route,index)=>{
-   const [title,body]=front.growthLinks[index];
-   return `<a href="${home}${route}"><strong>${esc(title)} <span aria-hidden="true">→</span></strong><span>${esc(body)}</span></a>`;
- }).join("")}</div>`)}
- <aside class="wrap bundle-teaser"><div>
-   <h2>${l("Сайт, продвижение и бот","Website, search and bot")}</h2>
-   <p>${l("Если нужны все три, их можно заказать одним проектом.","If you need all three, you can commission them as one project.")}</p>
- </div>${link(l("Состав пакета","See what is included"), home+"bundle/", "link")}</aside>
- ${site.sales?.capacity?.enabled !== false && site.sales?.capacity?.[lang]?.text ? `<aside class="wrap capacity"><div>
-   <strong>${esc(site.sales.capacity[lang].title || l("Когда можно начать", "Project start dates"))}</strong>
-   <p>${esc(site.sales.capacity[lang].text)}</p></div>${link(l("Уточнить сроки", "Ask about timing"), id.telegram, "button", "capacity")}</aside>` : ""}
+ const parts = renderHome({ lang, icons, asset, home, work, caseRoute, packagePrice:startPlans[0].price });
+ const paths = [
+   ["small-business", "services/", l("Разработка на заказ", "Custom development"), l("Сайты, приложения и интеграции для ваших процессов. Состав и бюджет согласуем после обсуждения задачи.", "Websites, apps and integrations built around your workflow. We agree the scope and budget after discussing the project.")],
+   ["ready", "start/", l("Готовые решения", "Ready packages"), l("Сайт и Telegram-бот с фиксированным составом от " + formatStartingPrice(startPlans[0].price, lang) + ".", "A website and Telegram bot with a defined scope, from " + formatStartingPrice(startPlans[0].price, lang) + ".")],
+   ["companies", "private-ai/", l("Корпоративный ИИ", "Enterprise AI"), l("Пилоты, работа с документами и модели в контуре компании.", "Pilots, document workflows and models deployed in your own environment.")],
+   ["equipment", "shop/", l("Оборудование и мощности", "Equipment and compute"), l("Серверы, рабочие станции и аренда GPU. Подберём конфигурацию под нагрузку.", "Servers, workstations and GPU rental sized for your workload.")],
+ ];
+ const directions = `<div id="services" class="commercial-paths">${section("service-directions", l("Чем мы занимаемся", "What we do"), `
+   <ul class="commercial-path-list">${paths.map(([key, route, label, description]) => `
+     <li id="${key}"><a href="${home}${route}"><strong>${esc(label)}</strong><span>${esc(description)}</span><b aria-hidden="true">↗</b></a></li>`).join("")}</ul>
+   <nav class="commercial-resources" aria-label="${l("Инструменты и услуги", "Tools and services")}">
+     ${link(t.estimate, "#quiz")}
+     ${link(l("Карта роста", "Growth Map"), home + "growth-map/")}
+     ${studioLink}
+     ${link(l("Отраслевые сценарии", "Industry workflows"), home + "scenarios/")}
+   </nav>`)}</div>`;
+ const buyingPaths = `<nav class="wrap buying-paths" aria-label="${l("Варианты запуска", "Ways to start")}">
+   <a class="buying-path-visual buying-path-ready" href="${home}start/" data-goal="start_home"><span><strong>${l("Готовый сайт и бот", "Website and Telegram bot")}</strong>
+     <small>${l("Состав, цена и выбор дизайна", "Compare plans, prices and designs")}</small></span><span aria-hidden="true">→</span></a>
+   <a class="buying-path-visual" href="${home}enterprise/" data-goal="enterprise_home"><span><strong>${l("Проект для компании", "Enterprise projects")}</strong>
+     <small>${l("Пилот, интеграции и развёртывание на ваших серверах", "Pilots, integrations and deployment on your servers")}</small></span><span aria-hidden="true">→</span></a>
+ </nav>`;
+ const homeHTML = `${parts.hero}
+ ${buyingPaths}
+ ${section("work", t.work, caseHTML)}
+ ${directions}
  ${parts.sys}
- ${section("work",t.work,caseHTML)}
  ${processSection}
- <section class="product-feature wrap"><div><small>${esc(aura.eyebrow)}</small><h2>AuraWatch</h2><p>${esc(aura.card)}</p>
-   <div class="actions">${link(l("Читать кейс","Read the case study"),home+"aurawatch/","button")}${link(betaLabel,betaUrl,"link","beta")}</div></div>
-   <a class="product-visual" href="${home}aurawatch/" aria-label="${l("Кейс AuraWatch","AuraWatch case study")}"><img loading="lazy" width="1200" height="630" src="${caseAssets}${auraCover}" alt="${esc(aura.imageAlt)}"></a></section>
- ${section("products",t.products,`<div class="lab product-list">${productCards}</div>`)}
  ${teamSection}
- ${section("faq",t.faq,t.faqs.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join(""))}
- ${section("quiz",t.estimate,renderQuiz(lang,id.telegram,site.pricing,site.portal)+renderReferral(lang,id.telegram))}
- ${section("contact", t.ask, `<p class="intro">${t.close}</p>
-   <div class="actions">${tg}${link(contactTitle, contactUrl, "ghost")}</div>
-   ${social}
- `)}`;
+ ${section("quiz", t.estimate, renderQuiz(lang,id.telegram,site.pricing,portalConfig)+renderReferral(lang,id.telegram))}
+ ${section("products", t.products, `<details class="product-index"><summary>${l("AuraWatch и другие продукты", "AuraWatch and other products")}</summary>
+   <div class="lab product-list"><article class="product-lead"><h3>AuraWatch</h3><p>${esc(aura.card)}</p>${link(l("Читать кейс","Read the case study"),home+"aurawatch/","link")}</article>${productCards}</div>
+ </details>`)}
+ ${section("faq", t.faq, t.faqs.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join(""))}
+ ${section("contact", l("Обсудим вашу задачу", "Let’s discuss your project"), `<p class="intro">${t.close}</p>
+   <div class="actions">${link(l("Описать проект", "Describe a project"), contactUrl + "#brief", "button", "project_brief_open")}${tg}</div>${social}`, "studio-contact")}`;
  const privacy=l("Конфиденциальность","Privacy");
  const hosting = l("Сайт размещён на сервере Devlarion в России.", "Devlarion hosts this site on its own server.");
- const privacyText=l(["На этом сайте","Калькулятор обрабатывает ответы в вашем браузере. Настройки темы и валюты сохраняются в браузере. При необходимости браузер запрашивает справочные курсы у Frankfurter. "+hosting+" Для доставки страниц хостинг обрабатывает технические сведения о соединении.","Переход в Telegram","Кнопка отправки расчёта открывает Telegram с черновиком. В него могут попасть выбранные услуги, регион и реферальный код. Вы решаете, отправлять ли сообщение.","Аналитика","Счётчик Яндекс Метрики и запись сеансов отключены. По вопросам обработки данных напишите основателю."],["On this site","The estimator processes answers in your browser. Theme and currency preferences are saved in your browser. When needed, your browser requests reference rates from Frankfurter. "+hosting+" The host processes technical connection information to serve the pages.","Opening Telegram","The estimate button opens a Telegram draft with your selected services, region and any referral code. You decide whether to send it.","Analytics","Yandex Metrica and session recording are disabled. Contact the founder with questions about data handling."]);
+ const privacyText=l(["На этом сайте","Калькулятор обрабатывает ответы в вашем браузере. Настройки темы и валюты сохраняются в браузере. При необходимости браузер запрашивает справочные курсы у Frankfurter. "+hosting+" Для доставки страниц хостинг обрабатывает технические сведения о соединении.","Переход в Telegram","Бриф и расчёт открывают Telegram с черновиком. В бриф попадают только выбранный тип проекта и введённый текст. В расчёт могут попасть выбранные услуги, регион и реферальный код. Вы решаете, отправлять ли сообщение.","Аналитика","Счётчик Яндекс Метрики и запись сеансов отключены. По вопросам обработки данных напишите основателю."],["On this site","The estimator processes answers in your browser. Theme and currency preferences are saved in your browser. When needed, your browser requests reference rates from Frankfurter. "+hosting+" The host processes technical connection information to serve the pages.","Opening Telegram","The brief and estimator open a Telegram draft. A brief contains the project type and text you enter. An estimate can contain selected services, region and any referral code. You decide whether to send it.","Analytics","Yandex Metrica and session recording are disabled. Contact the founder with questions about data handling."]);
  privacyText.push(l("Карта роста", "Growth Map"), l(
    "Карта роста хранит бриф и схемы в вашем браузере. Если вы включите ИИ-разбор, Devlarion передаёт сервису CLODEX ответы брифа без названия и контактов и рассчитанные показатели. Показатели точек и кампаний передаются без их названий. Если вы отдельно разрешите ИИ разобрать текстовое описание, сервис получит введённый текст целиком. Уберите из него имена и контакты перед отправкой.",
    "The Growth Map stores your brief and maps in your browser. If you opt in to AI review, Devlarion sends brief answers without the business name or contact details and calculated figures to CLODEX. Location and campaign figures are sent without their names. If you separately opt in to AI parsing, the service receives your full text. Remove names and contact details before sending."
@@ -359,14 +374,13 @@ for(const lang of ["ru","en"]){
    <p>${l("© 2026 Devlarion. Все права на оригинальные материалы и дизайн защищены.","© 2026 Devlarion. All rights reserved for original materials and design.")}</p>
    <h2>${l("Компоненты сайта","Site components")}</h2>
    <ul>
-     <li>${link("Golos Text · SIL OFL 1.1",brand+"fonts/golostext-OFL.txt")}</li>
-     <li>${link("Source Serif 4 · SIL OFL 1.1",brand+"fonts/sourceserif4-OFL.txt")}</li>
+     <li>${link("Onest · SIL OFL 1.1",brand+"fonts/onest-OFL.txt")}</li>
      <li>${link("Animateicons · MIT",asset+"licenses/animateicons.txt")}</li>
      <li>${link("Simple Icons · CC0",asset+"licenses/simple-icons.txt")}</li>
    </ul><p>${l("Названия и знаки сторонних сервисов принадлежат их владельцам.","Third-party names and marks belong to their owners.")}</p>
  </div>`;
  const audienceContext={sales:site.sales,asset,home,tg:id.telegram,icons,pricing:site.pricing,work,segmentPicker,llmsUrl:base+"llms.txt"};
- const otherPages={"start/":renderStartPage(lang,{home,tg:id.telegram,icons}),...Object.fromEntries(seoRoutes.map(route=>[route,renderGrowthMapSeoPage(lang,route,{home})])),"growth-map/":renderGrowthMapPage(lang,{home,tg:id.telegram,icons,estimator:growthMapPricing,growthMap:{...site.growthMap,endpoint:String(site.growthMap.endpoint||"").replace(/^https:\/\/devlarion\.ru/,base.replace(/\/$/,""))},region:regionControl(lang,asset),exchangeRates:growthMapRates,logo:brand+"logo-horizontal-copper.svg"}),"cabinet/":renderPortalPage(lang,{home,tg:id.telegram,icons,portal:site.portal,referral:site.referral,alternate:url(other,"cabinet/")}),"licenses/":licencePage,"solutions/":renderReadySolutions(lang,id.telegram,site.ready,home),...casePages,...Object.fromEntries(segments.map(page=>[page.route,renderSegmentPage(lang,page.route,audienceContext)])),...Object.fromEntries(topics.map(page=>[page.route,renderTopicPage(lang,page.route,audienceContext)])),...Object.fromEntries(enterprisePages.map(page=>[page.route,renderEnterprisePage(lang,page.route,audienceContext)])),...Object.fromEntries(Object.keys(offerPages).map(route=>[route,renderOfferPage(lang,route,home,site.pricing)])),"links/":contactPage,"aurawatch/":auBody,"privacy/":`<div class="wrap sub"><h1>${privacy}</h1>${[0,2,4,6].map(i=>`<h3>${privacyText[i]}</h3><p ${i===4?"data-analytics-policy":""}>${privacyText[i+1]}</p>`).join("")}<div data-operator></div>${link(l("Написать по вопросам данных","Email us about your data"),"mailto:"+contacts.email)}</div>`};
+ const otherPages={"start/":renderStartPage(lang,{home,tg:id.telegram,studio:studioSite}),...Object.fromEntries(seoRoutes.map(route=>[route,renderGrowthMapSeoPage(lang,route,{home})])),"growth-map/":renderGrowthMapPage(lang,{home,tg:id.telegram,icons,estimator:growthMapPricing,growthMap:{...site.growthMap,endpoint:String(site.growthMap.endpoint||"").replace(/^https:\/\/devlarion\.ru/,base.replace(/\/$/,""))},region:regionControl(lang,asset),exchangeRates:growthMapRates,logo:brand+"logo-horizontal-copper.svg"}),"cabinet/":renderPortalPage(lang,{home,tg:id.telegram,icons,portal:portalConfig,referral:site.referral,studio:studioSite,alternate:url(other,"cabinet/")}),"licenses/":licencePage,"solutions/":renderReadySolutions(lang,id.telegram,site.ready,home),...casePages,...Object.fromEntries(segments.map(page=>[page.route,renderSegmentPage(lang,page.route,audienceContext)])),...Object.fromEntries(topics.map(page=>[page.route,renderTopicPage(lang,page.route,audienceContext)])),...Object.fromEntries(enterprisePages.map(page=>[page.route,renderEnterprisePage(lang,page.route,audienceContext)])),...Object.fromEntries(Object.keys(offerPages).map(route=>[route,renderOfferPage(lang,route,home,site.pricing)])),"links/":contactPage,"aurawatch/":auBody,"privacy/":`<div class="wrap sub"><h1>${privacy}</h1>${[0,2,4,6].map(i=>`<h3>${privacyText[i]}</h3><p ${i===4?"data-analytics-policy":""}>${privacyText[i+1]}</p>`).join("")}<div data-operator></div>${link(l("Написать по вопросам данных","Email us about your data"),"mailto:"+contacts.email)}</div>`};
  for(const route of [...routes,"404.html"]){
  const caseProject = work.find(project => caseRoute(project) === route);
  const audience = audiencePages.find(page=>page.route===route);
@@ -377,7 +391,7 @@ for(const lang of ["ru","en"]){
    route === "why-website/" ? "picker" : route === "cabinet/" ? "portal" : "common";
  const mapAssets = isMap ? `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="${asset}growth-map/growth-map.css"><link rel="stylesheet" href="${asset}growth-map/gm-locations.css">${growthMapAssets.map(src => `<script defer src="${asset}${src}"></script>`).join("")}` : "";
  const description = isMap ? growthMapText(lang, "meta.description")
-   : caseProject?.result ?? offer?.description ?? (route==="cabinet/"?portalIntro:isAura?aura.description:route==="links/"?t.close:route==="404.html"?l("Страница не найдена.","Page not found."):!route?front.intro:t.intro);
+   : caseProject?.result ?? offer?.description ?? (route==="cabinet/"?portalIntro:isAura?aura.description:route==="links/"?t.close:route==="404.html"?l("Страница не найдена.","Page not found."):route==="privacy/"?l("Как Devlarion обрабатывает данные, настройки браузера и ответы Карты роста.","How Devlarion handles data, browser preferences and Growth Map answers."):route==="licenses/"?l("Лицензии шрифтов, иконок и других компонентов Devlarion.","Licences for fonts, icons and other Devlarion components."):route==="solutions/"?l("Готовые модули для заявок, записи, каталогов и интеграций.","Ready modules for enquiries, booking, catalogues and integrations."):t.intro);
  const dest=url(lang,route),title=isMap?esc(growthMapText(lang, "meta.title")):(caseProject?.name ?? offer?.title ?? (route==="licenses/"?l("Лицензии","Licences"):route==="solutions/"?l("Готовые решения","Ready-made solutions"):route==="cabinet/"?l("Личный кабинет","Client portal"):isAura?"AuraWatch · "+aura.subtitle:route==="privacy/"?privacy:route==="404.html"?"404":route==="links/"?contactTitle:t.title.replace(/<br\s*\/?>/gi," ")))+" — Devlarion";
  const socialImage = isAura ? base + "assets/" + auraCover : abs + "og-" + lang + ".png";
  const auraScripts = isAura ? `<script defer src="${asset}aurawatch/gallery.js"></script><script defer src="${asset}aurawatch/orb.js"></script>` : "";
@@ -409,7 +423,7 @@ for(const lang of ["ru","en"]){
    ];
  })() : [];
  const schema={"@context":"https://schema.org","@graph":route==="aurawatch/"?[{"@type":"SoftwareApplication",name:"AuraWatch",operatingSystem:"iOS, watchOS",applicationCategory:"BusinessApplication"}]:[{"@type":"ProfessionalService",name:id.brand,url:home,logo:abs+"icon-512.png",sameAs:[id.telegram,id.github,id.threads],founder:{"@type":"Person",name:person}},...audienceSchema,...(seoRoutes.includes(route)?[{"@type":"FAQPage",mainEntity:growthMapSeoFaq(lang,route).map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}]:[]),...(route==="start/"?startPlans.filter(p=>p.price).map(p=>({"@type":"Product",name:"Devlarion · "+p[lang].name,description:p[lang].items.join(". "),brand:{"@type":"Brand",name:id.brand},offers:{"@type":"Offer",price:p.price,priceCurrency:"RUB",availability:"https://schema.org/InStock",url:dest}})):[]),...(!route?[{"@type":"FAQPage",mainEntity:t.faqs.map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}]:[])]};
- files["dist/"+lang+"/"+route+(route.endsWith(".html")?"":"index.html")]=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${navigationMotion}<title>${title}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${dest}">${["en","ru","x-default"].map(k=>`<link rel="alternate" hreflang="${k}" href="${url(k==="ru"?"ru":"en",route)}">`).join("")}<meta property="og:title" content="${title}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${dest}"><meta property="og:locale" content="${ru?"ru_RU":"en_US"}"><meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="${isAura?"image/jpeg":"image/png"}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${isAura?esc(aura.imageAlt):esc(t.title)+" — Devlarion"}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="${brand}favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="${brand}favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="${brand}favicon-48.png"><link rel="apple-touch-icon" href="${brand}apple-touch-icon.png"><link rel="manifest" href="${brand}site.webmanifest"><script>document.documentElement.classList.add("js");${themeScript}</script>${(ru?["cyrillic","latin"]:["latin"]).map(subset=>`<link rel="preload" href="${brand}fonts/onest-${subset}.woff2" as="font" type="font/woff2" crossorigin>`).join("")}${styleLinks[styleGroup]}${mapAssets}<script type="application/ld+json">${JSON.stringify(schema).replaceAll("<","\\u003c")}</script><script defer src="${asset}settings.js"></script><script defer src="${asset}studio.js"></script><script defer src="${asset}devlarion-logo.js"></script><script defer src="${asset}currency.js"></script><script defer src="${asset}commercial.js"></script><script defer src="${asset}solutions.js"></script>${audience?.paybackPackages?`<script defer src="${asset}payback.js"></script>`:""}${(route==="shop/"||route==="compute/"||route==="hardware/")?`<script defer src="${asset}shop.js"></script>`:""}${["compute/","shop/","hardware/"].includes(route)?`<script defer src="${asset}viewer3d.js"></script>`:""}${!route?`<script defer src="${asset}quiz.js"></script>`:""}${route==="cabinet/"?`<script defer src="${asset}portal.js"></script>`:""}<script defer src="${asset}v2.js"></script>${route==="start/"?`<script defer src="${asset}start.js"></script>`:""}${auraScripts}</head><body ${!route?'class="hero-page"':""} data-privacy-url="${home}privacy/"><a class="skip" href="#main">${l("К содержанию","Skip to content")}</a><div class="sheet"><header><div class="wrap bar">${headerLogo(!route)}<nav>${servicesMenu()}${navRest}</nav><div class="tools"><button class="menu" data-menu aria-label="${l("Меню","Menu")}">☰</button>${isMap?"":regionControl(lang,asset)}${themes}${shareButton("","header-share",true)}<a href="${alternate}">${ru?"EN":"RU"}</a>${["links/","404.html"].includes(route) ? "" : tg}</div></div></header><main id="main">${route==="404.html"?`<div class="wrap sub notfound"><p>404</p><h1>${l("Страница не найдена","Page not found")}</h1><p>${l("Возможно, адрес изменился. Вернитесь на главную или откройте каталог услуг.","The address may have changed. Go to the homepage or browse the services.")}</p><div class="actions">${link(l("На главную","Back to homepage"),home,"button")}${link(l("Все услуги","Browse services"),home+"services/","ghost")}</div></div>`:otherPages[route]??homeHTML}</main>${foot(route)}</div>${mobileBar(route)}<div id="progress" aria-hidden="true"></div><dialog id="commands" aria-label="${l("Быстрые действия","Quick actions")}"><form method="dialog"><button aria-label="${l("Закрыть","Close")}">×</button></form><nav>${servicesMenu()}${navRest}<a href="${home}#quiz">${t.estimate}</a><a href="${home}start/">${l("Сайт и бот за 12 990 ₽","Website and bot for 12,990 ₽")}</a>${studioLink}<a href="${alternate}">${ru?"English":"Русский"}</a><button type="button" class="select-theme">${l("Сменить тему","Change theme")}</button>${shareButton()}${tg}</nav></dialog>${shareDialog}</body></html>`;
+ files["dist/"+lang+"/"+route+(route.endsWith(".html")?"":"index.html")]=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${["404.html","cabinet/"].includes(route)?'<meta name="robots" content="noindex, follow">':""}<title>${title}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${dest}">${["en","ru","x-default"].map(k=>`<link rel="alternate" hreflang="${k}" href="${url(k==="ru"?"ru":"en",route)}">`).join("")}<meta property="og:title" content="${title}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${dest}"><meta property="og:locale" content="${ru?"ru_RU":"en_US"}"><meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="${isAura?"image/jpeg":"image/png"}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${isAura?esc(aura.imageAlt):esc(t.title)+" — Devlarion"}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="${brand}favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="${brand}favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="${brand}favicon-48.png"><link rel="apple-touch-icon" href="${brand}apple-touch-icon.png"><link rel="manifest" href="${brand}site.webmanifest"><script>document.documentElement.classList.add("js");${themeScript}</script>${(ru?["cyrillic","latin"]:["latin"]).map(subset=>`<link rel="preload" href="${brand}fonts/onest-${subset}.woff2" as="font" type="font/woff2" crossorigin>`).join("")}${styleLinks[styleGroup]}${mapAssets}<script type="application/ld+json">${JSON.stringify(schema).replaceAll("<","\\u003c")}</script><script defer src="${asset}settings.js"></script><script defer src="${asset}studio.js"></script><script defer src="${asset}devlarion-logo.js"></script><script defer src="${asset}currency.js"></script><script defer src="${asset}commercial.js"></script><script defer src="${asset}solutions.js"></script>${audience?.paybackPackages?`<script defer src="${asset}payback.js"></script>`:""}${(route==="shop/"||route==="compute/"||route==="hardware/")?`<script defer src="${asset}shop.js"></script>`:""}${["compute/","shop/","hardware/"].includes(route)?`<script defer src="${asset}viewer3d.js"></script>`:""}${!route?`<script defer src="${asset}quiz.js"></script>`:""}${route==="cabinet/"?`<script defer src="${asset}portal.js"></script>`:""}<script defer src="${asset}v2.js"></script>${route==="start/"?`<script defer src="${asset}start.js"></script>`:""}${auraScripts}</head><body ${!route?'class="hero-page"':""} data-privacy-url="${home}privacy/"><a class="skip" href="#main">${l("К содержанию","Skip to content")}</a><div class="sheet"><header><div class="wrap bar">${headerLogo(!route)}<nav aria-label="${l("Основная навигация","Main navigation")}">${servicesMenu()}${navRest}</nav><div class="tools"><button class="menu" data-menu aria-controls="commands" aria-expanded="false" aria-label="${l("Меню","Menu")}">☰</button>${isMap?"":regionControl(lang,asset)}${themes}${shareButton("","header-share",true)}<a href="${alternate}">${ru?"EN":"RU"}</a>${["links/","404.html"].includes(route) ? "" : link(t.cta,contactUrl,"button","contact_open")}</div></div></header><main id="main">${route==="404.html"?`<div class="wrap sub notfound"><p>404</p><h1>${l("Страница не найдена","Page not found")}</h1><p>${l("Возможно, адрес изменился. Вернитесь на главную или откройте каталог услуг.","The address may have changed. Go to the homepage or browse the services.")}</p><div class="actions">${link(l("На главную","Back to homepage"),home,"button")}${link(l("Все услуги","Browse services"),home+"services/","ghost")}</div></div>`:otherPages[route]??homeHTML}</main>${foot(route)}</div>${mobileBar(route)}<div id="progress" aria-hidden="true"></div><dialog id="commands" aria-label="${l("Быстрые действия","Quick actions")}"><form method="dialog"><button aria-label="${l("Закрыть","Close")}">×</button></form><nav aria-label="${l("Разделы сайта","Site sections")}">${navRest}<a href="${home}private-ai/">${l("Корпоративный ИИ","Enterprise AI")}</a><a href="${home}shop/">${l("Магазин","Shop")}</a><a href="${home}cabinet/">${l("Кабинет","Client portal")}</a><a href="${home}services/">${l("Все услуги","All services")}</a><a href="${home}#quiz">${t.estimate}</a>${studioLink}<a href="${alternate}">${ru?"English":"Русский"}</a><button type="button" class="select-theme">${l("Сменить тему","Change theme")}</button>${shareButton()}${link(t.cta,contactUrl,"button","contact_open")}</nav></dialog>${shareDialog}</body></html>`;
  }
  files[ru?"README.ru.md":"README.md"]=`# Devlarion\n\n${t.eyebrow} · ${person}\n\n${t.intro}\n\n[${t.cases}](${home}#work) · [${t.estimate}](${home}#quiz) · [${t.cta}](${id.telegram}) · [Threads](${id.threads}) · [${ru?"English":"Русский"}](${ru?"README.md":"README.ru.md"})\n\n## ${homeCopy[lang].audience}\n\n${segments.map(page=>`- [${page[lang].label}](${home}${page.route})`).join("\n")}\n\n## ${l("Рост","Growth")}\n\n${topics.map(page=>`- [${page[lang].label}](${home}${page.route})`).join("\n")}\n\n## ${l("Стоимость разработки","Project pricing")}\n\n${packages.map(p=>`- [${p.title}](${home}#small-business) — ${l("от", "from")} ${formatStartingPrice(p.rub,lang)}`).join("\n")}\n\n${l("Для компаний любого размера подбираем условия и возможную скидку индивидуально. Итоговую стоимость сообщим после созвона.","For companies of any size, we tailor the terms and discuss any applicable discount. We send the final quote after our call.")}\n\n## ${t.work}\n\n${work.map(c=>`- [${c.name}](${c.href}) — ${c.result}`).join("\n")}\n\n## ${t.products}\n\n- [AuraWatch](${home}aurawatch/) — ${aura.card}\n${lab.filter(p=>p.name!=="AuraWatch").map(p=>`- **${p.name}** — ${p.summary}`).join("\n")}\n\n${l("Редактирование сайта и учёт рефералов описаны в [инструкции](scripts/README.md).","See the [site maintenance guide](scripts/README.md) for the editor and referral ledger.")}\n`;
 }
@@ -420,7 +434,7 @@ files["bot/tgcloud/lib/growth-map.js"]="// Generated by scripts/build.mjs from d
 // The portal bot (@devlarion_ai, long polling on the server) answers Growth Map questions with the same code.
 files["portal/growth-map.js"]=files["bot/tgcloud/lib/growth-map.js"];
 files["portal/bot-growth.mjs"]="// Generated by scripts/build.mjs from bot/tgcloud/lib/growth.js. Do not edit.\n"+await readFile(new URL("bot/tgcloud/lib/growth.js",root),"utf8");
-for(const lang of ["ru","en"]) files["dist/"+lang+"/sitemap.xml"]='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.map(r=>"<url><loc>"+url(lang,r)+"</loc></url>").join("")+"</urlset>";
+for(const lang of ["ru","en"]) files["dist/"+lang+"/sitemap.xml"]='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.filter(r=>r !== "cabinet/").map(r=>"<url><loc>"+url(lang,r)+"</loc></url>").join("")+"</urlset>";
 const robotsAgents = ["*", "GPTBot", "OAI-SearchBot", "PerplexityBot", "YandexBot", "Google-Extended"];
 for(const lang of ["ru","en"]) files["dist/"+lang+"/robots.txt"] = robotsAgents.map(agent => `User-agent: ${agent}\nAllow: /\n`).join("\n") + `\nSitemap: ${bases[lang]}sitemap.xml\n`;
 const llmsServices = [
@@ -481,9 +495,15 @@ for(const [path,raw] of Object.entries(files)){
        `="${asset}${name}"`, `="${asset}${name}?v=${version}"`
      ), raw.replace(/[ \t]+$/gm,""))
    : raw;
- const f=new URL(path,root);
+ if(preview && !path.startsWith("dist/")) continue;
+ const f=path.startsWith("dist/") ? new URL(path.slice(5),dist) : new URL(path,root);
  if(path.startsWith("dist/")){ if(!process.argv.includes("--check")){await mkdir(new URL(".",f),{recursive:true});await writeFile(f,data);} continue; }
  if(process.argv.includes("--check")){if(await readFile(f,"utf8").catch(()=>null)!==data)throw Error("Out of date: "+path);}
  else {await mkdir(new URL(".",f),{recursive:true});await writeFile(f,data);}
 }
-if(!process.argv.includes("--check")) for(const lang of ["ru","en"]) await cp(new URL("docs/assets/",root),new URL("dist/"+lang+"/assets/",root),{recursive:true});
+if (!process.argv.includes("--check")) for (const lang of ["ru", "en"]) {
+  await cp(new URL("docs/assets/",root),new URL(lang+"/assets/",dist),{recursive:true});
+  for (const [path, css] of Object.entries(files)) {
+    if (path.startsWith("docs/assets/page-")) await writeFile(new URL(lang + path.slice(4), dist), css);
+  }
+}

@@ -449,7 +449,7 @@
   }
 
   function lossSummary(ctx, report, { x, y, w }) {
-    const { t, rows, money, explanations } = report;
+    const { t, rows, money } = report;
     const { night, copper } = report.palette;
     const card = ctx.createLinearGradient(x, y + 37, x + w, y);
     card.addColorStop(0, night);
@@ -460,7 +460,7 @@
     write(ctx, t('pdf.loss').toLocaleUpperCase(report.lang), x + 10, y + 13, w - 20);
     ctx.fillStyle = '#fff6ea';
     font(ctx, 11.2, 650);
-    label(ctx, explanations?.headline || money(rows[0].leaking), x + 10, y + 29, w - 20, 11, 1);
+    label(ctx, money(rows[0].leaking), x + 10, y + 29, w - 20, 11, 1);
   }
 
   function firstPage(report) {

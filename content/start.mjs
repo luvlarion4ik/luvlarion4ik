@@ -5,17 +5,17 @@ import { esc, formatStartingPrice } from "./site.mjs";
 
 export const plans = [
   {
-    id: "start", price: 12990, anchor: 45000, days: "1–3",
+    id: "start", price: 12990, days: "1–3",
     ru: { name: "Старт", who: "Самозанятым, мастерам и небольшим командам", items: ["Сайт-визитка по готовому дизайну: до 5 блоков", "Telegram-бот: меню, заявка и уведомление вам в чат", "Форма заявки на сайте с отправкой в Telegram", "Подключение домена и SSL", "2 раунда правок текстов и фото"] },
     en: { name: "Start", who: "Freelancers, specialists and small teams", items: ["A one-page website on a ready design, up to 5 sections", "A Telegram bot: menu, enquiry and an alert in your chat", "An enquiry form on the site that posts to Telegram", "Domain and SSL connected", "2 rounds of text and photo edits"] },
   },
   {
-    id: "business", price: 29990, anchor: 75000, days: "3–5", popular: true,
+    id: "business", price: 29990, days: "3–5",
     ru: { name: "Бизнес", who: "Салонам, студиям, магазинам и сервисам", items: ["Сайт до 5 страниц: услуги, цены, примеры, контакты", "Telegram-бот с записью или каталогом", "Бот в MAX с теми же сценариями", "Заявки в таблицу или CRM", "Яндекс Метрика с целями", "3 раунда правок"] },
     en: { name: "Business", who: "Salons, studios, shops and service companies", items: ["A website up to 5 pages: services, prices, examples, contacts", "A Telegram bot with booking or a catalogue", "A MAX bot with the same flows", "Enquiries in a spreadsheet or CRM", "Yandex Metrica with goals", "3 rounds of edits"] },
   },
   {
-    id: "company", price: null, anchor: null, days: null,
+    id: "company", price: null, days: null,
     ru: { name: "Компания", who: "Компаниям с несколькими отделами и интеграциями", items: ["Индивидуальный дизайн и структура", "Интеграции с 1С, CRM, складом и оплатой", "ИИ-ассистент на ваших данных", "Личный кабинет клиента", "Договор, NDA и закрывающие документы"] },
     en: { name: "Company", who: "Companies with several teams and integrations", items: ["Bespoke design and structure", "Integrations with 1C, CRM, stock and payments", "An AI assistant on your data", "A client portal", "Contract, NDA and closing documents"] },
   },
@@ -50,7 +50,7 @@ export function quote({ plan, addons: chosen = [], hosting: host = "none" }) {
   return { plan: p.id, once: p.price + extras.reduce((sum, item) => sum + item.price, 0), monthly: h.price, addons: extras.map(item => item.id), hosting: h.id };
 }
 
-export function renderStartPage(lang, { home, tg, icons }) {
+export function renderStartPage(lang, { home, tg, studio }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const money = rub => `<span data-region-price="${rub}">${formatStartingPrice(rub, lang)}</span>`;
   const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>`;
@@ -58,35 +58,28 @@ export function renderStartPage(lang, { home, tg, icons }) {
 
   const hero = `<section class="st-hero wrap">
     <div class="st-hero-copy">
-      <p class="eyebrow">${l("Готовый пакет · запуск за 1–3 дня", "Ready package · live in 1–3 days")}</p>
-      <h1>${l("Сайт и Telegram-бот для заявок за 12 990 ₽", "A website and a Telegram bot for enquiries, 12,990 ₽")}</h1>
-      <p class="intro">${l("Выбираете дизайн, заполняете короткую анкету и оплачиваете онлайн. Через 1–3 рабочих дня у вас сайт на своём домене и бот, который принимает заявки и присылает их вам в Telegram.", "Pick a design, fill in a short form and pay online. In 1–3 working days you have a website on your own domain and a bot that takes enquiries and sends them to you in Telegram.")}</p>
-      <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build my order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
-      <p class="st-anchor">${l("При индивидуальной разработке сайт и бот стоят от", "Built from scratch, a website and bot start at")} <s>${money(start.anchor)}</s></p>
+      <h1>${l("Готовый сайт и Telegram-бот для заявок", "A ready website and Telegram enquiry bot")}</h1>
+      <p class="intro">${l("Сайт до пяти блоков, бот с меню и уведомления о заявках в вашем чате. Тариф «Старт» стоит", "A site with up to five sections, a bot menu and enquiry alerts in your chat. The Start plan costs")} <strong>${money(start.price)}</strong>.</p>
+      <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build your order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
     </div>
-    <div class="st-hero-art" aria-hidden="true">
-      <div class="st-device st-device--site"><span></span><b>${l("Студия «Лето»", "Summer Studio")}</b><i></i><i></i><em>${l("Записаться", "Book now")}</em></div>
-      <div class="st-device st-device--bot"><p class="st-msg st-msg--in">${l("Здравствуйте! Хочу записаться на субботу", "Hi! I’d like to book for Saturday")}</p><p class="st-msg st-msg--out">${l("Выберите время: 11:00 · 13:30 · 16:00", "Pick a time: 11:00 · 13:30 · 16:00")}</p><p class="st-msg st-msg--note">${l("Новая заявка отправлена владельцу", "New enquiry sent to the owner")}</p></div>
-    </div>
+    <figure class="st-package-art"><img src="/assets/start/hero-site-bot.webp" fetchpriority="high" alt="${l("Эскиз сайта и бота для студии записи", "Illustration of a booking website and bot")}" width="1100" height="825"><figcaption>${l("Пример оформления и диалога", "Example design and conversation")}</figcaption></figure>
   </section>`;
 
-  const facts = `<section class="wrap st-facts">${[
-    [l("1–3 дня", "1–3 days"), l("от оплаты до запуска", "from payment to launch")],
-    [l("2 раунда", "2 rounds"), l("правок уже входят в цену", "of edits are included")],
-    [l("24/7", "24/7"), l("бот отвечает, пока вы заняты", "the bot answers while you’re busy")],
-    [l("Ваше", "Yours"), l("сайт, бот и домен оформлены на вас", "the site, bot and domain are registered to you")],
-  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("")}</section>`;
+  const paymentResult = `<section class="wrap st-payment-result" data-start-return hidden tabindex="-1" aria-labelledby="st-return-title">
+    <h2 id="st-return-title">${l("Статус оплаты", "Payment status")}</h2>
+    <p role="status" data-start-return-status></p>
+    <button class="ghost" type="button" data-start-refresh>${l("Проверить статус", "Check status")}</button>
+  </section>`;
 
   const steps = `<section class="section wrap"><h2>${l("Как это работает", "How it works")}</h2><ol class="st-steps">${(ru
-    ? [["Выберите тариф и дизайн", "Ниже на странице, это займёт пару минут."], ["Расскажите о бизнесе", "Название, услуги, цены, контакты и фото. Можно прислать позже в Telegram."], ["Оплатите", "Ссылку на оплату вы получите сразу после заказа или от Ильи в Telegram. Чек придёт на почту."], ["Получите сайт и бота", "Через 1–3 рабочих дня пришлём ссылки и покажем, как всё работает."]]
-    : [["Choose a plan and design", "Further down this page, it takes a couple of minutes."], ["Tell us about the business", "Name, services, prices, contacts and photos. You can send them later in Telegram."], ["Pay", "You get a payment link right after ordering. Crypto (USDT via xRocket) and invoices are supported."], ["Get your site and bot", "In 1–3 working days we send the links and show you how it all works."]]
+    ? [["Выберите тариф и дизайн", "Ниже на странице, это займёт пару минут."], ["Расскажите о бизнесе", "Название, услуги, цены, контакты и фото. Можно прислать позже в Telegram."], ["Оплатите", "Если доступна онлайн-оплата, ссылка появится после оформления. Илья свяжется с вами, если нужна отдельная ссылка или счёт."], ["Получите сайт и бота", "Через 1–3 рабочих дня пришлём ссылки и покажем, как всё работает."]]
+    : [["Choose a plan and design", "Further down this page, it takes a couple of minutes."], ["Tell us about the business", "Name, services, prices, contacts and photos. You can send them later in Telegram."], ["Pay", "A payment link appears after checkout when available. Ilia will contact you if a separate link or invoice is needed."], ["Get your site and bot", "In 1–3 working days we send the links and show you how it all works."]]
   ).map(([h, p], i) => `<li class="reveal" style="--d:${i * 70}ms"><span>${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join("")}</ol></section>`;
 
   const planCards = `<section id="plans" class="section wrap"><div class="sec-head"><h2>${l("Тарифы", "Plans")}</h2><p class="lede">${l("Небольшим компаниям хватит «Старта». Если нужны запись, MAX и CRM, берите «Бизнес». Для задач крупнее соберём проект под вас.", "Start covers most small businesses. Choose Business for booking, MAX and a CRM. For bigger needs we scope a project with you.")}</p></div>
-    <div class="st-plans">${plans.map(p => `<article class="st-plan${p.popular ? " is-popular" : ""}">
-      ${p.popular ? `<span class="st-badge">${l("Чаще всего берут", "Most popular")}</span>` : ""}
+    <div class="st-plans">${plans.map(p => `<article class="st-plan">
       <h3>${p[lang].name}</h3><p class="st-who">${p[lang].who}</p>
-      <p class="st-price">${p.price === null ? l("от 75 000 ₽", "from 75,000 ₽") : money(p.price)}${p.anchor ? `<s>${money(p.anchor)}</s>` : ""}</p>
+      <p class="st-price">${p.price === null ? l("от 75 000 ₽", "from 75,000 ₽") : money(p.price)}</p>
       <p class="st-days">${p.days ? l(`Запуск за ${p.days} рабочих дня`, `Live in ${p.days} working days`) : l("Сроки и смета после созвона", "Timeline and estimate after a call")}</p>
       <ul>${p[lang].items.map(item => `<li>${check}${esc(item)}</li>`).join("")}</ul>
       ${p.price === null
@@ -94,16 +87,28 @@ export function renderStartPage(lang, { home, tg, icons }) {
         : `<a class="button" href="#order" data-plan="${p.id}">${l("Выбрать", "Choose")} ${p[lang].name}</a>`}
     </article>`).join("")}</div></section>`;
 
-  const audiences = `<section class="section wrap st-split">
-    <article><h2>${l("Если вы только начинаете", "If you’re just starting")}</h2><p>${l("Не нужно разбираться в конструкторах и искать отдельно дизайнера, программиста и хостинг. За 12 990 ₽ вы получаете рабочий канал заявок: клиент открывает сайт, нажимает кнопку и попадает в бота, а вы видите заявку в Telegram.", "No need to learn a site builder or hire a designer, a developer and a host separately. For 12,990 ₽ you get a working enquiry channel: customers open the site, tap a button and land in the bot, and you see the enquiry in Telegram.")}</p></article>
-    <article><h2>${l("Если у вас уже есть команда", "If you already have a team")}</h2><p>${l("Тариф «Бизнес» добавляет запись, MAX-бота и передачу заявок в таблицу или CRM, чтобы ни одна заявка не потерялась между администраторами. Когда понадобятся интеграции с 1С и ИИ, проект можно развить без переделки с нуля.", "Business adds booking, a MAX bot and enquiries in a spreadsheet or CRM, so nothing gets lost between staff. When you need 1C integrations and AI, the project grows without starting over.")}</p></article>
+  const packageNotes = `<section class="section wrap st-split">
+    <article><h2>${l("Если вы только начинаете", "If you’re just starting")}</h2><p>${l("Посетитель оставляет заявку на сайте или в боте. Уведомление приходит в ваш чат Telegram.", "Visitors can enquire on the website or in the bot. Enquiry alerts go to your Telegram chat.")}</p></article>
+    <article><h2>${l("Если у вас уже есть команда", "If you already have a team")}</h2><p>${l("В «Бизнес» входят запись или каталог, бот в MAX и передача заявок в выбранную таблицу или CRM.", "Business adds booking or a catalogue, a MAX bot and enquiries in your chosen spreadsheet or CRM.")}</p></article>
   </section>`;
 
   const order = `<section id="order" class="section wrap st-order" data-start-order data-telegram="${esc(tg)}">
-    <div class="sec-head"><h2>${l("Соберите заказ", "Build your order")}</h2><p class="lede">${l("Итог пересчитывается сразу. Оплата проходит по защищённой ссылке платёжного сервиса.", "The total updates as you go. Payment happens through a secure link from the payment service.")}</p></div>
-    <form class="st-form" novalidate>
+    <div class="sec-head"><h2>${l("Соберите заказ", "Build your order")}</h2><p class="lede">${l("Выберите тариф, оформление и хостинг. Перед отправкой проверьте разовую и ежемесячную суммы.", "Choose a plan, a design and hosting. Check the one-off and monthly totals before sending.")}</p></div>
+    <div class="st-mobile-summary">
+      <p><b data-start-mobile-once>${money(start.price)}</b><span data-start-mobile-monthly></span></p>
+      <a href="#checkout-summary">${l("К итогу", "View total")}</a>
+    </div>
+    <form class="st-form ym-hide-content" action="/api/order" method="post">
       <fieldset class="st-group"><legend>${l("1. Тариф", "1. Plan")}</legend><div class="st-options">${plans.filter(p => p.price !== null).map((p, i) => `<label class="st-option"><input type="radio" name="plan" value="${p.id}" ${i === 0 ? "checked" : ""}><span><b>${p[lang].name}</b><small>${money(p.price)}</small></span></label>`).join("")}</div></fieldset>
-      <fieldset class="st-group"><legend>${l("2. Дизайн", "2. Design")}</legend><div class="st-designs">${designs.map((d, i) => `<label class="st-design"><input type="radio" name="design" value="${d.id}" ${i === 0 ? "checked" : ""}><span class="st-swatch" style="--a:${d.colors[0]};--b:${d.colors[1]};--c:${d.colors[2]}"><i></i><i></i><i></i></span><b>${d[lang][0]}</b><small>${d[lang][1]}</small></label>`).join("")}</div></fieldset>
+      <fieldset class="st-group"><legend>${l("2. Дизайн", "2. Design")}</legend><div class="st-designs">${designs.map((d, i) => `<div class="st-design-item">
+        <label class="st-design">
+          <input type="radio" name="design" value="${d.id}" ${i === 0 ? "checked" : ""}>
+          <img src="/assets/start/design-${d.id}.png" alt="" width="800" height="500" loading="lazy">
+          <b>${d[lang][0]}</b><small>${d[lang][1]}</small>
+        </label>
+        <a href="/assets/start/design-${d.id}.png" target="_blank" rel="noopener">${l("Увеличить эскиз", "Enlarge sketch")}<span class="sr-only"> ${d[lang][0]}</span></a>
+      </div>`).join("")}</div>
+      <p class="st-options-note"><a class="link" href="${studio}#examples">${l("Посмотреть интерактивные примеры в Studio", "Explore interactive examples in Studio")}</a></p></fieldset>
       <fieldset class="st-group"><legend>${l("3. Дополнительно", "3. Extras")}</legend><div class="st-checks">${addons.map(a => `<label class="st-check" data-plans="${a.plans.join(" ")}"><input type="checkbox" name="addons" value="${a.id}"><span>${esc(a[lang])}</span><small>+ ${money(a.price)}</small></label>`).join("")}</div></fieldset>
       <fieldset class="st-group"><legend>${l("4. Хостинг", "4. Hosting")}</legend><div class="st-options">${hosting.map(h => `<label class="st-option"><input type="radio" name="hosting" value="${h.id}" ${h.popular ? "checked" : ""}><span><b>${h[lang].name}</b><small>${h.price ? money(h.price) + l(" / мес", " / mo") : l("бесплатно", "free")}</small><em>${esc(h[lang].text)}</em></span></label>`).join("")}</div></fieldset>
       <fieldset class="st-group st-contact"><legend>${l("5. Контакты", "5. Contacts")}</legend>
@@ -114,12 +119,18 @@ export function renderStartPage(lang, { home, tg, icons }) {
         <label class="st-wide">${l("Пожелания (необязательно)", "Notes (optional)")}<textarea name="notes" maxlength="1000" placeholder="${l("Домен, цвета, что важно показать", "Domain, colours, what matters most")}"></textarea></label>
         <label class="st-wide st-agree"><input type="checkbox" name="agree" required> <span>${l("Согласен с", "I agree to the")} <a href="${home}privacy/">${l("обработкой данных", "data processing terms")}</a></span></label>
       </fieldset>
-      <aside class="st-total" aria-live="polite">
-        <p class="label">${l("Итого", "Total")}</p>
-        <p class="st-sum"><b data-start-once>${money(start.price)}</b><span data-start-monthly></span></p>
-        <ul data-start-lines></ul>
-        <button class="button" type="submit" data-goal="start_pay">${l("Перейти к оплате", "Go to payment")}</button>
-        <p class="st-fine" data-start-status>${l("Сейчас оплачивается разовая сумма. Хостинг оплачивается помесячно с даты запуска. Если онлайн-оплата недоступна, заказ уйдёт Илье в Telegram, и он пришлёт ссылку на оплату.", "You pay the one-off amount now. Hosting is billed monthly from launch. If online payment is unavailable, the order goes to Ilia in Telegram and he sends a payment link.")}</p>
+      <aside class="st-total" id="checkout-summary">
+        <div aria-live="polite">
+          <p class="label">${l("Итого", "Total")}</p>
+          <p class="st-sum"><b data-start-once>${money(start.price)}</b><span data-start-monthly></span></p>
+          <ul data-start-lines></ul>
+        </div>
+        <p class="st-fine">${l("Хостинг оплачивается ежемесячно с даты запуска. Валюту счёта согласуем отдельно.", "Hosting is billed monthly from launch. We confirm the billing currency separately.")}</p>
+        <button class="button" type="submit" data-goal="start_pay" disabled>${l("Оформить заказ", "Place order")}</button>
+        <a class="button" data-start-payment href="#checkout-summary" hidden>${l("Открыть ссылку на оплату", "Open payment link")}</a>
+        <p class="st-fine" data-start-status role="status"></p>
+        <noscript><a class="st-draft" href="${esc(tg)}">${l("Обсудить заказ в Telegram", "Discuss the order on Telegram")}</a></noscript>
+        <a class="st-draft" data-start-draft href="${esc(tg)}" hidden target="_blank" rel="noopener">${l("Открыть черновик в Telegram", "Open a draft in Telegram")}</a>
       </aside>
       <script type="application/json" data-start-config>${JSON.stringify({ plans: plans.map(({ id, price }) => ({ id, price, name: plans.find(p => p.id === id)[lang].name })), addons: addons.map(a => ({ id: a.id, price: a.price, plans: a.plans, name: a[lang] })), hosting: hosting.map(h => ({ id: h.id, price: h.price, name: h[lang].name })), designs: designs.map(d => ({ id: d.id, name: d[lang][0] })), lang, endpoint: "/api/order" }).replaceAll("<", "\\u003c")}</script>
     </form>
@@ -139,10 +150,10 @@ export function renderStartPage(lang, { home, tg, icons }) {
     ["How does payment work?", "You pay by a link you receive after ordering: crypto (USDT through xRocket) or an invoice for companies. Message us in Telegram for other options."],
   ]).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>`;
 
-  return `<div class="st-page">${hero}${facts}${steps}${planCards}${audiences}${order}${faq}</div>`;
+  return `<div class="st-page">${paymentResult}${hero}${planCards}${order}${steps}${packageNotes}${faq}</div>`;
 }
 
 export const startMeta = {
-  ru: { title: "Сайт и Telegram-бот за 12 990 ₽: запуск за 1–3 дня", description: "Готовый сайт-визитка и Telegram-бот для заявок за 12 990 ₽. Выберите дизайн, оплатите онлайн и получите сайт на своём домене через 1–3 рабочих дня. Хостинг от 490 ₽ в месяц." },
-  en: { title: "A website and Telegram bot for 12,990 ₽, live in 1–3 days", description: "A ready one-page website and a Telegram enquiry bot for 12,990 ₽. Pick a design, pay online and get a site on your own domain in 1–3 working days. Hosting from 490 ₽ a month." },
+  ru: { title: "Сайт и Telegram-бот за 12 990 ₽: запуск за 1–3 дня", description: "Готовый сайт-визитка и Telegram-бот для заявок за 12 990 ₽. Сравните тарифы и выберите дизайн перед заказом. Хостинг от 490 ₽ в месяц." },
+  en: { title: "A website and Telegram bot for 12,990 ₽, live in 1–3 days", description: "A ready one-page website and a Telegram enquiry bot for 12,990 ₽. Compare plans and pick a design before ordering. Hosting from 490 ₽ a month." },
 };

@@ -37,7 +37,9 @@
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (document.startViewTransition && !still) {
         document.documentElement.classList.add('theme-vt');
-        document.startViewTransition(apply).finished.finally(() => document.documentElement.classList.remove('theme-vt'));
+        const transition = document.startViewTransition(apply);
+        transition.ready.catch(() => {});
+        transition.finished.catch(() => {}).finally(() => document.documentElement.classList.remove('theme-vt'));
       } else apply();
     });
     document.addEventListener('keydown', event => {
