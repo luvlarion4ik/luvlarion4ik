@@ -22,7 +22,7 @@ const nodes = pair([
 ]);
 
 export function renderHome(ctx) {
-  const { lang, icons, asset, home, work, lab, packages, link, beta, social, person, caseRoute, pic } = ctx;
+  const { lang, icons, asset, home, work, lab, packages, link, beta, social, person, caseRoute, pic, segmentPicker = "", audienceLabel = "" } = ctx;
   const ru = lang === "ru", t = copy[lang], l = (a, b) => ru ? a : b;
   const head = (h, lede = "") => `<div class="sec-head"><h2>${h}</h2>${lede ? `<p class="lede">${lede}</p>` : ""}</div>`;
   const featured = work.find(c => c.name === "Orient Logic") ?? work[0];
@@ -95,5 +95,7 @@ export function renderHome(ctx) {
       <button class="button" type="submit" data-goal="telegram">${l("Продолжить в Telegram", "Continue in Telegram")}</button>
       <p>${l("Откроется Telegram с этим текстом. Отправляете вы сами.", "Telegram opens with this text. You send it yourself.")}</p></form></section>`;
 
-  return [hero, mani, workSec, services, renderOffers(lang, icons, site.ready), sys, process, renderGrowthMapTeaser(lang, home), feature, products, about, team, faq, quiz, book].join("\n");
+  const audience = segmentPicker ? `<section id="audience" class="section wrap">${head(audienceLabel || l("Для кого", "Who it’s for"), l("Выберите, что ближе: цены и состав работ на каждой странице свои.", "Pick what fits: each page has its own prices and scope."))}${segmentPicker}</section>` : "";
+
+  return [hero, mani, audience, workSec, services, renderOffers(lang, icons, site.ready), sys, process, renderGrowthMapTeaser(lang, home), feature, products, about, team, faq, quiz, book].join("\n");
 }
