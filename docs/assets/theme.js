@@ -40,10 +40,6 @@
         document.startViewTransition(apply).finished.finally(() => document.documentElement.classList.remove('theme-vt'));
       } else apply();
     });
-    options.querySelector('[data-site-version="classic"]').addEventListener('click', () => {
-      toggle(false);
-      button.focus();
-    });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !options.hidden) {
         toggle(false);
