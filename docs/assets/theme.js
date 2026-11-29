@@ -33,7 +33,11 @@
     options.addEventListener('change', event => {
       choice = event.target.value;
       try { localStorage.setItem(key, choice); } catch {}
-      apply();
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !still) {
+        document.documentElement.classList.add('theme-vt');
+        document.startViewTransition(apply).finished.finally(() => document.documentElement.classList.remove('theme-vt'));
+      } else apply();
     });
     picker.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !options.hidden) {

@@ -278,3 +278,88 @@ footer.foot{padding:clamp(2rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01ms!important}}
 .product-feature .intro,.sub .product-feature .intro{color:color-mix(in srgb,var(--paper) 78%,transparent)}
 @media(max-width:760px){.hero-phone{width:4.2rem;border-width:3px;border-radius:1rem;right:2%;bottom:-3%}.hero-meta{font-size:.62rem}.giant{margin-top:1rem}}
+
+/* ================= motion layer ================= */
+.js .reveal{transition-delay:var(--d,0ms)}
+.hero-browser{transform:perspective(1600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;will-change:transform}
+.giant,.hero-stage,.chip{will-change:translate}
+header{transition:translate .5s var(--ease)}
+header.away{translate:0 calc(-100% - 1.2rem)}
+header .bar{transition:box-shadow .4s var(--ease),background .4s,min-height .4s var(--ease)}
+header .bar.scrolled{box-shadow:0 14px 40px -16px var(--shadow)}
+.button,.round,.sl-cap .go{transition:translate .35s var(--ease),transform .35s var(--ease),background .25s,color .25s,border-color .25s}
+
+/* system map accent line */
+.sys-nodes:after{content:"";position:absolute;left:1.85rem;top:var(--sys-top,2rem);height:var(--sys-h,0);border-left:2px solid var(--accent);transition:height .7s var(--ease);margin-left:-1px;pointer-events:none}
+.sys-node{z-index:1}
+
+/* timeline progress */
+.tl-step:after{content:"";position:absolute;top:.85rem;left:0;height:2px;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;margin-top:-1px}
+.tl.auto .tl-step.on:after{animation:tlfill var(--tl-dur,5s) linear forwards}
+@keyframes tlfill{to{transform:scaleX(1)}}
+.tl-big.roll{animation:roll .7s var(--ease)}
+@keyframes roll{from{transform:translateY(30%);opacity:0}}
+#slcount.tick{animation:roll .5s var(--ease)}
+@media(max-width:950px){.tl-step:after{display:none}}
+
+/* slivers: image settles, caption lines arrive in order */
+.sl img.sl-img{transform:scale(1.08)}
+.sl.on img.sl-img{transform:scale(1)}
+.sl.on:hover img.sl-img{transform:scale(1.03)}
+.sl-cap>span>*{opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease),transform .6s var(--ease)}
+.sl.on .sl-cap>span>*{opacity:1;transform:none}
+.sl.on .sl-cap>span>:nth-child(1){transition-delay:.15s}.sl.on .sl-cap>span>:nth-child(2){transition-delay:.22s}.sl.on .sl-cap>span>:nth-child(3){transition-delay:.3s}
+
+/* manifesto reading highlight */
+.mani p.lit-ready .w{opacity:.2;transition:opacity .45s var(--ease)}
+.mani p.lit-ready .w.on{opacity:1}
+.mani p.lit-ready .pill.w{transform:scale(.85);transition:opacity .45s var(--ease),transform .6s var(--ease)}
+.mani p.lit-ready .pill.w.on{transform:none}
+
+/* footer wordmark letters */
+.foot-word span{display:inline-block;overflow:hidden;padding-bottom:.06em;vertical-align:top}
+.foot-word i{display:inline-block;font-style:normal;transform:translateY(105%);transition:transform 1s var(--ease);transition-delay:calc(var(--i)*45ms)}
+.foot-word.in i{transform:none}
+
+/* cursor glow on cards */
+.glow{position:relative;isolation:isolate}
+.glow:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .4s;
+  background:radial-gradient(28rem circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 14%,transparent),transparent 60%)}
+.glow:hover:before{opacity:1}
+
+/* menu sheet */
+dialog#commands.opening{animation:sheetIn .55s var(--ease)}
+dialog#commands.opening nav>*{animation:linkIn .6s var(--ease) both;animation-delay:calc(var(--i,0)*35ms + 80ms)}
+@keyframes sheetIn{from{opacity:0;transform:translateY(16px) scale(.985)}}
+@keyframes linkIn{from{opacity:0;transform:translateY(18px)}}
+
+@media(prefers-reduced-motion:no-preference){
+  /* hero intro: pure CSS so it never waits for JS */
+  .hero-meta{animation:fadeUp .8s var(--ease) .05s both}
+  .giant span{animation:giantIn 1.5s var(--ease) .1s both}
+  .hero-stage{animation:stageIn 1.3s var(--ease) .45s both}
+  .chip--a{animation:chipIn .9s var(--ease) 1.1s both,float 7s ease-in-out 2s infinite alternate}
+  .chip--b{animation:chipIn .9s var(--ease) 1.25s both,float 8s ease-in-out 2.2s infinite alternate-reverse}
+  .hero-copy2>*{animation:fadeUp .9s var(--ease) both}
+  .hero-copy2>:nth-child(1){animation-delay:.75s}.hero-copy2>:nth-child(2){animation-delay:.9s}
+  @keyframes giantIn{from{opacity:0;transform:translateY(18%) scale(.97);letter-spacing:.02em;filter:blur(14px)}}
+  @keyframes stageIn{from{opacity:0;transform:translateY(70px) scale(.94)}}
+  @keyframes chipIn{from{opacity:0;transform:translateY(16px) scale(.9)}}
+  @keyframes float{to{transform:translateY(-8px)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}}
+
+  /* page-to-page transition (same origin) */
+  @view-transition{navigation:auto}
+  header{view-transition-name:site-header}
+  ::view-transition-old(root){animation:vtOut .3s var(--ease) both}
+  ::view-transition-new(root){animation:vtIn .55s var(--ease) both}
+  @keyframes vtOut{to{opacity:0;transform:translateY(-10px)}}
+  @keyframes vtIn{from{opacity:0;transform:translateY(14px)}}
+
+  /* theme change: circular reveal from the theme button */
+  html.theme-vt::view-transition-old(root){animation:none}
+  html.theme-vt::view-transition-new(root){animation:themeIn .7s var(--ease) both}
+  html.theme-vt header{view-transition-name:none}
+  @keyframes themeIn{from{clip-path:circle(0 at var(--tx,90%) var(--ty,2rem))}to{clip-path:circle(150vmax at var(--tx,90%) var(--ty,2rem))}}
+}
+@media(prefers-reduced-motion:reduce){.hero-browser{transform:none}.foot-word i{transform:none}.sl-cap>span>*{opacity:1;transform:none}}

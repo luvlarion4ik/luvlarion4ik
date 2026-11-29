@@ -35,7 +35,7 @@ export function renderHome(ctx) {
   const hero = `<section class="hero2" id="top">
     <div class="wrap hero-meta mono"><span>${esc(t.eyebrow)}</span><span>${l("Кейсов в портфолио", "Projects in portfolio")} · ${work.length}</span></div>
     <div class="wrap"><div class="giant" aria-hidden="true"><span>DEVLARION</span></div></div>
-    <a class="hero-stage reveal" href="${home}${caseRoute(featured)}" aria-label="${esc(featured.name)}">
+    <a class="hero-stage" href="${home}${caseRoute(featured)}" aria-label="${esc(featured.name)}">
       <div class="hero-browser"><span aria-hidden="true">orientlogic.ru</span><img src="${asset + featured.image}" width="1440" height="900" alt="" fetchpriority="high"></div>
       <img class="hero-phone" src="${asset + featured.mobile}" width="390" height="844" alt="">
       <div class="chip chip--a">${icons.layers}<div><b>${l("Сайт · CRM · кабинет", "Site · CRM · portal")}</b><span>${l("Клиентский проект Orient Logic", "Client project Orient Logic")}</span></div></div>
