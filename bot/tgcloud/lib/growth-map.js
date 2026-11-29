@@ -1887,12 +1887,28 @@
     };
   }
 
+  // Revenue a business can absorb. Services and bookings are limited by people's hours, so a solo
+  // specialist cannot triple; goods and digital products scale. Growth approaches the ceiling softly,
+  // so each business gets its own figure instead of every brief landing on the same cap.
+  const capacityBySize = { solo: .4, team: 1, mid: 1.8, large: 2.4 };
+  function capacityFor(brief) {
+    const scalable = intersects(brief.models, ['goods', 'digital', 'subscription']);
+    if (scalable && brief.place !== 'offline') return Infinity;
+    return capacityBySize[brief.size] * (scalable ? 1.3 : 1);
+  }
+  function growthFor(brief, level, raw) {
+    const ceiling = Math.min(growthCeiling[level], capacityFor(brief) * [0, .4, .7, 1][level]);
+    const floor = Math.min(growthFloor[level], ceiling * .5);
+    const soft = raw > 0 ? ceiling * (1 - Math.exp(-raw / ceiling)) : raw;
+    return clamp(soft, floor, ceiling);
+  }
+
   function economy(raw, variant, catalog = api.catalog, ctx = {}) {
     const brief = normalizeBrief(raw, catalog);
     const level = keys.indexOf(variant.key);
     const projected = projection(brief, variant, catalog);
     const now = level === 0 ? projected : ctx.now ?? projection(brief, { key: 'now', nodes: [], edges: [] }, catalog);
-    const growth = level === 0 ? 0 : clamp(projected.revenue / now.revenue - 1, growthFloor[level], growthCeiling[level]);
+    const growth = level === 0 ? 0 : growthFor(brief, level, projected.revenue / now.revenue - 1);
     const revenue = level === 0 ? projected.revenue : now.revenue * (1 + growth);
     const profit = revenue * brief.margin + projected.hours * brief.hourRate;
     const extraProfit = profit - now.profit;
@@ -2190,4 +2206,4 @@
 
 export const GM = globalThis.DevlarionGM;
 export const pricing = {"landing":{"small":25000,"medium":[60000,120000],"large":[120000,250000]},"web":{"small":55000,"medium":[100000,250000],"large":[250000,700000]},"shop":{"small":90000,"medium":[150000,330000],"large":[350000,1300000]},"automation":{"small":20000,"medium":[110000,300000],"large":[330000,850000]},"assistant":{"small":55000,"medium":[120000,450000],"large":[450000,1800000]},"mini":{"small":55000,"medium":[130000,400000],"large":[450000,1200000]},"platform":{"small":100000,"medium":[250000,800000],"large":[900000,3500000]},"mobile":{"small":null,"medium":[450000,1400000],"large":[1500000,5500000]},"agents":{"small":null,"medium":[220000,750000],"large":[800000,3000000]},"private-ai":{"small":null,"medium":[250000,650000],"large":[650000,1800000]},"fine-tuning":{"small":45000,"medium":[180000,450000],"large":[850000,1500000]},"design":{"small":25000,"medium":[60000,150000],"large":[150000,400000]},"security":{"small":25000,"medium":[60000,200000],"large":[200000,600000]},"seo":{"small":15000,"medium":[35000,90000],"large":[90000,250000]},"geo":{"small":20000,"medium":[45000,120000],"large":[120000,300000]},"support":{"small":8000,"medium":[15000,50000],"large":[50000,150000]},"custom":{"small":null,"medium":null,"large":null}};
-export const sites = {"ru":"http://localhost:8080/","en":"http://localhost:8081/"};
+export const sites = {"ru":"https://devlarion.ru/","en":"https://devlarion.com/"};

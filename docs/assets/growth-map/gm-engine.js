@@ -430,12 +430,28 @@
     };
   }
 
+  // Revenue a business can absorb. Services and bookings are limited by people's hours, so a solo
+  // specialist cannot triple; goods and digital products scale. Growth approaches the ceiling softly,
+  // so each business gets its own figure instead of every brief landing on the same cap.
+  const capacityBySize = { solo: .4, team: 1, mid: 1.8, large: 2.4 };
+  function capacityFor(brief) {
+    const scalable = intersects(brief.models, ['goods', 'digital', 'subscription']);
+    if (scalable && brief.place !== 'offline') return Infinity;
+    return capacityBySize[brief.size] * (scalable ? 1.3 : 1);
+  }
+  function growthFor(brief, level, raw) {
+    const ceiling = Math.min(growthCeiling[level], capacityFor(brief) * [0, .4, .7, 1][level]);
+    const floor = Math.min(growthFloor[level], ceiling * .5);
+    const soft = raw > 0 ? ceiling * (1 - Math.exp(-raw / ceiling)) : raw;
+    return clamp(soft, floor, ceiling);
+  }
+
   function economy(raw, variant, catalog = api.catalog, ctx = {}) {
     const brief = normalizeBrief(raw, catalog);
     const level = keys.indexOf(variant.key);
     const projected = projection(brief, variant, catalog);
     const now = level === 0 ? projected : ctx.now ?? projection(brief, { key: 'now', nodes: [], edges: [] }, catalog);
-    const growth = level === 0 ? 0 : clamp(projected.revenue / now.revenue - 1, growthFloor[level], growthCeiling[level]);
+    const growth = level === 0 ? 0 : growthFor(brief, level, projected.revenue / now.revenue - 1);
     const revenue = level === 0 ? projected.revenue : now.revenue * (1 + growth);
     const profit = revenue * brief.margin + projected.hours * brief.hourRate;
     const extraProfit = profit - now.profit;
