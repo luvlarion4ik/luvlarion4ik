@@ -14,7 +14,7 @@
   const copyStatus = form.querySelector('[data-copy-status]');
   const back = form.querySelector('[data-back]');
   const selectionNeeded = form.querySelector('[data-selection-needed]');
-  const referral = form.elements.referral;
+  const { referral, timeline } = form.elements;
   const page = new URL(location.href);
   const initialCode = page.searchParams.get('ref') || page.searchParams.get('start')?.match(/^ref_(.+)$/)?.[1];
   if (initialCode) referral.value = initialCode.slice(0, referral.maxLength);
@@ -107,7 +107,8 @@
     const converted = !requestOnly && region.currency !== 'RUB'
       && Number.isFinite(region.rate) && region.rate > 0;
     const active = converted ? region : rub;
-    const quote = t('По ТЗ', 'Quoted after scoping');
+    const quote = t('По запросу', 'On request');
+    const quoteRate = rate => rate && !requestOnly ? formatRate(rate, tier, active) : quote;
     const headline = min ? formatRate(total, tier, active)
       : supportRate && !manual.length ? t('Ежемесячная поддержка', 'Monthly support')
         : t('Индивидуальная смета', 'Tailored quote');
@@ -131,18 +132,17 @@
     for (const input of selected) {
       const rate = inputRate(input, tier);
       const scope = input.getAttribute(`data-scope-${tier}`);
-      addLine(breakdown, scope ? `${label(input)}. ${scope}` : label(input),
-        rate && !requestOnly ? formatRate(rate, tier, active) : quote);
+      addLine(breakdown, scope ? `${label(input)}. ${scope}` : label(input), quoteRate(rate));
     }
-    if (discount && !requestOnly) addLine(breakdown, t('Комбо-скидка на разовые работы', 'Bundle discount on one-off work'), `−${discount}%`);
-    if (support) addLine(breakdown, label(support), supportRate && !requestOnly ? formatRate(supportRate, tier, active) : quote);
+    if (discount && !requestOnly) addLine(breakdown, t('Скидка за несколько услуг', 'Bundle discount on one-off work'), `−${discount}%`);
+    if (support) addLine(breakdown, label(support), quoteRate(supportRate));
 
     const code = referral.value.trim();
     const guidance = [t(
-      'Предварительная оценка. Итоговую смету согласуем по ТЗ и фиксируем в договоре. Доступны проектные и реферальные скидки.',
-      'Preliminary estimate. We agree a final quote based on your brief and confirm it in the contract. Project and referral discounts are available.'
+      'Это ориентир. Итоговую смету согласуем после обсуждения задачи и зафиксируем в договоре.',
+      'This is an estimate. We agree the final quote after discussing your brief and confirm it in the contract.'
     )];
-    if (manual.length && min) guidance.push(t('Остальное оценим по ТЗ.', 'We’ll quote the remaining items after scoping.'));
+    if (!requestOnly && manual.length && min) guidance.push(t('Остальные работы оценим после обсуждения задачи.', 'We’ll quote the remaining work after discussing your brief.'));
     if (serviceChoices.some(input => ['private-ai', 'fine-tuning', 'agents', 'assistant'].includes(input.value))) {
       guidance.push(t('Оборудование, аренду, вычислительные ресурсы, API и лицензии согласуем отдельно.',
         'Hardware, rental, compute resources, APIs and licences are quoted separately.'));
@@ -151,21 +151,16 @@
       'Referral code added. We confirm the discount after the referred client pays for their first stage.'));
     form.querySelector('[data-guidance]').textContent = guidance.join('\n');
 
-    const briefCurrency = active;
-    const briefRows = selected.map(input => {
-      const rate = inputRate(input, tier);
-      return `${label(input)} — ${rate ? formatRate(rate, tier, briefCurrency) : quote}`;
-    });
-    const timeline = form.elements.timeline;
+    const briefRows = selected.map(input => `${label(input)} — ${quoteRate(inputRate(input, tier))}`);
     const source = ['utm_source', 'utm_medium', 'utm_campaign'].map(key => page.searchParams.get(key)?.slice(0, 64)).filter(Boolean);
     const profile = form.querySelector('[name="tier"]:checked').labels[0].querySelector('strong').textContent;
     brief = [
       t('Хочу обсудить проект с Devlarion.', 'I’d like to discuss a project with Devlarion.'),
       `${t('Масштаб проекта', 'Project size')} — ${profile}`,
       ...briefRows,
-      discount && `${t('Комбо-скидка', 'Bundle discount')} — ${discount}%`,
-      min && `${t('Разовые работы', 'One-off work')} — ${formatRate(total, tier, briefCurrency)}`,
-      support && `${label(support)} — ${supportRate ? formatRate(supportRate, tier, briefCurrency) : quote}`,
+      !requestOnly && discount && `${t('Скидка за несколько услуг', 'Bundle discount')} — ${discount}%`,
+      !requestOnly && min && `${t('Разовые работы', 'One-off work')} — ${formatRate(total, tier, active)}`,
+      support && `${label(support)} — ${quoteRate(supportRate)}`,
       timeline.value && `${t('Желаемый срок', 'Target delivery')} — ${timeline.selectedOptions[0].textContent}`,
       converted && currencyNote.textContent,
       source.length && `${t('Источник', 'Source')} — ${source.join(' / ')}`,
@@ -178,8 +173,8 @@
     const contact = form.querySelector('[data-brief]');
     contact.href = telegram.href;
     contact.textContent = requestOnly || !min && !supportRate
-      ? t('Запросить смету в Telegram', 'Request a quote on Telegram')
-      : t('Отправить расчёт в Telegram', 'Send estimate on Telegram');
+      ? t('Открыть запрос в Telegram', 'Open the request in Telegram')
+      : t('Открыть расчёт в Telegram', 'Open the estimate in Telegram');
 
     const share = new URL('#quiz', page.origin + page.pathname);
     share.searchParams.set('service', serviceChoices.map(input => input.value).join(' '));
@@ -188,15 +183,8 @@
     if (region.code) share.searchParams.set('currency', requestOnly ? 'other' : active.currency);
     share.searchParams.set('calculated', '1');
     const portalLink = form.querySelector('[data-portal]');
-    if (portalLink && form.dataset.portalUrl) {
-      // Кабинет заново проверяет выбор и считает цену на сервере; здесь передаём только ответы.
-      const start = new URL('start', form.dataset.portalUrl.replace(/\/?$/, '/'));
-      for (const [key, value] of share.searchParams) if (key !== 'calculated') start.searchParams.set(key, value);
-      if (code) start.searchParams.set('ref', code);
-      start.searchParams.set('lang', ru ? 'ru' : 'en');
-      portalLink.href = start.href;
-      portalLink.hidden = false;
-    }
+    if (portalLink && form.dataset.portalUrl) portalLink.hidden = false;
+    if (timeline.value) share.searchParams.set('timeline', timeline.value);
     const shareButton = form.querySelector('[data-share]');
     shareButton.dataset.shareUrl = share.href;
     questions.hidden = true;
@@ -269,6 +257,8 @@
     applySelection(link.dataset.estimateServices, link.dataset.estimateTier, link.dataset.estimateOptions);
   });
 
+  const requestedTimeline = page.searchParams.get('timeline');
+  if ([...timeline.options].some(option => option.value === requestedTimeline)) timeline.value = requestedTimeline;
   showStep(0, false);
   form.hidden = false;
   if (applySelection(page.searchParams.get('service'), page.searchParams.get('tier'), page.searchParams.get('options'), false)

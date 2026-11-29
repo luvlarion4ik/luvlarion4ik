@@ -28,6 +28,7 @@
         <p class="ac-eyebrow">Личный кабинет Devlarion</p>
         <h1 id="ac-intro-title">Проекты и документы в одном месте</h1>
         <p class="ac-lead">Следите за этапами, открывайте файлы и счета, общайтесь с командой проекта.</p>
+        <p class="ac-note" %%STUDIO_PENDING%%>После входа откроется DevLarion Studio.</p>
       </section>
       <section class="ac-card ac-auth" aria-labelledby="signin" data-auth-mode="%%MODE%%" data-base="%%BASE%%" data-bot-available="%%BOT_AVAILABLE%%">
         <nav class="ac-auth-switch" aria-label="Доступ к кабинету">
@@ -45,7 +46,7 @@
             <label class="ac-field" for="ac-identifier">
               <span>Логин</span>
               <input id="ac-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="anna_sever, @username или 123456789" aria-describedby="ac-identifier-hint" required>
-              <small class="ac-note" id="ac-identifier-hint">Подойдёт что угодно из трёх: логин из кабинета, имя в Telegram (с @ или без) или числовой Telegram ID.</small>
+              <small class="ac-note" id="ac-identifier-hint">Подойдёт логин кабинета, имя пользователя в Telegram (с @ или без) или числовой Telegram ID.</small>
             </label>
             <div class="ac-field">
               <label for="ac-password">Пароль</label>
@@ -65,7 +66,7 @@
           <div class="ac-auth-code-body">
             <p class="ac-note" id="ac-code-help">
               <span data-auth-only="register">Получите код в боте и задайте пароль. Кабинет откроется сразу.</span>
-              <span data-auth-only="reset">Откройте бота с того же аккаунта Telegram, с которым зарегистрировались. В чате работает команда <code>/change</code>.</span>
+              <span data-auth-only="reset">Откройте бота с аккаунта Telegram, который использовали при регистрации. Команду <code>/change</code> также можно отправить в чате.</span>
               <span data-auth-only="code">Откройте бота, нажмите «Запустить» и скопируйте код из сообщения.</span>
             </p>
             <a class="ac-btn ac-btn--ghost ac-open-telegram" href="%%BOT_URL%%" target="_blank" rel="noopener noreferrer">Получить код в Telegram <span aria-hidden="true">↗</span></a>
@@ -94,6 +95,11 @@
           </div>
           <p class="ac-note ac-code-unavailable">Бот сейчас недоступен. Попробуйте обновить страницу.</p>
           <a href="%%BASE%%?mode=login" class="ac-auth-back">Вернуться ко входу</a>
+        </div>
+        <div class="ac-auth-captcha" data-login-captcha data-site-key="%%CAPTCHA_SITE_KEY%%" hidden>
+          <div class="ac-auth-captcha-widget" id="ac-captcha-widget"></div>
+          <p class="ac-note" role="status" data-captcha-status></p>
+          <button class="ac-btn ac-btn--ghost" type="button" data-captcha-retry hidden>Повторить загрузку</button>
         </div>
         <p class="ac-auth-status" role="status" data-login-status></p>
         <a href="%%BASE%%?mode=code&amp;new-code=1" class="ac-auth-back" data-login-reset hidden>Получить новый код</a>

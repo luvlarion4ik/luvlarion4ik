@@ -3,18 +3,24 @@
 import { catalog, sales } from './data.mjs';
 import { analyzeSystem, parseSystem } from './prompts.mjs';
 import { cleanAnalyze, cleanParse, extractJson } from './validate.mjs';
+import { CaptchaError } from './captcha.mjs';
 
 const BODY_LIMIT = 20000;
 const LIMITS = { '/analyze': 6, '/parse': 20 }; // per IP per hour
+const CAPTCHA_WINDOW = 60000;
+const CAPTCHA_PER_IP = 12;
+const CAPTCHA_TOTAL = 120;
 
-export function createHandler({ now = () => Date.now(), fetchImpl = (...args) => fetch(...args), log = line => console.log(line) } = {}) {
+export function createHandler({ now = () => Date.now(), fetchImpl = (...args) => fetch(...args), log = line => console.log(line), captcha } = {}) {
   const buckets = new Map();
   let day = { stamp: '', count: 0 };
+  let captchaWindow = { start: -1, hits: 0, byIp: new Map() };
 
   const origins = env => String(env.ALLOWED_ORIGINS || '').split(',').map(item => item.trim().replace(/\/+$/, '')).filter(Boolean);
   const cors = (env, origin) => origin && origins(env).includes(origin) ? {
     'access-control-allow-origin': origin, 'access-control-allow-methods': 'POST, GET, OPTIONS',
-    'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'Origin',
+    'access-control-allow-headers': captcha ? 'content-type, x-studio-captcha' : 'content-type',
+    'access-control-max-age': '86400', vary: 'Origin',
   } : {};
   const reply = (body, status, headers = {}) => new Response(JSON.stringify(body), {
     status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
@@ -99,6 +105,28 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
     if (request.method !== 'POST' || !LIMITS[path]) return finish({ error: 'not_found' }, 404);
     if (!headers['access-control-allow-origin']) return finish({ error: 'forbidden_origin' }, 403);
     if (!env.CLODEX_API_KEY || !env.GM_MODEL) return finish({ error: 'not_configured' }, 503);
+    if (captcha) {
+      const verification = { headers: { 'x-studio-captcha': request.headers.get('x-studio-captcha') } };
+      try {
+        captcha.requireToken(verification);
+        // Keep verification retries separate from the paid AI allowance.
+        const windowStart = started - started % CAPTCHA_WINDOW;
+        if (captchaWindow.start !== windowStart) captchaWindow = { start: windowStart, hits: 0, byIp: new Map() };
+        const address = ip || 'unknown';
+        const hits = captchaWindow.byIp.get(address) || 0;
+        if (hits >= CAPTCHA_PER_IP || captchaWindow.hits >= CAPTCHA_TOTAL) {
+          const retryAfter = Math.ceil((windowStart + CAPTCHA_WINDOW - started) / 1000);
+          return reply({ code: 'captcha_rate_limited', error: 'Слишком много попыток проверки. Попробуйте позже.' }, 429,
+            { ...headers, 'retry-after': String(retryAfter) });
+        }
+        captchaWindow.hits += 1;
+        captchaWindow.byIp.set(address, hits + 1);
+        await captcha.verify(verification, request.signal);
+      } catch (error) {
+        if (error instanceof CaptchaError) return reply(error.body, error.status, headers);
+        throw error;
+      }
+    }
     if (limited(path, ip || 'unknown', env)) return finish({ error: 'rate_limited' }, 429);
 
     const raw = await request.text();

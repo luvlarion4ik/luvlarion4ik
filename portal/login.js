@@ -10,13 +10,63 @@
   const status = auth.querySelector('[data-login-status]');
   const reset = auth.querySelector('[data-login-reset]');
   const newPassword = form.querySelector('[data-new-password]');
+  const captcha = auth.querySelector('[data-login-captcha]');
+  const siteKey = captcha.dataset.siteKey;
+  let captchaId;
   let action = codeMode ? mode : 'password';
 
   auth.querySelector('[data-auth-tab="' + mode + '"]')?.setAttribute('aria-current', 'page');
   reset.href = base + '?mode=' + mode + '&new-code=1';
+  const supportFragment = window.location.hash === '#t=chat' ? '#t=chat' : '';
+  if (supportFragment) {
+    for (const link of auth.querySelectorAll('a[href^="' + base + '?mode="]')) link.hash = supportFragment;
+  }
   if (codeMode && auth.dataset.botAvailable !== 'true') return;
   if (mode === 'register' || mode === 'reset') form.elements.password.required = true;
   fields.disabled = false;
+
+  if (siteKey) {
+    const retry = captcha.querySelector('[data-captcha-retry]');
+    const captchaStatus = captcha.querySelector('[data-captcha-status]');
+    form.querySelector('button[type="submit"]').before(captcha);
+    captcha.hidden = false;
+
+    function initCaptcha() {
+      retry.hidden = true;
+      captchaStatus.textContent = 'Загружаем проверку…';
+      const script = document.createElement('script');
+      const timeout = window.setTimeout(fail, 12_000);
+      let finished = false;
+
+      function fail() {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timeout);
+        script.remove();
+        captchaStatus.textContent = 'Не удалось загрузить проверку.';
+        retry.hidden = false;
+      }
+
+      script.src = 'https://captcha.ddos-guard.net/static/api.js?render=explicit&hl=ru';
+      script.onerror = fail;
+      script.onload = () => {
+        if (!window.ddgcaptcha) return fail();
+        window.ddgcaptcha.ready(() => {
+          if (finished) return;
+          try {
+            captchaId = window.ddgcaptcha.render('ac-captcha-widget', { sitekey: siteKey });
+          } catch { return fail(); }
+          finished = true;
+          window.clearTimeout(timeout);
+          captchaStatus.textContent = '';
+        });
+      };
+      document.head.append(script);
+    }
+
+    retry.addEventListener('click', initCaptcha);
+    initCaptcha();
+  }
 
   function show(message, tone) {
     status.dataset.tone = tone;
@@ -75,6 +125,16 @@
     const body = codeMode ? { code } : { identifier: input.value.trim() };
     if (action !== 'code') body.password = password.value;
     if (mode === 'code' && action === 'register') body.source = 'code';
+    const headers = { 'Content-Type': 'application/json' };
+    if (siteKey) {
+      const token = captchaId === undefined ? '' : window.ddgcaptcha.getResponse(captchaId);
+      if (!token) {
+        show('Пройдите проверку, чтобы продолжить.', 'error');
+        captcha.querySelector('iframe')?.focus();
+        return;
+      }
+      headers['X-Studio-Captcha'] = token;
+    }
 
     fields.disabled = true;
     form.setAttribute('aria-busy', 'true');
@@ -87,7 +147,7 @@
       const response = await fetch(base + 'api/login/' + endpoint, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(body),
       });
       const data = await response.json().catch(() => ({}));
@@ -95,7 +155,8 @@
       if (response.ok && data?.ok === true) {
         password.value = '';
         renew = true;
-        window.location.assign(base);
+        if (window.location.pathname === base && !window.location.search) window.location.reload();
+        else window.location.assign(base + supportFragment);
         return;
       }
 
@@ -117,6 +178,7 @@
     } catch {
       show('Не удалось связаться с кабинетом. Попробуйте ещё раз.', 'error');
     } finally {
+      if (siteKey) window.ddgcaptcha.reset(captchaId);
       form.removeAttribute('aria-busy');
       fields.disabled = renew;
     }

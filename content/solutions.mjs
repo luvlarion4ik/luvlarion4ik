@@ -6,15 +6,15 @@ const companySolutions = [
     id: 'agents', icon: 'ai', service: 'agents', tier: 'medium',
     ru: {
       title: 'Мультиагентные системы',
-      task: 'Обработать заявку, проверить документы или отследить показания оборудования по согласованному сценарию.',
-      implementation: 'Распределяем роли между агентами, подключаем сайт, мессенджеры, CRM и API. Для торговых сценариев, включая криптовалютные площадки, система отслеживает согласованные паттерны, проверяет сигналы и выполняет действия в пределах заданных прав и лимитов.',
+      task: 'Распределить обработку заявок, проверку документов или контроль оборудования между агентами.',
+      implementation: 'Назначаем каждому агенту задачу и подключаем нужные системы. На торговых и криптовалютных площадках агенты проверяют заданные сигналы и действуют в пределах выставленных прав и лимитов.',
       result: 'Пилот на одном процессе, журнал действий, правила доступа и список операций, которые подтверждает сотрудник.',
       scope: 'Пилот на одном процессе',
     },
     en: {
       title: 'Multi-agent systems',
       task: 'Route enquiries, review documents or monitor equipment readings through a defined workflow.',
-      implementation: 'We assign roles to agents and connect websites, messaging, CRM and APIs. For trading workflows, including cryptocurrency platforms, the system monitors agreed patterns, checks signals and acts within defined permissions and limits.',
+      implementation: 'We give each agent a task and connect the systems it needs. On trading and cryptocurrency platforms, agents check the signals you specify and act within the permissions and limits you set.',
       result: 'A pilot for one workflow, an activity log, access rules and a list of actions that require human approval.',
       scope: 'One-workflow pilot',
     },
@@ -22,17 +22,17 @@ const companySolutions = [
   {
     id: 'private-ai', icon: 'server', service: 'private-ai', tier: 'medium',
     ru: {
-      title: 'ИИ на ваших или наших мощностях',
-      task: 'Запустить модель с нужной производительностью и согласованными условиями доступа к данным.',
-      implementation: 'Разворачиваем систему на ваших серверах, сдаём мощности Devlarion в аренду или поставляем оборудование под ключ. Подбираем конфигурацию, настраиваем доступы и интеграции, согласуем хранение данных, резервные копии и условия поддержки.',
+      title: 'Развёртывание ИИ и серверы',
+      task: 'Развернуть модель под вашу нагрузку и правила доступа к данным.',
+      implementation: 'Разворачиваем модель на ваших серверах, сдаём серверы Devlarion в аренду или поставляем настроенное оборудование. Согласуем интеграции, хранение данных, резервные копии и поддержку.',
       result: 'Настроенная система, инструкция для команды и смета с отдельными строками за оборудование, внедрение и аренду.',
       action: 'Подобрать конфигурацию',
       scope: 'Развёртывание',
     },
     en: {
       title: 'AI infrastructure and deployment',
-      task: 'Run a model with the performance and data access conditions your business requires.',
-      implementation: 'We deploy on your servers, rent out Devlarion compute or supply preconfigured hardware. We size the infrastructure, set up access and integrations, and agree on data storage, backups and support.',
+      task: 'Deploy a model that can handle your workload and meet your data access requirements.',
+      implementation: 'We can use your servers, rent you Devlarion servers or supply configured equipment. We agree on integrations, data storage, backups and support.',
       result: 'A configured system, an operating guide, and separate estimates for hardware, deployment and rental.',
       action: 'Estimate a configuration',
       scope: 'Deployment',
@@ -44,7 +44,7 @@ const companySolutions = [
     ru: {
       title: 'Корпоративные сайты',
       task: 'Представить услуги или каталог и принимать заявки с сайта.',
-      implementation: 'Проектируем структуру и дизайн, настраиваем админ-панель, формы, аналитику и SEO. По задаче подключаем CRM, мессенджеры, Gateway API, серверлесс-ботов и оплату через эквайринг заказчика.',
+      implementation: 'Проектируем страницы, настраиваем редактирование, формы, аналитику и SEO. По задаче подключаем CRM, мессенджеры, оплату через вашего провайдера, Gateway API или ботов без выделенного сервера.',
       result: 'Адаптивный сайт на вашем домене, доступ к управлению, инструкция и поддержка по договору.',
       scope: 'Сайт в базовой комплектации',
     },
@@ -79,14 +79,14 @@ const companySolutions = [
     ru: {
       title: 'Мини-приложения',
       task: 'Дать клиенту каталог, запись или оформление заказа внутри мессенджера.',
-      implementation: 'Подбираем платформу под аудиторию и проверяем требования ко входу, оплате и публикации. Подключаем каталог и уведомления. Возможные платформы: Telegram, MAX, VK.',
+      implementation: 'Выбираем Telegram, MAX или VK. Проверяем требования платформы к авторизации, оплате и публикации, подключаем каталог и уведомления.',
       result: 'Опубликованное мини-приложение с выбранным сценарием и доступом к настройкам.',
       scope: 'Один сценарий',
     },
     en: {
       title: 'Mini apps',
       task: 'Let customers browse, book or order inside a messenger.',
-      implementation: 'We select a platform and check sign-in, payment and publishing requirements. We connect the catalogue and notifications. Options include Telegram, MAX and VK.',
+      implementation: 'We choose Telegram, MAX or VK, review its sign-in, payment and publishing requirements, and connect the catalogue and notifications.',
       result: 'A published mini app with your chosen workflow and access to its settings.',
       scope: 'One workflow',
     },
@@ -97,7 +97,7 @@ const companySolutions = [
       title: 'Мобильные приложения',
       task: 'Дать сотрудникам или клиентам инструмент для работы с телефона.',
       implementation: 'Подбираем iOS, Android или кроссплатформенную разработку. Работаем с вашим дизайнером или берём интерфейс на себя. Настраиваем уведомления, аналитику и оплату, сопровождаем публикацию.',
-      result: 'Сборки для согласованных платформ, передача исходников по договору и помощь с выпуском в App Store или RuStore.',
+      result: 'Сборки для выбранных платформ, исходный код по договору и помощь с выпуском в App Store или RuStore.',
       scope: 'Первая версия',
     },
     en: {
@@ -115,14 +115,14 @@ const companySolutions = [
       title: 'Боты, ИИ-консультанты и телефония',
       task: 'Принимать заявки, записывать клиентов или отвечать на типовые вопросы в чатах и по телефону.',
       implementation: 'Готовим сценарий бота для Telegram, MAX или VK, подключаем базу знаний и передачу оператору. Для голосового секретаря подключаем телефонию и CRM, согласуем правила записи разговоров. Для Авито проверяем доступные интеграции.',
-      result: 'Бот или голосовой сценарий, уведомления и понятный порядок передачи обращения сотруднику.',
+      result: 'Бот или голосовой помощник с уведомлениями и передачей обращения сотруднику.',
       scope: 'Бот с одним сценарием',
     },
     en: {
       title: 'Bots, AI assistants and telephony',
       task: 'Take enquiries, book appointments or answer common questions by chat or phone.',
       implementation: 'We build a workflow in Telegram, MAX or VK, connect a knowledge base and add a hand-off to staff. For voice assistants, we connect telephony and CRM and agree on call recording. For Avito, we check which integrations are available.',
-      result: 'A bot or voice workflow, notifications and a clear process for handing enquiries over to staff.',
+      result: 'A bot or voice assistant that sends notifications and hands enquiries over to staff.',
       scope: 'Single-workflow bot',
     },
   },
@@ -146,14 +146,14 @@ const companySolutions = [
   {
     id: 'design', icon: 'design', service: 'design', tier: 'small',
     ru: {
-      title: 'Дизайн, редизайн и разработка под ключ',
+      title: 'Дизайн и редизайн сайтов и приложений',
       task: 'Обновить сайт или спроектировать новый продукт с единым дизайном.',
       implementation: 'Проводим аудит, собираем прототип и систему компонентов. При редизайне планируем перенос контента, адресов страниц и аналитики. Можно объединить дизайн, разработку и запуск в один проект.',
       result: 'Согласованный дизайн или готовый к запуску сервис, материалы для команды и план поддержки.',
       scope: 'Дизайн одной ключевой страницы',
     },
     en: {
-      title: 'Design, redesign and end-to-end development',
+      title: 'Website and app design',
       task: 'Update an existing site or design a new product with a consistent interface.',
       implementation: 'We review the current experience, prototype the key journeys and build a component system. Redesigns include planning for content, URLs and analytics. Design, development and launch can be delivered together.',
       result: 'An approved design or a launch-ready service, handover materials and a support plan.',
@@ -167,7 +167,7 @@ const companySolutions = [
       title: 'Дообучение моделей',
       task: 'Адаптировать готовую модель к отраслевым терминам, классификации заявок, полям документа или формату ответа.',
       implementation: 'Согласуем право использования данных, собираем контрольную выборку и сравниваем исходную модель с дообученной. Для часто обновляемых документов проверяем поиск по базе знаний (RAG).',
-      result: 'Оценка данных, пилот с отчётом о качестве или внедрение согласованной модели. Разметку, вычисления и поддержку считаем отдельно.',
+      result: 'В зависимости от задачи проверим данные, проведём пилот с отчётом или запустим модель. Разметку, вычисления и поддержку оценим отдельно.',
       action: 'Рассчитать пилот',
       scope: 'Пилот дообучения',
     },
@@ -175,7 +175,7 @@ const companySolutions = [
       title: 'Model fine-tuning',
       task: 'Adapt an existing model to industry terms, enquiry classification, document fields or a consistent output format.',
       implementation: 'We agree on usage rights, reserve a held-out test set, and compare the base and tuned models. For frequently updated documents, we evaluate retrieval from a knowledge base (RAG).',
-      result: 'A data audit, a measured pilot or deployment of the agreed model. Annotation, compute and support are quoted separately.',
+      result: 'Depending on the scope, we review your data, run a pilot with a report, or deploy the model. We quote annotation, computing time and support separately.',
       action: 'Estimate a fine-tuning pilot',
       scope: 'Fine-tuning pilot',
     },
@@ -186,7 +186,7 @@ const primaryOffers = [
   {
     icon: 'ai', services: 'assistant', options: 'crm', tier: 'medium', route: 'ai-assistant/',
     ru: ['ИИ-ассистент для заявок', 'Отвечает на типовые вопросы и передаёт заявки в CRM.'],
-    en: ['AI enquiry assistant', 'Answer common questions and send qualified enquiries to your CRM.'],
+    en: ['AI enquiry assistant', 'Answers common questions and passes enquiries to your CRM.'],
   },
   {
     icon: 'bot', services: 'mini', tier: 'medium', route: 'telegram-bot/',
@@ -195,7 +195,7 @@ const primaryOffers = [
   },
   {
     icon: 'web', services: 'landing', tier: 'small', route: 'website/',
-    ru: ['Сайт под ключ или редизайн', 'Проектируем сайт с формами заявок и аналитикой.'],
+    ru: ['Разработка и редизайн сайтов', 'Проектируем сайт с формами заявок и аналитикой.'],
     en: ['Website launch or redesign', 'A site with enquiry forms and analytics.'],
   },
 ];
@@ -223,8 +223,8 @@ export const readySolutions = [
     ru: ['ИИ-консультант на сайт', 'Ответы по базе знаний и передача вопроса сотруднику.'],
     en: ['Website AI assistant', 'Answers from your knowledge base with a hand-off to staff.'] },
   { id: 'crm', status: 'soon',
-    ru: ['Заявки в CRM', 'Форма на сайте, передача заявки в CRM или таблицу, уведомление.'],
-    en: ['Enquiry routing to CRM', 'A site form that writes to a CRM or spreadsheet and sends a notification.'] },
+    ru: ['Заявки в CRM', 'Форма передаёт заявку с сайта в CRM или таблицу и отправляет уведомление.'],
+    en: ['Enquiry routing to CRM', 'A website form sends the enquiry to a CRM or spreadsheet and notifies staff.'] },
   { id: 'mini-shop', status: 'soon',
     ru: ['Каталог и оплата в мини-приложении', 'Товары, корзина и оплата внутри мессенджера.'],
     en: ['Mini app catalogue and payments', 'Products, a cart and payments inside a messenger.'] },
@@ -241,8 +241,8 @@ export const readySolutions = [
     ru: ['Квиз-калькулятор для сайта', 'Предварительная оценка услуг и передача выбранных параметров в заявку.'],
     en: ['Website estimator', 'Estimate services and send the selected options with an enquiry.'] },
   { id: 'price-monitor', status: 'soon',
-    ru: ['Мониторинг цен и конкурентов', 'Сводки по ценам из согласованных источников.'],
-    en: ['Price and competitor monitoring', 'Price summaries from agreed sources.'] },
+    ru: ['Мониторинг цен конкурентов', 'Отчёт о ценах из выбранных источников.'],
+    en: ['Competitor price monitoring', 'Price reports from the sources you choose.'] },
   { id: 'broadcasts', status: 'soon',
     ru: ['Рассылки в мессенджерах', 'Сегменты подписчиков и цепочки сообщений по согласию.'],
     en: ['Messenger newsletters', 'Subscriber segments and opt-in message sequences.'] },
@@ -279,15 +279,15 @@ function readyStatusBadge(solution, status, lang) {
   const labels = {
     ready: pick(lang, 'Готово', 'Ready'),
     progress: pick(lang, 'В работе', 'In development'),
-    soon: pick(lang, 'Скоро', 'Planned'),
+    soon: pick(lang, 'Запланировано', 'Planned'),
   };
   const value = Object.hasOwn(labels, status) ? status : solution.status;
   return { value, html: `<small class="solution-status" data-status="${value}">${labels[value]}</small>` };
 }
 
 export function renderOffers(lang, icons, statusOverrides = {}) {
-  const popular = pick(lang, 'С чего чаще всего начинают', 'Where most projects begin');
-  const ready = pick(lang, 'Готовые модули: быстрее и дешевле', 'Ready-made modules: faster and cheaper');
+  const popular = pick(lang, 'Сайты, боты и ассистенты', 'Websites, bots and assistants');
+  const ready = pick(lang, 'Каталог модулей', 'Modules catalogue');
   const preview = readySolutions.slice(0, 2).map(solution => {
     const [title, description] = solution[lang];
     const status = readyStatusBadge(solution, statusOverrides[solution.id], lang);
@@ -298,7 +298,7 @@ export function renderOffers(lang, icons, statusOverrides = {}) {
     </article>`;
   }).join('');
   return `<section class="section wrap featured-offers" data-featured-offers aria-label="${pick(lang, 'Услуги и решения Devlarion', 'Devlarion services and solutions')}">
-    <nav class="offer-tabs" aria-label="${pick(lang, 'Услуги и готовые решения', 'Services and ready-made solutions')}">
+    <nav class="offer-tabs" aria-label="${pick(lang, 'Услуги и модули', 'Services and modules')}">
       <a id="offer-tab-popular" href="#popular-projects">${popular}</a>
       <a id="offer-tab-ready" href="#ready-solutions">${ready}</a>
     </nav>
@@ -306,13 +306,13 @@ export function renderOffers(lang, icons, statusOverrides = {}) {
       <h2 class="offer-panel-heading">${popular}</h2>
       <div class="service-grid">${primaryOffers.map(offer => offerCard(offer, lang, icons, 'h3')).join('')}</div>
       <h3 class="offer-bundle-title">${pick(lang, 'Проект из нескольких услуг сразу', 'Several services in one project')}</h3>
-      <p>${pick(lang, 'Соберите несколько услуг в одном проекте. Калькулятор учтёт скидку за объём.', 'Combine services in one project. The estimator applies a bundle discount.')}</p>
+      <p>${pick(lang, 'Калькулятор учтёт скидку за несколько услуг.', 'The estimator applies the discount for multiple services.')}</p>
       <div class="service-grid offer-bundles">${bundles.map(offer => offerCard(offer, lang, icons, 'h4')).join('')}</div>
     </div>
     <div class="offer-panel" id="ready-solutions">
       <h2 class="offer-panel-heading">${ready}</h2>
       <div class="ready-solutions-grid ready-solutions-preview">${preview}</div>
-      <a class="button ready-catalog-link" href="solutions/">${pick(lang, 'Открыть каталог из 12 решений', 'Browse all 12 solutions')}</a>
+      <a class="button ready-catalog-link" href="solutions/">${pick(lang, 'Открыть каталог', 'Browse the catalogue')}</a>
     </div>
   </section>`;
 }
@@ -354,7 +354,7 @@ export function renderCompanySolutions(lang, icons, pricingOverrides = {}) {
         <dl>
           <dt>${pick(lang, 'Задача', 'Use case')}</dt><dd>${task}</dd>
           <dt>${pick(lang, 'Работы', 'Implementation')}</dt><dd>${implementation}</dd>
-          <dt>${pick(lang, 'На выходе', 'Deliverables')}</dt><dd>${result}</dd>
+          <dt>${pick(lang, 'Что получите', 'What you receive')}</dt><dd>${result}</dd>
         </dl>
         ${startingPriceLine(lang, price, scope)}
         <div class="solution-actions">
@@ -373,7 +373,7 @@ export function renderCompanySolutions(lang, icons, pricingOverrides = {}) {
   <div class="company-solutions" data-company-solutions>
     <div class="solution-tablist" role="tablist" aria-label="${pick(lang, 'Направления для компаний', 'Company solutions')}" aria-orientation="vertical" hidden>${tablist}</div>
     <div class="solution-panels">${panels}</div>
-  </div><a class="link ready-catalog-link" href="#ready-solutions">${pick(lang, 'Открыть каталог готовых решений', 'Browse the solutions catalogue')}</a>`;
+  </div><a class="link ready-catalog-link" href="#ready-solutions">${pick(lang, 'Открыть каталог модулей', 'Browse the module catalogue')}</a>`;
 }
 
 export function renderReadySolutions(lang, telegramUrl, statusOverrides = {}, home) {
@@ -384,7 +384,7 @@ export function renderReadySolutions(lang, telegramUrl, statusOverrides = {}, ho
     const telegram = new URL(telegramUrl);
     const comment = status === 'ready'
       ? pick(lang, 'Хочу обсудить запуск решения', 'I’d like to discuss launching')
-      : pick(lang, 'Хочу узнать о запуске решения', 'Keep me updated about');
+      : pick(lang, 'Хочу узнать о запуске решения', 'I’d like to ask about');
     telegram.searchParams.set('text', `${comment} «${title}» [sol_${solution.id.replaceAll('-', '_')}]`);
     return `<article id="ready-${solution.id}">
       ${statusBadge}
@@ -397,7 +397,7 @@ export function renderReadySolutions(lang, telegramUrl, statusOverrides = {}, ho
     </article>`;
   }).join('');
   return `<section class="section wrap ready-solutions" id="ready-solutions" aria-labelledby="ready-solutions-title">
-    <${heading} id="ready-solutions-title">${pick(lang, 'Готовые решения', 'Solutions catalogue')}</${heading}>
+    <${heading} id="ready-solutions-title">${pick(lang, 'Каталог модулей', 'Modules catalogue')}</${heading}>
     <div class="ready-solutions-grid">${cards}</div>
   </section>`;
 }

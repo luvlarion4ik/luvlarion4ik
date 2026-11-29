@@ -23,6 +23,49 @@
   }
   const act = async (fn, ok) => { try { await fn(); if (ok) toast(ok); await load(); } catch (e) { toast(e.message); } };
 
+  const studioLaunches = document.querySelector('[data-studio-launches]');
+  const studioLaunchList = document.querySelector('[data-studio-launch-list]');
+  const platformNames = { telegram: 'Telegram', vk: 'VK', max: 'MAX' };
+  function launchCard(launch) {
+    const platforms = Array.isArray(launch.platforms) ? launch.platforms.map(platform => platformNames[platform]).filter(Boolean) : [];
+    const options = [
+      launch.seo && 'SEO-сопровождение',
+      launch.indexing && 'Настройка индексации',
+      platforms.length && `Бот · ${platforms.join(', ')}`,
+      launch.products?.includes('mini') && 'Подключение Mini App',
+    ].filter(Boolean);
+    const end = new Date(launch.activeUntil);
+    let publication = null;
+    if (typeof launch.publishedUrl === 'string' && /^https:\/\/[a-z0-9-]+\.studio\.devlarion\.ru\/$/.test(launch.publishedUrl)) {
+      publication = h('a', { href: launch.publishedUrl, target: '_blank', rel: 'noopener', text: 'Открыть сайт' });
+    }
+    return h('li', { class: 'ad-studio-launch' },
+      h('div', {}, h('h3', { text: launch.name }), h('small', { text: launch.customer })),
+      h('div', {},
+        Number.isFinite(end.getTime()) && h('p', { text: `Оплачен до ${end.toLocaleDateString('ru-RU')}` }),
+        options.length > 0 && h('p', { text: options.join(' · ') }),
+        publication));
+  }
+
+  async function loadStudioLaunches() {
+    if (!studioLaunchList || studioLaunchList.getAttribute('aria-busy') === 'true') return;
+    studioLaunchList.setAttribute('aria-busy', 'true');
+    studioLaunchList.replaceChildren(h('p', { class: 'ac-note', text: 'Загружаем запуски…' }));
+    const retry = h('button', { class: 'ac-btn ac-btn--ghost ad-small', type: 'button', onclick: loadStudioLaunches, text: 'Обновить список' });
+    try {
+      const { launches } = await api('studio-launches');
+      if (!Array.isArray(launches)) throw new Error('Invalid Studio launches');
+      studioLaunchList.replaceChildren(launches.length
+        ? h('ul', { class: 'ad-studio-launch-list' }, launches.map(launchCard))
+        : h('p', { class: 'ac-note', text: 'Здесь появятся оплаченные запуски и выбранные услуги.' }), retry);
+    } catch {
+      studioLaunchList.replaceChildren(h('p', { class: 'ac-note', text: 'Не удалось загрузить запуски.' }), retry);
+    } finally {
+      studioLaunchList.removeAttribute('aria-busy');
+    }
+  }
+  studioLaunches?.addEventListener('toggle', () => { if (studioLaunches.open) void loadStudioLaunches(); });
+
   let db, clientId = null, projectId = null, prefill = null;
   const projectStates = [
     ['brief', 'Обсуждение задачи'], ['design', 'Дизайн'], ['development', 'Разработка'],

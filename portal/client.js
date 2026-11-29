@@ -1,10 +1,11 @@
 // Кабинет клиента: данные приходят из /api/me, всё выводится через textContent (без innerHTML с данными).
 (() => {
   const base = document.body.dataset.base;
-  const support = document.body.dataset.support;
   const root = document.querySelector('[data-root]');
   const hello = document.querySelector('[data-hello]');
-  const supportLink = document.querySelector('[data-client-support]');
+  const studioProjects = document.querySelector('[data-studio-projects]');
+  const studioList = document.querySelector('[data-studio-project-list]');
+  const launchDialog = document.querySelector('[data-studio-launch]');
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -42,6 +43,7 @@
     request: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
     shop: 'M5 7h14l-1.2 12.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9zM9 7a3 3 0 0 1 6 0',
     bot: 'M5 9h14v10H5zM12 5v4M9 13.5h.01M15 13.5h.01M9.5 16.5h5M2.5 13v2.5M21.5 13v2.5',
+    mini: 'M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM10 18.5h4',
     user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0',
   };
   const icon = (name, cls = 'ac-ico') => {
@@ -58,6 +60,247 @@
   const link = item => item.href ? h('a', { href: item.href, target: item.file ? null : '_blank', rel: item.file ? null : 'noopener', text: item.file ? 'Скачать' : 'Открыть' }) : null;
 
   let state = null, current = 0, tab = 'project';
+  let studioLoading = false;
+
+  const studioProducts = { site: ['Сайт', 'build'], bot: ['Бот', 'bot'], mini: ['Мини-приложение', 'mini'] };
+  const studioPlatforms = { telegram: 'Telegram', vk: 'ВКонтакте', max: 'MAX' };
+  const launchMoney = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format;
+  const projectId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  function studioProjectCard({ id, name, products, product, updatedAt }) {
+    const choices = [...new Set(products.filter(key => Object.hasOwn(studioProducts, key)))];
+    const primary = choices.includes(product) ? product : choices[0];
+    const ordered = [primary, ...choices.filter(key => key !== primary)].filter(Boolean);
+    return h('li', { class: 'ac-card ac-studio-project' },
+      h('div', { class: 'ac-studio-project-name' },
+        h('h3', { text: name }),
+        h('time', { class: 'ac-note ac-caption', datetime: updatedAt, text: 'Обновлено ' + fmtDate(updatedAt) })),
+      h('div', { class: 'ac-studio-project-actions' },
+        launchDialog && projectId.test(id) ? h('button', { type: 'button', class: 'ac-btn ac-studio-launch', 'aria-haspopup': 'dialog', 'aria-label': 'Запустить — ' + name, text: 'Запустить', onclick: () => openStudioLaunch(id, name) }) : null,
+        ordered.map(key => {
+        const [label, symbol] = studioProducts[key];
+        const params = new URLSearchParams({ studio: '1', project: id, product: key });
+        return h('a', { class: 'ac-btn ac-btn--ghost ac-studio-product',
+          href: base + '?' + params, 'aria-label': label + ' — ' + name }, icon(symbol), label);
+        })));
+  }
+
+  // Запуск проекта Studio и подтверждение оплаты после возврата из ЮKassa.
+  let launchSession;
+  const launchBody = launchDialog?.querySelector('[data-launch-body]');
+  const launchName = launchDialog?.querySelector('[data-launch-name]');
+  launchDialog?.querySelector('[data-launch-close]').addEventListener('click', () => launchDialog.close());
+  launchDialog?.addEventListener('close', () => {
+    launchSession?.controller.abort();
+    launchSession = null;
+  });
+
+  function studioPaymentUrl(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.port
+        && ['yookassa.ru', 'yoomoney.ru'].some(host => url.hostname === host || url.hostname.endsWith('.' + host))) return url.href;
+    } catch { /* A missing or malformed payment link stays hidden. */ }
+    return '';
+  }
+
+  function launchLink(value, label, className) {
+    try {
+      const url = new URL(value);
+      const local = url.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(url.hostname) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+      if ((url.protocol === 'https:' || local) && !url.username && !url.password) return h('a', { href: url.href, target: '_blank', rel: 'noopener noreferrer', class: className, text: label });
+    } catch { /* Show the action only with a usable link from the server. */ }
+    return null;
+  }
+
+  async function requestLaunch(session, action, payload) {
+    const response = await fetch(base + 'api/studio/launch/' + session.id + (action ? '/' + action : ''), {
+      cache: 'no-store', credentials: 'same-origin', signal: session.controller.signal,
+      ...(action ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) } : {}),
+    });
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) { location.href = location.href; throw new Error('Войдите в кабинет.'); }
+    if (!response.ok || !data?.catalog || !Array.isArray(data.project?.products)) throw new Error(typeof data?.message === 'string' ? data.message : 'Не удалось получить данные запуска. Попробуйте ещё раз.');
+    return data;
+  }
+
+  async function openStudioLaunch(id, name, refresh = false) {
+    if (!launchBody || !projectId.test(id) || state?.preview) return;
+    launchSession?.controller.abort();
+    const session = { id, controller: new AbortController(), busy: false };
+    launchSession = session;
+    launchName.textContent = name;
+    launchBody.replaceChildren(h('p', { class: 'ac-note', role: 'status', text: refresh ? 'Проверяем статус платежа…' : 'Загружаем условия запуска…' }));
+    if (!launchDialog.open) launchDialog.showModal();
+    try {
+      const data = await requestLaunch(session);
+      if (launchSession !== session) return;
+      renderStudioLaunch(session, data);
+      if (refresh && data.launch?.checkout && ['creating', 'pending'].includes(data.launch.checkout.status)) void updateStudioLaunch(session, 'refresh', {});
+    } catch (error) {
+      if (launchSession === session && !session.controller.signal.aborted) launchBody.replaceChildren(
+        h('p', { class: 'ac-form-error', role: 'alert', text: error.message }),
+        h('button', { type: 'button', class: 'ac-btn ac-btn--ghost', text: 'Повторить', onclick: () => openStudioLaunch(id, name, refresh) }));
+    }
+  }
+
+  async function updateStudioLaunch(session, action, payload) {
+    if (session.busy || launchSession !== session) return;
+    const error = launchBody.querySelector('[data-launch-error]');
+    const feedback = launchBody.querySelector('[data-launch-progress]');
+    const controls = [...launchBody.querySelectorAll('button:enabled, input:enabled, select:enabled')];
+    controls.forEach(control => { control.disabled = true; });
+    error.textContent = '';
+    const progress = { trial: 'Готовим пробную ссылку…', checkout: 'Готовим оплату…', refresh: 'Проверяем статус платежа…', publish: 'Публикуем изменения…' };
+    feedback.textContent = progress[action];
+    session.busy = true;
+    try {
+      const data = await requestLaunch(session, action, payload);
+      if (launchSession !== session) return;
+      const confirmation = studioPaymentUrl(data.launch?.checkout?.confirmationUrl);
+      renderStudioLaunch(session, data);
+      launchBody.querySelector('h3')?.focus({ preventScroll: true });
+      if (action === 'publish') launchBody.querySelector('[data-launch-progress]').textContent = 'Изменения опубликованы.';
+      if (action === 'checkout' && confirmation && data.launch.checkout.status === 'pending') location.assign(confirmation);
+    } catch (failure) {
+      if (launchSession === session && !session.controller.signal.aborted) {
+        error.textContent = failure.message;
+        if (!error.matches(':focus')) error.focus({ preventScroll: false });
+      }
+    } finally {
+      session.busy = false;
+      controls.forEach(control => { control.disabled = false; });
+      feedback.textContent = '';
+    }
+  }
+
+  function launchTrial(session, products, trials, days) {
+    const web = products.filter(product => product === 'site' || product === 'mini');
+    const remaining = web.filter(product => !trials.some(trial => trial.product === product));
+    const mode = h('select', { name: 'product', id: 'ac-launch-trial-product' }, remaining.map(product => h('option', { value: product, text: studioProducts[product][0] })));
+    const term = h('select', { name: 'days', id: 'ac-launch-trial-days' }, days.map(value => h('option', { value, text: value + (value === 3 ? ' дня' : ' дней') })));
+    return h('section', { class: 'ac-launch-section ac-stack', 'aria-labelledby': 'ac-launch-trial' },
+      h('h3', { id: 'ac-launch-trial', tabindex: '-1', text: 'Пробный доступ' }),
+      h('p', { class: 'ac-note', text: web.length ? 'Проверьте опубликованную копию проекта по временной ссылке. Оплата не нужна.' : 'Проверьте ответы и ветвления бота в симуляторе Studio.' }),
+      trials.length ? h('ul', { class: 'ac-launch-trial-list' }, trials.map(trial => {
+        const label = studioProducts[trial.product][0];
+        return h('li', { class: 'ac-launch-inline' }, Date.parse(trial.expiresAt) > Date.now()
+          ? [launchLink(trial.url, 'Открыть пробную версию · ' + label, 'ac-btn ac-btn--ghost'), h('span', { class: 'ac-note ac-caption', text: 'До ' + fmtDate(trial.expiresAt) })]
+          : h('span', { class: 'ac-note', text: label + ' · пробный период закончился.' }));
+      })) : null,
+      remaining.length ? h('form', { class: 'ac-launch-inline ac-launch-trial-form', onsubmit: event => {
+        event.preventDefault(); void updateStudioLaunch(session, 'trial', { product: mode.value, days: Number(term.value) });
+      } }, h('div', { class: 'ac-field' }, h('label', { for: mode.id, text: 'Что попробовать' }), mode), h('div', { class: 'ac-field' }, h('label', { for: term.id, text: 'Срок пробного доступа' }), term),
+      h('button', { class: 'ac-btn ac-btn--ghost', type: 'submit', text: 'Получить пробную ссылку' })) : null,
+      products.includes('bot') ? h('a', { class: 'ac-launch-bot', href: base + '?' + new URLSearchParams({ studio: '1', project: session.id, product: 'bot' }), text: 'Проверить бота в редакторе' }) : null);
+  }
+
+  function launchOptions(session, data, subscription) {
+    const { catalog, project, checkoutEnabled, receiptEmailRequired } = data;
+    const settings = session.settings;
+    const hasSite = project.products.includes('site');
+    const hasBot = project.products.includes('bot');
+    const ownedSlug = subscription?.slug || '';
+    const slug = h('input', { name: 'slug', type: 'text', required: hasSite, value: ownedSlug || settings?.slug || '', readonly: Boolean(ownedSlug), placeholder: 'sever', pattern: '[a-z0-9](?:[a-z0-9]|-){1,48}[a-z0-9]', minlength: '3', maxlength: '50', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'ac-launch-slug-help' });
+    const email = h('input', { name: 'email', type: 'email', value: settings?.email, required: receiptEmailRequired, autocomplete: 'email', maxlength: '254' });
+    const chosen = settings?.platforms ?? subscription?.platforms ?? ['telegram'];
+    const platformInputs = (hasBot ? catalog.platforms : []).map(key => h('input', { type: 'checkbox', name: 'platform', value: key, checked: chosen.includes(key) }));
+    const seo = h('input', { type: 'checkbox', name: 'seo', checked: settings?.seo ?? Boolean(subscription?.seo) });
+    const indexing = h('input', { type: 'checkbox', name: 'indexing', checked: Boolean(subscription?.indexing || settings?.indexing), disabled: Boolean(subscription?.indexing) });
+    const monthlyText = h('strong');
+    const dueText = h('strong');
+    const oneTimeRow = h('div', { class: 'ac-launch-price-row', hidden: true }, h('span', { text: 'Разовая услуга' }), h('strong', { text: launchMoney(catalog.indexing) }));
+    const pay = h('button', { class: 'ac-btn', type: 'submit', disabled: !checkoutEnabled, text: subscription ? 'Продлить через ЮKassa' : 'Оплатить через ЮKassa' });
+    const selectedPlatforms = () => platformInputs.filter(input => input.checked).map(input => input.value);
+    function changeQuote() {
+      const platforms = selectedPlatforms();
+      session.settings = { slug: slug.value, email: email.value, seo: seo.checked, indexing: indexing.checked, platforms };
+      const basePrice = project.products.length === 1 ? catalog.single : catalog.multiple;
+      const monthly = Math.min(catalog.cap, basePrice + Math.max(0, platforms.length - 1) * catalog.platform) + (hasSite && seo.checked ? catalog.seo : 0);
+      const oneTime = hasSite && indexing.checked && !subscription?.indexing ? catalog.indexing : 0;
+      monthlyText.textContent = launchMoney(monthly) + '/мес.';
+      dueText.textContent = launchMoney(monthly + oneTime);
+      oneTimeRow.hidden = !oneTime;
+      pay.disabled = !checkoutEnabled || (hasBot && !platforms.length);
+    }
+    function choice(input, title, help) {
+      return h('label', { class: 'ac-launch-option' }, input, h('span', {}, h('strong', { text: title }), h('small', { class: 'ac-note', text: help })));
+    }
+    const form = h('form', { class: 'ac-launch-section ac-stack', 'aria-labelledby': 'ac-launch-configure', oninput: changeQuote, onsubmit: event => {
+      event.preventDefault();
+      void updateStudioLaunch(session, 'checkout', { slug: hasSite ? slug.value.trim() : '', seo: hasSite && seo.checked, indexing: hasSite && indexing.checked, platforms: selectedPlatforms(), renewFrom: subscription?.activeUntil ?? null, ...(receiptEmailRequired ? { email: email.value.trim() } : {}) });
+    } },
+    h('h3', { id: 'ac-launch-configure', tabindex: '-1', text: subscription ? 'Следующий месяц' : hasSite ? 'Подписка и публикация' : 'Настройки подписки' }),
+    hasSite ? h('label', { class: 'ac-field' }, h('span', { text: 'Адрес сайта' }),
+      h('span', { class: 'ac-launch-address' }, slug, h('span', { text: '.' + catalog.domainSuffix })),
+      h('small', { id: 'ac-launch-slug-help', class: 'ac-note', text: ownedSlug ? 'Адрес закреплён за проектом.' : 'От 3 до 50 символов. Латиница, цифры и дефис внутри имени.' })) : null,
+    hasBot ? h('fieldset', { class: 'ac-launch-platforms' }, h('legend', { text: 'Платформы бота' }),
+      h('p', { class: 'ac-note ac-caption', text: 'Одна платформа входит в стоимость. Каждая следующая добавляет до ' + launchMoney(catalog.platform) + '/мес. в пределах тарифа. Подключение согласует команда.' }),
+      platformInputs.map(input => h('label', {}, input, studioPlatforms[input.value]))) : null,
+    hasSite ? h('div', { class: 'ac-launch-extras' },
+      choice(seo, 'SEO-оптимизация · ' + launchMoney(catalog.seo) + '/мес.', 'Команда поможет с заголовками, метаданными и структурой сайта.'),
+      choice(indexing, subscription?.indexing ? 'Настройка индексации · оплачено' : 'Настройка индексации · ' + launchMoney(catalog.indexing) + ' разово', 'Поможем подтвердить права и отправить страницы на обход. Сроки определяют поисковые системы.')) : null,
+    project.products.includes('mini') ? h('p', { class: 'ac-note ac-caption', text: 'Подключение Mini App в Telegram согласует команда.' }) : null,
+    receiptEmailRequired ? h('label', { class: 'ac-field' }, h('span', { text: 'Электронная почта для чека' }), email) : null,
+    h('div', { class: 'ac-launch-quote', role: 'status' },
+      h('div', { class: 'ac-launch-price-row' }, h('span', { text: 'Подписка' }), monthlyText), oneTimeRow,
+      h('div', { class: 'ac-launch-price-row ac-launch-total' }, h('span', { text: 'К оплате сейчас' }), dueText)),
+    h('p', { class: 'ac-note ac-caption', text: checkoutEnabled ? 'Оплата за месяц. Продление вручную, без автоматических списаний.' : 'Оплата пока недоступна. Пробную версию можно проверить бесплатно.' }), pay);
+    changeQuote();
+    return form;
+  }
+
+  function renderStudioLaunch(session, data) {
+    const { project, catalog, launch = {} } = data;
+    const { trial, subscription, checkout } = launch;
+    const trials = (Array.isArray(launch.trials) ? launch.trials : trial ? [trial] : []).filter(item => item && (item.product === 'site' || item.product === 'mini'));
+    launchName.textContent = project.name || '';
+    const active = Date.parse(subscription?.activeUntil) > Date.now();
+    const pending = ['creating', 'pending'].includes(checkout?.status);
+    const confirmation = studioPaymentUrl(checkout?.confirmationUrl);
+    const content = [
+      h('p', { role: 'alert', tabindex: '-1', class: 'ac-form-error ac-launch-error', 'data-launch-error': true }),
+      h('p', { role: 'status', class: 'ac-note ac-launch-error', 'data-launch-progress': true }),
+      subscription ? h('section', { class: 'ac-launch-section ac-stack' },
+        h('h3', { tabindex: '-1', text: active ? 'Подписка действует' : 'Период подписки закончился' }),
+        h('p', { class: 'ac-note', text: (active ? 'Оплачено до ' : 'Оплаченный период закончился ') + fmtDate(subscription.activeUntil) }),
+        active && project.products.includes('site') ? h('div', { class: 'ac-launch-inline' },
+          launchLink(subscription.publishedUrl, 'Открыть опубликованный сайт', 'ac-btn ac-btn--ghost'),
+          h('button', { type: 'button', class: 'ac-btn ac-btn--ghost', text: 'Опубликовать изменения', onclick: () => { void updateStudioLaunch(session, 'publish', {}); } })) : null) : null,
+      pending ? h('section', { class: 'ac-launch-section ac-stack' },
+        h('h3', { tabindex: '-1', text: 'Ожидаем подтверждение оплаты' }), h('p', { class: 'ac-note', text: 'Подписка активируется после подтверждения платежа ЮKassa.' }),
+        checkout.quote?.total ? h('strong', { text: launchMoney(checkout.quote.total) }) : null,
+        h('div', { class: 'ac-launch-inline' }, confirmation ? h('a', { class: 'ac-btn', href: confirmation, text: 'Продолжить оплату' }) : null,
+          h('button', { class: 'ac-btn ac-btn--ghost', type: 'button', text: 'Проверить оплату', onclick: () => { void updateStudioLaunch(session, 'refresh', {}); } }))) : null,
+      checkout?.status === 'canceled' ? h('p', { class: 'ac-note', role: 'status', text: 'Предыдущий платёж отменён. Можно попробовать снова.' }) : null,
+      launchTrial(session, project.products, trials, catalog.trialDays),
+      pending ? null : launchOptions(session, data, subscription)];
+    launchBody.replaceChildren(...content.filter(Boolean));
+  }
+
+  async function loadStudioProjects() {
+    if (!studioList || studioLoading || state?.preview) return;
+    studioLoading = true;
+    studioList.setAttribute('aria-busy', 'true');
+    try {
+      const response = await fetch(base + 'api/studio/projects', { credentials: 'same-origin', cache: 'no-store' });
+      if (response.status === 401) { location.href = base; return; }
+      if (!response.ok) throw new Error('Studio projects are unavailable');
+      const { projects } = await response.json();
+      if (!Array.isArray(projects)) throw new Error('Invalid Studio projects list');
+      const cards = projects.map(studioProjectCard);
+      studioList.replaceChildren(cards.length
+        ? h('ul', { class: 'ac-studio-project-grid', role: 'list' }, cards)
+        : h('p', { class: 'ac-card ac-note', text: 'Здесь появятся сайты, боты и мини-приложения, которые вы сохраните в Studio.' }));
+    } catch {
+      studioList.replaceChildren(h('div', { class: 'ac-card ac-studio-project-error' },
+        h('p', { class: 'ac-error', role: 'status', text: 'Не удалось загрузить проекты Studio.' }),
+        h('button', { type: 'button', class: 'ac-btn ac-btn--ghost', onclick: loadStudioProjects, text: 'Повторить' })));
+    } finally {
+      studioLoading = false;
+      studioList.removeAttribute('aria-busy');
+    }
+  }
 
   async function load() {
     const r = await fetch(base + 'api/me', { credentials: 'same-origin' });
@@ -65,10 +308,15 @@
     if (!r.ok) throw new Error('Не удалось загрузить кабинет.');
     state = await r.json();
     document.querySelector('[data-preview]').hidden = !state.preview;
+    if (studioProjects) {
+      const wasHidden = studioProjects.hidden;
+      studioProjects.hidden = Boolean(state.preview);
+      if (wasHidden && !studioProjects.hidden) void loadStudioProjects();
+    }
     document.querySelector('[data-password-settings]').hidden = Boolean(state.preview);
     const first = (state.client.name || '').trim().split(/\s+/)[0];
     const company = document.querySelector('[data-company]');
-    hello.textContent = first ? 'Здравствуйте, ' + first + '!' : 'Мои проекты';
+    hello.textContent = first ? 'Здравствуйте, ' + first + '!' : 'Личный кабинет';
     company.textContent = state.client.company || '';
     company.hidden = !company.textContent;
     const loginId = document.querySelector('[data-login-id]');
@@ -80,19 +328,32 @@
     const saved = new URLSearchParams(location.hash.slice(1));
     if (saved.get('p')) current = Math.max(0, state.projects.findIndex(p => p.id === saved.get('p')));
     if (TABS.some(([key]) => key === saved.get('t'))) tab = saved.get('t');
-    render();
+    const returnFromPayment = new URLSearchParams(location.search).get('launch');
+    const openStudioProjects = (location.hash === '#studio-projects' || projectId.test(returnFromPayment)) && !state.preview;
+    render({ preserveLocation: openStudioProjects });
+    if (openStudioProjects && studioProjects) {
+      studioProjects.scrollIntoView();
+      studioProjects.focus({ preventScroll: true });
+    }
+    if (openStudioProjects && projectId.test(returnFromPayment)) {
+      const url = new URL(location.href);
+      url.searchParams.delete('launch');
+      url.hash = 'studio-projects';
+      history.replaceState(null, '', url);
+      void openStudioLaunch(returnFromPayment, '', true);
+    }
+    if (tab === 'chat' && state.projects[current]) markRead(state.projects[current]);
   }
 
-  function render({ animate = true, focusTab = false, focusProject = false } = {}) {
+  function render({ animate = true, focusTab = false, focusProject = false, preserveLocation = false } = {}) {
     root.removeAttribute('aria-busy');
-    supportLink.hidden = !state.projects.length;
     if (!state.projects.length) {
       root.replaceChildren(...welcome());
       return;
     }
 
     const p = state.projects[current] || state.projects[0];
-    history.replaceState(null, '', '#p=' + p.id + '&t=' + tab);
+    if (!preserveLocation) history.replaceState(null, '', '#p=' + p.id + '&t=' + tab);
     const projects = state.projects.length > 1 ? overview() : null;
     const projectsOld = false
       ? h('div', { class: 'ac-projects', role: 'group', 'aria-label': 'Выбор проекта' },
@@ -408,11 +669,10 @@
     const hero = h('section', { class: 'ac-card ac-welcome ac-enter' },
       h('div', { class: 'ac-stack' },
         h('p', { class: 'ac-eyebrow', text: 'Добро пожаловать' }),
-        h('h2', { text: 'Кабинет готов к работе' }),
-        h('p', { class: 'ac-note', text: 'Проектов пока нет — это нормально для первого входа. Начните с заявки: она сразу попадёт к команде, а её статус вы увидите здесь и в Telegram-боте.' }),
+        h('h2', { text: 'Работа с командой' }),
+        h('p', { class: 'ac-note', text: 'Если хотите поручить проект команде, оставьте заявку. Её статус будет виден здесь и в Telegram-боте.' }),
         h('div', { class: 'ac-welcome-actions' },
-          h('button', { type: 'button', class: 'ac-btn', onclick: openRequest, text: 'Оставить заявку' }),
-          h('a', { class: 'ac-btn ac-btn--ghost', href: support, text: 'Написать в Telegram' }))),
+          h('button', { type: 'button', class: 'ac-btn', onclick: openRequest, text: 'Оставить заявку' }))),
       h('ol', { class: 'ac-welcome-steps' }, steps.map(([t, d], i) => h('li', { style: '--i:' + i }, h('span', { class: 'ac-step-ico' }, icon(['request', 'money', 'stage'][i])), h('small', { class: 'ac-step-n', text: 'Шаг ' + (i + 1) }), h('strong', { text: t }), h('span', { text: d })))));
     const tile = (title, text, href, label, onclick, ico) => h('a', { class: 'ac-card ac-tile ac-enter', href: href || '#', target: href && /^https?:/.test(href) && !href.startsWith(location.origin) ? '_blank' : null, rel: 'noopener', onclick: onclick ? e => { e.preventDefault(); onclick(); } : null },
       h('span', { class: 'ac-tile-ico' }, icon(ico)), h('strong', { text: title }), h('span', { class: 'ac-note', text }), h('span', { class: 'ac-tile-go', text: label + ' →' }));
@@ -484,9 +744,11 @@
     } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
   });
 
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && state && !state.preview) void loadStudioProjects();
+  });
   load().catch(() => {
     root.removeAttribute('aria-busy');
-    supportLink.hidden = false;
     root.replaceChildren(h('section', { class: 'ac-card ac-stack' },
       h('h2', { text: 'Не удалось загрузить кабинет' }),
       h('a', { class: 'ac-btn ac-btn--ghost', href: base, text: 'Обновить страницу' })));

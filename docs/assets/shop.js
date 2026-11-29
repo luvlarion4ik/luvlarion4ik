@@ -327,15 +327,15 @@
       const row = document.createElement('div');
       row.className = 'calc-row' + (o.head ? ' calc-head' : '') + (!o.head && !o.ok ? ' is-no' : '') + (!o.head && best && o.name === best.name ? ' is-best' : '');
       row.setAttribute('role', 'row');
-      const cells = o.head ? (ru ? ['Вариант', 'Память', 'Сколько нужно', 'Стоимость'] : ['Option', 'Memory', 'Units needed', 'Cost'])
-        : [o.name, gb(o.mem) + (ru ? ' на единицу' : ' each'), o.ok ? o.units + (ru ? ' шт.' : ' unit' + (o.units > 1 ? 's' : '')) : (ru ? 'не хватит, нужен кластер' : 'not enough, needs a cluster'),
+      const cells = o.head ? (ru ? ['Вариант', 'Память', 'Количество', 'Стоимость'] : ['Option', 'Memory', 'Units needed', 'Cost'])
+        : [o.name, gb(o.mem) + (ru ? ' на устройство' : ' each'), o.ok ? o.units + (ru ? ' шт.' : ' unit' + (o.units > 1 ? 's' : '')) : (ru ? 'Нужен кластер' : 'Cluster required'),
            o.ok ? (o.kind === 'rent' ? (ru ? 'от ' : 'from ') + f(o.cost) + (ru ? ' ₽/мес.' : ' RUB/month') : (ru ? 'от ' : 'from ') + f(o.cost) + ' ₽') : '—'];
       cells.forEach((c, i) => { const s = document.createElement('span'); s.setAttribute('role', o.head ? 'columnheader' : i ? 'cell' : 'rowheader'); s.textContent = c; row.append(s); });
       return row;
     }));
     const tg = document.querySelector('a[href*="t.me/"]')?.href.split('?')[0] || '#';
     const model = form.m.selectedOptions[0].textContent, quant = form.q.selectedOptions[0].textContent.split(' — ')[0];
-    $('[data-calc-link]').href = tg + '?text=' + encodeURIComponent((ru ? 'Здравствуйте! Посчитал: ' : 'Hello! I sized: ') + model + ', ' + quant + ', ' + users + (ru ? ' польз., ~' : ' users, ~') + gb(r.total) + (best ? (ru ? '. Подходит: ' : '. Fits: ') + best.name : '') + '.');
+    $('[data-calc-link]').href = tg + '?text=' + encodeURIComponent((ru ? 'Здравствуйте! Хочу обсудить подбор оборудования для ' : 'Hello! I’d like advice on hardware for ') + model + ', ' + quant + ', ' + users + (ru ? ' польз., ~' : ' users, ~') + gb(r.total) + (best ? (ru ? '. Вариант из расчёта: ' : '. Suggested option: ') + best.name : '') + '.');
   }
   form.addEventListener('input', calc);
   form.addEventListener('change', calc);
@@ -429,7 +429,10 @@
     const actions = dlg.querySelector('.pd-actions');
     actions.replaceChildren();
     const add = document.createElement('button'); add.type = 'button'; add.className = 'button'; add.textContent = ru ? 'В корзину' : 'Add to basket';
-    add.onclick = () => { card.querySelector('[data-add]')?.click() || card.querySelector('[data-inc]')?.click(); add.textContent = ru ? 'Добавлено ✓' : 'Added ✓'; };
+    add.onclick = () => {
+      card.querySelector(card.hasAttribute('data-in-cart') ? '[data-inc]' : '[data-add]')?.click();
+      add.textContent = ru ? 'Добавлено' : 'Added';
+    };
     actions.append(add);
     const m3d = card.querySelector('[data-open3d]');
     if (m3d) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = m3d.textContent; b.onclick = () => { dlg.close(); m3d.click(); }; actions.append(b); }

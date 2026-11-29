@@ -88,3 +88,11 @@
 .ad-history { list-style:none; margin:0; padding:0; display:grid; gap:.55rem; max-height:320px; overflow:auto; font-size:.9rem; }
 .ad-history li { display:grid; gap:.15rem; padding:.55rem .7rem; border-radius:10px; background:var(--surface); }
 .ad-history time { color:var(--muted); font-size:.78rem; }
+.ad-studio-launches { margin: 0 0 20px; }
+.ad-studio-launches > summary { cursor: pointer; font-weight: 680; }
+.ad-studio-launches-body { margin-top: 12px; }
+.ad-studio-launch-list { list-style: none; margin: 0 0 10px; padding: 0; }
+.ad-studio-launch { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 24px; padding: 11px 0; }
+.ad-studio-launch + .ad-studio-launch { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.ad-studio-launch :is(p, h3) { margin: 0; overflow-wrap: anywhere; }
+.ad-studio-launch small, .ad-studio-launch p { font-size: .875rem; }

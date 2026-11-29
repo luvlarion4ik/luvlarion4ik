@@ -3,7 +3,42 @@
 
   const gm = window.DevlarionGM;
   const variants = ['now', 'base', 'boost', 'auto'];
-  const sheetSizes = ['closed', 'half', 'full'];
+  const campaignChannels = ['search', 'maps', 'social', 'influencer', 'offline', 'other'];
+  const locationMeasures = ['visits', 'sales', 'averageCheck'];
+  const campaignMeasures = ['spend', 'reach', 'leads'];
+  const quickBusinesses = [
+    { id: 'coffee', category: 'food', niche: 'coffee' },
+    { id: 'barber', category: 'beauty', niche: 'barber' },
+    { id: 'location', category: 'other', niche: '', models: ['in_person'] },
+  ];
+  const physicalSources = ['src_offline', 'src_maps', 'src_word', 'src_insta', 'src_vk', 'src_tg', 'src_site', 'src_direct'];
+  const physicalChoices = {
+    food: {
+      formats: ['counter', 'pickup', 'local_delivery'],
+      intake: ['phone', 'dm', 'site', 'telegram', 'whatsapp', 'table', 'crm'],
+      payment: ['terminal', 'cash', 'sbp', 'online', 'invoice'],
+      pains: ['few_walkins', 'queues', 'no_repeat', 'no_numbers', 'manual', 'ads_cost'],
+      wishes: ['more_visits', 'counter_flow', 'loyalty', 'payments', 'advise'],
+    },
+    appointments: {
+      intake: ['counter', 'appointments', 'phone', 'dm', 'site', 'whatsapp', 'telegram', 'crm', 'table'],
+      payment: ['terminal', 'cash', 'sbp', 'online', 'card'],
+      pains: ['few_walkins', 'no_shows', 'lose_leads', 'slow_reply', 'no_repeat', 'no_numbers'],
+      wishes: ['more_visits', 'booking', 'loyalty', 'crm', 'advise'],
+    },
+    location: {
+      intake: ['counter', 'pickup', 'appointments', 'local_delivery', 'phone', 'dm', 'site', 'crm', 'table'],
+      payment: ['terminal', 'cash', 'sbp', 'online', 'invoice'],
+      pains: ['few_walkins', 'queues', 'no_repeat', 'no_numbers', 'manual', 'ads_cost'],
+      wishes: ['more_visits', 'counter_flow', 'loyalty', 'booking', 'advise'],
+    },
+  };
+  const physicalOnly = {
+    intake: new Set(['counter', 'pickup', 'appointments', 'local_delivery']),
+    payment: new Set(['sbp']),
+    pains: new Set(['few_walkins', 'queues', 'no_shows']),
+    wishes: new Set(['more_visits', 'loyalty', 'booking', 'counter_flow']),
+  };
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[char]);
@@ -19,8 +54,10 @@
     const content = root.querySelector('[data-gm-panel-content]');
     const overlay = root.querySelector('[data-gm-overlay]');
     const economy = root.querySelector('[data-gm-economy]');
+    const toolbar = root.querySelector('[data-gm-toolbar]');
+    const panelToggle = toolbar.querySelector('[data-gm-action="panel"]');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const mobile = matchMedia('(max-width: 899px)');
+    const mobile = matchMedia('(max-width: 899px), (max-width: 1024px) and (pointer: coarse)');
     const text = (key, values) => escape(t(key, values));
     const local = record => record?.[lang] ?? '';
     const label = record => escape(local(record?.title));
@@ -44,7 +81,6 @@
     let previous = { phase: '', tab: '', step: 0 };
     let briefMountKey = '';
     let furthestStep = 1;
-    let sheetSize = 'half';
     let economyOpen = false;
     let economyKey = '';
     let lastRevenue = null;
@@ -53,16 +89,34 @@
     let frame = 0;
     let announce = 0;
     let lastAnnouncement = 0;
-    let sheetDrag;
-    let sheetSwipeAt = -Infinity;
     let editing = false;
+    let pendingItem = '';
+    let locationChoice = '';
+    let openLocationReport = false;
+    const openLocationRows = new Map();
 
     const draft = () => state.draft ?? state.brief ?? {};
     const selected = () => state.variant?.nodes.find(node => node.id === selectedNode(state.selected));
     const currentEconomy = () => state.comparison?.economies?.[state.variant?.key];
     const tabName = () => (state.tab === 'block' && !selected() ? 'compare' : state.tab) || 'compare';
-    const isEditable = () => !state.readOnly && !state.example;
+    const isEditable = () => !state.readOnly;
     const has = (field, id) => (draft()[field] ?? []).includes(id);
+    const profileOf = value => gm.engine?.profileFor?.(value) ?? '';
+    const nicheProfile = ({ category, niche }) => profileOf({ category, niche });
+    const briefText = name => t('brief.' + name + '.' + profileOf(draft())) || t('brief.' + name);
+    const physicalRecords = (field, ids, keepSelected = true) => {
+      const records = catalog[field];
+      if (!ids) return records.filter(record => !physicalOnly[field]?.has(record.id) || has(field, record.id));
+      const byId = new Map(records.map(record => [record.id, record]));
+      const preferred = ids.map(id => byId.get(id)).filter(Boolean);
+      const shown = keepSelected ? [...preferred, ...records.filter(record => !ids.includes(record.id) && has(field, record.id))]
+        : preferred;
+      const profile = profileOf(draft());
+      return shown.map(record => {
+        const title = t('brief.choice.' + profile + '.' + record.id);
+        return title ? { ...record, title: { [lang]: title } } : record;
+      });
+    };
 
     function overlayHtml() {
       if (state.phase === 'choose') {
@@ -86,7 +140,7 @@
           button('gm-text-button', text('act.import'), { import: '' }) + '</section>';
       }
       if (state.phase === 'text') {
-        const examples = [1, 2, 3].map(index => button('gm-chip', text('auto.example' + index + '.label'), { example: index })).join('');
+        const examples = [1, 4, 2, 3].map(index => button('gm-chip', text('auto.example' + index + '.label'), { example: index })).join('');
         return '<form class="gm-entry-panel gm-text-form" data-gm-p-form="text" aria-labelledby="gm-mode-title">' +
           '<h2 id="gm-mode-title" tabindex="-1">' + text('auto.title') + '</h2>' +
           '<fieldset><legend>' + text('auto.examples') + '</legend><div class="gm-chip-list">' + examples + '</div></fieldset>' +
@@ -134,7 +188,7 @@
     function field(id, body, { name = id, caption = '', forInput = false, detected = [id] } = {}) {
       const hit = detected.some(key => state.detected?.includes(key));
       const tip = hit ? '<span class="gm-detected-label">' + icon('spark') + text('auto.detected') + '</span>' : '';
-      const heading = text('brief.' + name);
+      const heading = escape(briefText(name));
       const extra = caption ? '<small>' + escape(caption) + '</small>' : '';
       return (forInput
         ? '<div class="gm-brief-field" data-field="' + id + '"' + (hit ? ' data-detected' : '') + '><label for="' + inputId(id) + '">' + heading + '</label>'
@@ -163,7 +217,7 @@
       return '<div class="gm-item-editor"><div class="gm-chip-list">' + items.map(item =>
         button('gm-chip gm-item-remove', escape(item) + '<span aria-hidden="true">×</span>',
           { removeitem: item }, 'aria-label="' + text('brief.item.remove', { item }) + '"')).join('') +
-        '</div>' + input('items', { value: '', placeholder: t('brief.items.ph'), maxLength: 100, extra: items.length >= 12 ? 'disabled' : '' }) +
+        '</div>' + input('items', { value: pendingItem, placeholder: briefText('items.ph'), maxLength: 100, extra: items.length >= 12 ? 'disabled' : '' }) +
         '<div class="gm-chip-list gm-item-suggestions">' + suggestions.map(item =>
           button('gm-chip', '<span aria-hidden="true">+</span>' + escape(item), { additem: item }, items.length >= 12 ? 'disabled' : '')).join('') +
         '</div></div>';
@@ -177,10 +231,80 @@
       return t('brief.revenue.range', { min: shortMoney(thresholds[index - 1]), max: shortMoney(thresholds[index]) });
     }
 
+    function locationInput(field, value, location, campaign = null) {
+      const monetary = field === 'averageCheck' || field === 'spend';
+      const properties = campaign ? { 'campaign-field': field, campaign: campaign.id } : { 'location-field': field };
+      const id = ['gm-location', location.id, campaign?.id, field].filter(Boolean).join('-');
+      const attr = attrs(properties) + ' id="' + escape(id) + '"';
+      if (field === 'name') {
+        const caption = campaign ? 'locations.campaignName' : 'locations.name';
+        return '<label for="' + escape(id) + '">' + text(caption) + '<input type="text" maxlength="100" ' + attr +
+          ' value="' + escape(value) + '" placeholder="' + text(caption + '.ph') + '"></label>';
+      }
+      const caption = field === 'reach' && campaign?.channel === 'influencer' ? 'locations.influencerReach' : 'locations.' + field;
+      const moneyRate = region().rate || 1;
+      const displayed = value == null ? '' : monetary ? +(value * moneyRate).toFixed(2) : value;
+      const maximum = field === 'sales' ? (location.visits ?? 1e9) : monetary ? Math.floor(1e9 * moneyRate * 100) / 100 : 1e9;
+      return '<label for="' + escape(id) + '"><span>' + text(caption) + (monetary ? ' · ' + escape(region().currency) : '') +
+        '</span><input type="number" inputmode="' + (monetary ? 'decimal' : 'numeric') + '" min="0" max="' + maximum +
+        '" step="' + (monetary ? 'any' : '1') + '" ' + attr + ' value="' + escape(displayed) + '"></label>';
+    }
+
+    function campaignEditor(location, campaign, index) {
+      const id = 'gm-location-' + location.id + '-' + campaign.id + '-channel';
+      const channels = campaign.channel && !campaignChannels.includes(campaign.channel) ? [...campaignChannels, campaign.channel] : campaignChannels;
+      return '<fieldset class="gm-location-campaign"><legend>' + text('locations.campaign', { n: index + 1 }) + '</legend>' +
+        '<div class="gm-location-grid"><label for="' + escape(id) + '">' + text('locations.channel') +
+        '<select id="' + escape(id) + '" ' + attrs({ 'campaign-field': 'channel', campaign: campaign.id }) + '><option value="">' +
+        text('locations.selectChannel') + '</option>' + channels.map(id => '<option value="' + escape(id) + '"' +
+          (campaign.channel === id ? ' selected' : '') + '>' + (text('locations.channel.' + id) || escape(id)) + '</option>').join('') +
+        '</select></label>' + locationInput('name', campaign.name, location, campaign) + campaignMeasures.map(field =>
+          locationInput(field, campaign[field], location, campaign)).join('') + '</div>' +
+        button('gm-text-button gm-location-remove', text('locations.removeCampaign'), { 'remove-campaign': campaign.id },
+          'aria-label="' + text('locations.removeCampaignNumber', { n: index + 1 }) + '"') + '</fieldset>';
+    }
+
+    function locationTitle(location, index) {
+      return location.name?.trim() || t('locations.point', { n: index + 1 });
+    }
+
+    function locationEditor() {
+      const locations = list(draft().locations);
+      const limit = gm.engine.locationLimits?.locations ?? 20;
+      const campaignLimit = gm.engine.locationLimits?.campaigns ?? 8;
+      const yes = locations.length > 0;
+      return '<section class="gm-locations" aria-labelledby="gm-locations-title"><fieldset class="gm-location-presence">' +
+        '<legend id="gm-locations-title">' + text('locations.question') + '</legend><p>' + text('locations.intro') + '</p>' +
+        '<div class="gm-chip-list">' + button('gm-chip', text('locations.yes'), { 'location-presence': 'yes' }, pressed(yes)) +
+        button('gm-chip', text('locations.no'), { 'location-presence': 'no' }, pressed(!yes && locationChoice === 'no')) +
+        '</div></fieldset>' + (yes ? '<label class="gm-location-count" for="gm-location-count">' + text('locations.count') +
+          '<select id="gm-location-count" data-gm-p-location-count>' + Array.from({ length: limit }, (_, index) => {
+            const n = index + 1;
+            return '<option value="' + n + '"' + (locations.length === n ? ' selected' : '') + '>' + n + '</option>';
+          }).join('') + '</select></label><p>' + text('locations.visitNote') + '</p>' +
+          locations.map((location, index) => {
+            const campaigns = list(location.campaigns);
+            return '<details class="gm-location-card" data-gm-p-location="' + escape(location.id) + '"' +
+              (openLocationRows.get(location.id) ?? index === 0 ? ' open' : '') +
+              '><summary id="gm-location-summary-' + escape(location.id) + '">' + escape(locationTitle(location, index)) + '</summary>' +
+              '<div class="gm-location-body"><div class="gm-location-grid">' + locationInput('name', location.name, location) +
+              locationMeasures.map(field => locationInput(field, location[field], location)).join('') + '</div>' +
+              '<h3>' + text('locations.campaigns') + '</h3><p>' + text('locations.reachNote') + '</p>' +
+              campaigns.map((campaign, index) => campaignEditor(location, campaign, index)).join('') +
+              '<div class="gm-location-actions">' + button('gm-secondary', text('locations.addCampaign'), { 'add-campaign': location.id },
+                campaigns.length >= campaignLimit ? 'disabled' : '') +
+              button('gm-text-button gm-location-remove', text('locations.removePoint'), { 'remove-location': location.id },
+                'aria-label="' + text('locations.removeNamedPoint', { name: locationTitle(location, index) }) + '"') +
+              '</div></div></details>';
+          }).join('') + '<p>' + text('locations.scales') + '</p>' : '') + '</section>';
+    }
+
     function briefFields(step) {
       const data = draft();
       const category = catalog.categoryById[data.category];
       const niche = category?.niches.find(item => item.id === data.niche);
+      const profile = profileOf(data);
+      const choices = physicalChoices[profile];
       if (step === 1) {
         const categories = '<input id="' + inputId('category') + '" type="search" data-gm-p-category-filter value="' +
           escape(categoryFilter) + '" placeholder="' + text('brief.category.ph') + '">' +
@@ -188,33 +312,36 @@
         const niches = data.category === 'other'
           ? field('nicheCustom', input('nicheCustom', { maxLength: 100, placeholder: t('brief.niche.ph') }), { name: 'niche', forInput: true })
           : category?.niches.length ? field('niche', chips('niche', category.niches)) : '';
-        return field('name', input('name', { maxLength: 60, placeholder: t('brief.name.ph') }), { forInput: true }) +
-          field('category', categories, { forInput: true }) + niches +
-          field('models', chips('models', catalog.models, { multiple: true }), { name: 'model' }) +
-          field('place', chips('place', ['online', 'offline', 'both'].map(id => choice(id, 'brief.place.' + id))));
+        const quick = '<div class="gm-chip-list">' + quickBusinesses.map(business => button('gm-chip',
+          text('brief.quick.' + business.id), { business: business.id }, pressed(data.category === business.category &&
+            (data.niche ?? '') === business.niche && (!business.models || has('models', 'in_person'))))).join('') + '</div>';
+        return field('quick', quick) + field('category', categories, { forInput: true }) + niches +
+          field('name', input('name', { maxLength: 60, placeholder: briefText('name.ph') }), { forInput: true }) +
+          (nicheProfile(data) ? '' : field('models', chips('models', catalog.models, { multiple: true }), { name: 'model' }));
       }
       if (step === 2) {
         const current = data.filled?.check === false ? '' : data.check;
         const converted = current > 0 ? Math.round(current * region().rate * 100) / 100 : '';
-        const cash = '<div class="gm-number-unit">' + input('check', { type: 'number', value: converted, extra: 'min="0" step="any" inputmode="decimal"' }) +
+        const cash = '<div class="gm-number-unit">' + input('check', { type: 'number', value: converted, extra: 'min="0" max="1000000000" step="any" inputmode="decimal"' }) +
           '<span>' + escape(region().currency) + '</span></div>';
-        return field('items', itemEditor(niche), { forInput: true }) +
-          field('check', cash, { forInput: true }) +
-          field('cycle', chips('cycle', ['day', 'week', 'month', 'long'].map(id => choice(id, 'brief.cycle.' + id))));
+        return field('items', itemEditor(niche), { forInput: true }) + field('check', cash, { forInput: true }) +
+          (choices?.formats ? field('intake', chips('intake', physicalRecords('intake', choices.formats, false),
+            { multiple: true, icons: true }), { name: 'formats', caption: briefText('formats.hint') })
+            : choices ? '' : field('cycle', chips('cycle', ['day', 'week', 'month', 'long'].map(id => choice(id, 'brief.cycle.' + id)))));
       }
       if (step === 3) {
         const range = data.revenueBand ?? -1;
         const revenue = '<output for="' + inputId('revenueBand') + '" data-gm-p-revenue-value>' + escape(revenueBand(range)) + '</output>' +
           input('revenueBand', { type: 'range', value: range, extra: 'min="-1" max="4" step="1" aria-valuetext="' + escape(revenueBand(range)) + '"' });
-        return field('size', chips('size', ['solo', 'team', 'mid', 'large'].map(id => choice(id, 'brief.size.' + id)))) +
+        return field('size', chips('size', ['solo', 'team', 'mid', 'large'].map(id => choice(id, 'brief.size.' + id)))) + locationEditor() +
           field('revenueBand', revenue, { name: 'revenue', forInput: true }) +
-          field('leads', input('leads', { type: 'number', value: data.filled?.leads === false ? '' : data.leads, extra: 'inputmode="numeric" min="0" step="1"' }),
-            { forInput: true, caption: t('brief.leads.hint') }) +
+          field('leads', input('leads', { type: 'number', value: data.filled?.leads === false ? '' : data.leads, extra: 'inputmode="numeric" min="0" max="1000000000" step="1"' }),
+            { forInput: true, caption: briefText('leads.hint') }) +
           field('repeatBand', chips('repeatBand', [0, 1, 2].map(id => choice(id, 'brief.repeat.' + id))), { name: 'repeat' }) +
-          '<p class="gm-field-note">' + text('brief.scale.why') + '</p>';
+          '<p class="gm-field-note">' + escape(briefText('scale.why')) + '</p>';
       }
       if (step === 4) {
-        const sources = catalog.sources.map(source => {
+        const sources = physicalRecords('sources', choices && physicalSources).map(source => {
           const live = has('sources', source.id);
           const main = data.mainSource === source.id;
           return '<div class="gm-source-row">' + button('gm-chip', icon(source.icon) + label(source),
@@ -222,17 +349,19 @@
             (live ? button('gm-source-star', icon('star'), { main: source.id },
               pressed(main) + ' aria-label="' + text('brief.source.star', { source: local(source.title) }) + '"') : '') + '</div>';
         }).join('');
-        return field('sources', '<div class="gm-sources">' + sources + '</div>', { caption: t('brief.sources.main') }) +
+        return field('sources', '<div class="gm-sources">' + sources + '</div>', { caption: briefText('sources.main') }) +
           field('sourcesOther', input('sourcesOther', { maxLength: 120, placeholder: t('brief.sources.other.ph') }),
             { name: 'sources.other', forInput: true }) +
           (lang === 'ru' ? '<p class="gm-field-note">' + text('brief.insta.note') + '</p>' : '');
       }
       if (step === 5) {
-        return field('intake', chips('intake', catalog.intake, { multiple: true, icons: true })) +
-          field('payment', chips('payment', catalog.payment, { multiple: true, icons: true })) +
-          field('pains', chips('pains', catalog.pains, { multiple: true, limit: 3 }), { caption: t('brief.pains.hint') });
+        const intake = physicalRecords('intake', choices?.intake).filter(record => !choices?.formats?.includes(record.id));
+        return field('intake', chips('intake', intake, { multiple: true, icons: true }), { caption: briefText('intake.hint') }) +
+          field('payment', chips('payment', physicalRecords('payment', choices?.payment), { multiple: true, icons: true })) +
+          field('pains', chips('pains', physicalRecords('pains', choices?.pains), { multiple: true, limit: 3 }),
+            { caption: briefText('pains.hint') });
       }
-      return field('wishes', chips('wishes', catalog.wishes, { multiple: true, icons: true })) +
+      return field('wishes', chips('wishes', physicalRecords('wishes', choices?.wishes), { multiple: true, icons: true })) +
         field('timing', chips('timing', ['asap', 'soon', 'browsing'].map(id => choice(id, 'brief.timing.' + id)))) +
         (state.aiOn ? '<label class="gm-ai-consent"><input type="checkbox" data-gm-ai' + (state.aiConsent ? ' checked' : '') + '>' +
           icon('sparkle') + '<span>' + text('ai.consent') + '</span></label>' : '');
@@ -241,7 +370,7 @@
     function briefHtml() {
       const step = state.step || 1;
       const progress = [1, 2, 3, 4, 5, 6].map(index => '<li>' + button('gm-progress-step',
-        '<span>' + index + '</span><small>' + text('brief.step' + index) + '</small>',
+        '<span>' + index + '</span><small>' + escape(briefText('step' + index)) + '</small>',
         { step: index }, (index === step ? 'aria-current="step"' : '') +
           (index > furthestStep && state.phase !== 'map' ? ' disabled' : '')) + '</li>').join('');
       const check = state.phase === 'brief' && state.source === 'text' ? '<p class="gm-field-note gm-text-review">' +
@@ -252,7 +381,7 @@
         text(step === 6 ? 'brief.analyze' : 'brief.next') + '</button>';
       return '<form class="gm-brief" data-gm-p-form="brief"><ol class="gm-progress" aria-label="' +
         text('brief.progress', { step }) + '">' + progress + '</ol><div class="gm-pane gm-brief-body" data-step="' + step + '">' +
-        '<div class="gm-pane-heading"><h2 tabindex="-1">' + text('brief.step' + step) + '</h2>' + recalc + '</div>' +
+        '<div class="gm-pane-heading"><h2 tabindex="-1">' + escape(briefText('step' + step)) + '</h2>' + recalc + '</div>' +
         check + briefFields(step) + '<p class="gm-brief-error" role="alert" hidden></p></div>' +
         '<div class="gm-form-actions">' + (step > 1 ? button('gm-secondary', text('brief.back'), { step: step - 1 }) : '') +
         next + '</div></form>';
@@ -284,8 +413,11 @@
 
     function libraryGroups() {
       const query = normalize(blockFilter.trim());
+      const profile = profileOf(state.brief);
+      const localFit = block => block.when?.profiles?.includes(profile) &&
+        (!block.when.intake || block.when.intake.some(id => state.brief?.intake?.includes(id)));
       const eligible = catalog.blocks.filter(block =>
-        (block.tier > 0 || block.stage === 'traffic') && (!query || normalize(
+        (block.tier > 0 || block.stage === 'traffic' || localFit(block)) && (!query || normalize(
           [local(block.title), local(block.benefit), ...(block.keywords ?? [])].join(' '),
         ).includes(query)));
       const next = variants[variants.indexOf(state.variant.key) + 1];
@@ -296,7 +428,9 @@
       const ranked = next && gm.engine.uplift
         ? gm.engine.uplift(state.brief, state.variant, candidates, catalog).slice(0, 5)
         : addition?.top ?? [];
-      const suggested = (!query && next ? ranked : []).map(row => catalog.byId[row.block]).filter(Boolean);
+      const localSuggestions = eligible.filter(block => localFit(block) && !onMap.has(block.id));
+      const suggested = query ? [] : [...new Set([...ranked.map(row => catalog.byId[row.block]), ...localSuggestions])]
+        .filter(Boolean).slice(0, 5);
       return libraryGroup('suggested', text('lib.suggested'), suggested, 'spark', 'var(--accent)') +
         catalog.stages.map(stage => libraryGroup(stage.id, label(stage), eligible.filter(block => block.stage === stage.id),
           stage.icon, stage.color)).join('') +
@@ -353,7 +487,7 @@
       return values;
     }
 
-    const fill = (template, values) => escape(template).replace(/\{([a-z0-9_.]+)\}/g, (all, key) => escape(values[key] ?? ''))
+    const fill = (template, values) => escape(template.replace(/(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)[\uFE0F\u200D]*/gu, '')).replace(/\{([a-z0-9_.]+)\}/g, (all, key) => escape(values[key] ?? ''))
       .replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/\s{2,}/g, ' ');
 
     function recommendationHtml(values) {
@@ -378,8 +512,8 @@
     function objectionsHtml(values) {
       const items = state.ai?.objections?.length ? state.ai.objections.map(item => ({ q: fill(item.q, values), a: fill(item.a, values) }))
         : [1, 2, 3].map(n => ({ q: text('obj.' + n + '.q'), a: text('obj.' + n + '.a', values) }));
-      return '<section class="gm-objections"><h3>' + text('obj.title') + '</h3>' + items.map((item, i) =>
-        '<details' + (i === 0 ? ' open' : '') + '><summary>' + item.q + '</summary><p>' + item.a + '</p></details>').join('') + '</section>';
+      return '<section class="gm-objections"><h3>' + text('obj.title') + '</h3>' + items.map(item =>
+        '<details><summary>' + item.q + '</summary><p>' + item.a + '</p></details>').join('') + '</section>';
     }
 
     function nudgeHtml() {
@@ -394,10 +528,51 @@
         '<span aria-hidden="true">→</span>', { variant: next });
     }
 
+    function locationValue(field, value) {
+      if (value == null) return text('cmp.noValue');
+      if (['averageCheck', 'revenue', 'spend', 'costPerLead', 'costPerThousand'].includes(field)) return amountText(value);
+      if (field === 'conversion') return numbers.format(value * 100) + '%';
+      return numbers.format(value);
+    }
+
+    function locationStats(fields, data, complete = null) {
+      return '<dl class="gm-location-stats">' + fields.map(field => '<div><dt>' + text('locations.' + field) +
+        '</dt><dd>' + locationValue(field, data[field]) +
+        (complete && data[field] != null && !complete[field] ? '<small>' + text('locations.partial') + '</small>' : '') +
+        '</dd></div>').join('') + '</dl>';
+    }
+
+    function locationsReport() {
+      const edit = !state.example && isEditable() ? button('gm-text-button', text('locations.edit'), { 'open-locations': '' }) : '';
+      const data = gm.engine.locationSummary?.(state.brief?.locations);
+      if (!data?.locations.length) return edit;
+      const { locations, totals, complete, coverage } = data;
+      return '<details class="gm-location-report" data-gm-p-location-report' + (openLocationReport ? ' open' : '') + '><summary>' +
+        text('locations.titleCount', { count: locations.length }) + '</summary><div class="gm-location-report-body">' +
+        locationStats(['visits', 'sales', 'conversion', 'revenue', 'spend', 'reach', 'leads', 'costPerLead', 'costPerThousand'], totals, { ...complete, costPerLead: true, costPerThousand: true }) +
+        (coverage.revenue < locations.length ? '<p>' + text('locations.coverage', { count: coverage.revenue, total: locations.length }) + '</p>' : '') +
+        '<p>' + text('locations.reportNote') + '</p>' + locations.map((location, index) =>
+          '<section class="gm-location-result"><h3>' + escape(locationTitle(location, index)) + '</h3>' +
+          locationStats(['visits', 'sales', 'averageCheck', 'conversion', 'revenue'], location) +
+          (location.campaigns.length ? '<h4>' + text('locations.campaigns') + '</h4>' +
+            locationStats(['spend', 'reach', 'leads', 'costPerLead', 'costPerThousand'], location, {
+              ...location.campaignsComplete, costPerLead: true, costPerThousand: true,
+            }) + location.campaigns.map((campaign, i) => {
+              const channel = t('locations.channel.' + campaign.channel) || campaign.channel;
+              const name = campaign.name?.trim();
+              return '<div class="gm-location-campaign-result"><strong>' +
+                escape(name || channel || t('locations.campaign', { n: i + 1 })) + '</strong>' +
+                (name && channel ? '<p>' + escape(channel) + '</p>' : '') +
+                locationStats(['spend', 'reach', 'leads', 'costPerLead', 'costPerThousand'], campaign) + '</div>';
+            }).join('') : '') +
+          '</section>').join('') + edit + '</div></details>';
+    }
+
     function comparisonHtml() {
       const comparison = state.comparison;
       if (!comparison) return '';
       const { economies, differences } = comparison;
+      const measuredVisits = state.brief?.locationFacts?.visits != null;
       const omitted = text('cmp.noValue');
       const metric = (id, value) => '<div><dt>' + text('cmp.' + id) + '</dt><dd>' + value + '</dd></div>';
       const cards = ['base', 'boost', 'auto'].map(key => {
@@ -410,7 +585,7 @@
           '<dl>' + metric('yearProfit', amountText(row.yearProfit)) + metric('price', priceLabel(row)) +
           metric('payback', paybackLabel(row)) +
           metric('launch', row.weeks.length ? text('cmp.weeks', { from: row.weeks[0], to: row.weeks[1] }) : omitted) +
-          metric('leakLeads', numbers.format(Math.round(row.projectedLostLeads))) +
+          metric(measuredVisits ? 'leakVisits' : 'leakLeads', numbers.format(Math.round(row.projectedLostLeads))) +
           metric('hours', row.hours ? '−' + text('eco.hours', { n: numbers.format(row.hours) }) : omitted) + '</dl>' +
           button('gm-text-button', text('cmp.show'), { variant: key },
             'aria-label="' + text('cmp.show') + ': ' + text('v.' + key) + '"') + '</article>';
@@ -420,16 +595,19 @@
         '<div class="gm-bar" data-key="' + key + '"' + (state.variant.key === key ? ' data-active' : '') + '><span>' + text('v.' + key) +
         '</span><i style="--w:' + Math.max(3, Math.round(economies[key].revenue / top * 100)) + '%"></i><b>' + escape(shortMoney(economies[key].revenue)) +
         '</b></div>').join('') + '</div>';
-      const table = bars + '<p class="gm-baseline">' + text('cmp.now', { money: amountText(economies.now.revenue),
+      const table = bars + '<p class="gm-baseline">' + text(measuredVisits ? 'cmp.nowVisits' : 'cmp.now', { money: amountText(economies.now.revenue),
         leads: numbers.format(Math.round(economies.now.projectedLostLeads)) }) + '</p>' +
         '<div class="gm-vcards" aria-label="' + text('tab.compare') + '">' + cards + '</div>';
       const values = salesValues();
       const aiGaps = state.ai?.gaps?.length === 3 ? state.ai.gaps : null;
       const diff = '<section class="gm-differences"><h3>' + text('cmp.differences') + '</h3>' +
-        differences.map((row, i) => '<article class="gm-difference"><h4>' + (aiGaps ? fill(aiGaps[i].title, values) : escape(row.title)) + '</h4><strong>' +
-          text('cmp.growth.month', { money: money(row.money) }) + '</strong><p>' + (aiGaps ? fill(aiGaps[i].text, values) : escape(row.text)) + '</p>' +
-          (row.top?.length ? '<ul>' + row.top.map(item => '<li>' + label(catalog.byId[item.block]) + '</li>').join('') + '</ul>' : '') +
-          '</article>').join('') + '</section>';
+        differences.map((row, i) => {
+          const aiGap = measuredVisits && i === 0 ? null : aiGaps?.[i];
+          return '<article class="gm-difference"><h4>' + (aiGap ? fill(aiGap.title, values) : escape(row.title)) + '</h4><strong>' +
+            text('cmp.growth.month', { money: money(row.money) }) + '</strong><p>' + (aiGap ? fill(aiGap.text, values) : escape(row.text)) + '</p>' +
+            (row.top?.length ? '<ul>' + row.top.map(item => '<li>' + label(catalog.byId[item.block]) + '</li>').join('') + '</ul>' : '') +
+            '</article>';
+        }).join('') + '</section>';
       const guarantees = config.guarantees?.length ? '<section class="gm-proof"><h3>' + text('cmp.guarantees') +
         '</h3><ul>' + config.guarantees.map(item => '<li>' + escape(local(item)) + '</li>').join('') + '</ul></section>' : '';
       const reviews = config.reviews?.length ? '<section class="gm-proof"><h3>' + text('cmp.reviews') + '</h3>' +
@@ -439,15 +617,32 @@
           (item.business ? ' · ' + escape(item.business) : '') + '</figcaption></figure>').join('') + '</section>' : '';
       const incomplete = economies.now.defaultsUsed.length && isEditable() && !state.example
         ? button('gm-text-button gm-defaults-note', text('brief.defaults'), { defaults: economies.now.defaultsUsed.includes('check') ? 2 : 3 }) : '';
+      const oldOfflineMap = isEditable() && !state.example && !state.shared && profileOf(state.brief) &&
+        !state.variants.now.nodes.some(node => node.block === 'ent_counter');
+      const refreshScenario = oldOfflineMap
+        ? button('gm-secondary', text('brief.recalc.local'), { recalc: '' }) : '';
       const pitch = state.ai?.pitch?.[state.variant.key];
       const headline = state.ai?.headline ? fill(state.ai.headline, values) : text('cmp.headline', values);
       return '<section class="gm-pane gm-compare-pane"><h2 tabindex="-1">' + text('tab.compare') + '</h2>' +
         '<p class="gm-headline">' + headline + '</p>' +
         '<p class="gm-variant-description">' + (pitch ? fill(pitch, values) : text('v.' + state.variant.key + '.tagline')) + '</p>' +
         (state.example ? button('button gm-own-map', text('mode.demo.back'), { mode: 'restart' }) : '') +
-        (state.shared ? button('gm-secondary', text('act.saveShared'), { saveshared: '' }) : '') +
+        (state.shared ? button('gm-secondary', text('act.saveShared'), { saveshared: '' }) : '') + refreshScenario +
         table.replace('<p class="gm-baseline">', recommendationHtml(values) + '<p class="gm-baseline">') +
-        incomplete + diff + objectionsHtml(values) + guarantees + reviews + '</section>';
+        locationsReport() + incomplete + diff + objectionsHtml(values) + guarantees + reviews + '</section>';
+    }
+
+    function reportCopy() {
+      const view = document.createElement('template');
+      view.innerHTML = state?.comparison ? comparisonHtml() : '';
+      const read = (parent, selector) => parent.querySelector(selector)?.textContent.trim() ?? '';
+      return {
+        headline: read(view.content, '.gm-headline'),
+        reasons: [...view.content.querySelectorAll('.gm-rec li')].map(li => li.textContent.trim()),
+        differences: [...view.content.querySelectorAll('.gm-difference')].map(article => ({
+          title: read(article, 'h4'), text: read(article, 'p'),
+        })),
+      };
     }
 
     function settingInput(node, key) {
@@ -485,6 +680,9 @@
       }) : '';
       const targets = state.variant.nodes.filter(other => other.id !== node.id &&
         !state.variant.edges.some(edge => edge.from === node.id && edge.to === other.id));
+      const targetOptions = () => '<option value="">' + text('insp.provider.none') + '</option>' + targets.map(item =>
+        '<option value="' + escape(item.id) + '">' + label(catalog.byId[item.block]) + '</option>').join('');
+      const outgoing = isEditable() && targets.length ? state.variant.edges.filter(edge => edge.from === node.id) : [];
       const replacements = catalog.blocks.filter(other =>
         other.stage === block.stage && other.id !== block.id && other.tier > 0);
       return '<section class="gm-pane gm-inspector"><div class="gm-inspector-heading">' + icon(block.icon) +
@@ -500,9 +698,12 @@
           ? text('insp.service.' + block.service) + '<br>' + (price ? text('insp.price', { price }) : text('insp.unpriced'))
           : text('insp.price.included')) + '</p>' +
         (isEditable() ? '<div class="gm-inspector-tools">' +
-          (targets.length ? '<label>' + text('insp.connect') + '<select data-gm-p-connect><option value="">' +
-            text('insp.provider.none') + '</option>' + targets.map(item =>
-              '<option value="' + escape(item.id) + '">' + label(catalog.byId[item.block]) + '</option>').join('') + '</select></label>' : '') +
+          (targets.length ? '<label>' + text('insp.connect') + '<select data-gm-p-connect>' + targetOptions() + '</select></label>' : '') +
+          outgoing.map(edge => {
+            const target = state.variant.nodes.find(item => item.id === edge.to);
+            return target ? '<label>' + text('insp.reconnect', { name: local(catalog.byId[target.block]?.title) }) +
+              '<select data-gm-p-reconnect="' + escape(edge.id) + '">' + targetOptions() + '</select></label>' : '';
+          }).join('') +
           (replacements.length ? '<label>' + text('insp.replace') + '<select data-gm-p-replace><option value="">' +
             text('insp.provider.none') + '</option>' + replacements.map(item =>
               '<option value="' + item.id + '">' + label(item) + '</option>').join('') + '</select></label>' : '') +
@@ -511,15 +712,12 @@
     }
 
     function tabsHtml(active) {
-      const ids = state.example ? ['compare'] : ['brief', 'blocks', 'compare', ...(selected() ? ['block'] : [])];
+      const ids = [...(state.example ? [] : ['brief']), 'blocks', 'compare', ...(selected() ? ['block'] : [])];
       const buttons = ids.map(id => button('gm-tab', text('tab.' + id), { tab: id },
         'id="gm-tab-' + id + '" role="tab" aria-selected="' + (id === active) +
         '" aria-controls="gm-tab-panel" tabindex="' + (id === active ? 0 : -1) + '"')).join('');
-      const handles = sheetSizes.map((size, index) => button('gm-sheet-size',
-        '<span aria-hidden="true"></span>', { size }, 'aria-label="' + text('panel.size.' + size) + '" ' +
-        pressed(size === sheetSize) + ' style="--gm-sheet-notch:' + (index + 1) + '"')).join('');
-      return '<div class="gm-sheet-controls" data-gm-p-sheet>' + handles + '</div><div class="gm-tabs" role="tablist" aria-label="' +
-        text('panel.tabs') + '">' + buttons + '</div>';
+      return '<div class="gm-panel-nav">' + button('gm-text-button gm-back-to-map', text('panel.backToMap'), { 'back-to-map': '' }) +
+        '<div class="gm-tabs" role="tablist" aria-label="' + text('panel.tabs') + '">' + buttons + '</div></div>';
     }
 
     function renderEconomy() {
@@ -596,8 +794,9 @@
       if (!focus || !mount.contains(focus)) return '';
       if (focus.id) return '#' + CSS.escape(focus.id);
       for (const key of ['data-gm-p-add', 'data-gm-p-example', 'data-gm-p-mode', 'data-gm-p-main',
-        'data-gm-p-step', 'data-gm-p-recalc', 'data-gm-p-additem', 'data-gm-p-size',
-        'data-gm-p-variant', 'data-gm-p-set', 'data-gm-p-delete', 'data-gm-p-replace', 'data-gm-p-connect']) {
+        'data-gm-p-step', 'data-gm-p-recalc', 'data-gm-p-additem', 'data-gm-p-business',
+        'data-gm-p-variant', 'data-gm-p-set', 'data-gm-p-delete', 'data-gm-p-replace', 'data-gm-p-connect', 'data-gm-p-reconnect',
+        'data-gm-p-location-presence', 'data-gm-p-add-campaign', 'data-gm-p-remove-campaign', 'data-gm-p-remove-location']) {
         if (focus.hasAttribute(key)) return '[' + key + '="' + CSS.escape(focus.getAttribute(key)) + '"]';
       }
       if (focus.hasAttribute('data-gm-p-field')) return '[data-gm-p-field="' +
@@ -609,6 +808,7 @@
       const tab = tabName();
       const focus = snapshotFocus(content);
       const scroll = content.querySelector('.gm-pane')?.scrollTop ?? 0;
+      const openQuestions = new Set([...content.querySelectorAll('.gm-objections details[open] summary')].map(summary => summary.textContent));
       const needStep = state.phase === 'brief' || (state.phase === 'map' && tab === 'brief');
       if (needStep && !force) {
         const key = [state.phase, state.step, region().currency, region().rate].join();
@@ -627,19 +827,29 @@
       content.toggleAttribute('data-enter', previous.phase !== state.phase || previous.tab !== tab || previous.step !== state.step);
       if (force || previous.phase === state.phase && previous.tab === tab && previous.step === state.step) {
         const pane = content.querySelector('.gm-pane');
+        for (const summary of content.querySelectorAll('.gm-objections summary')) {
+          if (openQuestions.has(summary.textContent)) summary.parentElement.open = true;
+        }
         if (pane) pane.scrollTop = scroll;
         if (focus) content.querySelector(focus)?.focus({ preventScroll: true });
       }
     }
 
     function render(next) {
+      if (next.phase !== 'brief' && next.phase !== 'map') {
+        pendingItem = '';
+        if (next.phase !== 'scan') {
+          locationChoice = '';
+          openLocationRows.clear();
+          openLocationReport = false;
+        }
+      }
       state = next;
       editing = !!next.briefDirty;
       const moved = state.phase !== previous.phase;
       const tab = tabName();
       if (moved) {
         overlay.innerHTML = overlayHtml();
-        sheetSize = 'half';
         if (['choose', 'text', 'resume'].includes(state.phase)) furthestStep = 1;
       } else if (state.phase === 'scan') {
         const list = overlay.querySelector('ol');
@@ -648,9 +858,8 @@
           list.dataset.index = state.scanIndex ?? 0;
         }
       }
-      if (tab !== previous.tab && tab === 'block' && sheetSize === 'closed') sheetSize = 'half';
-      panel.dataset.sheet = sheetSize;
       if (state.phase === 'brief') furthestStep = Math.max(furthestStep, state.step || 1);
+      const hadTabFocus = content.contains(document.activeElement) && document.activeElement.matches('[role="tab"]');
       renderContent();
       renderEconomy();
       if (moved && ['choose', 'resume', 'text'].includes(state.phase)) {
@@ -661,7 +870,7 @@
         content.querySelector('h2')?.focus({ preventScroll: true });
       } else if (state.phase === 'map' && previous.tab !== tab) {
         const selectedTab = content.querySelector('[aria-selected="true"]');
-        if (tab !== 'block') selectedTab?.focus({ preventScroll: true });
+        if (tab !== 'block' || hadTabFocus) selectedTab?.focus({ preventScroll: true });
       }
       previous = { phase: state.phase, tab, step: state.step };
     }
@@ -684,6 +893,131 @@
       emit('brief', { draft: edited });
     }
 
+    function revealInvalidLocation(target) {
+      const row = target.closest('.gm-location-card');
+      if (row) row.open = true;
+    }
+
+    function locationFieldsValid(omit = null) {
+      const target = [...content.querySelectorAll('.gm-locations :invalid')].find(input => !omit?.contains(input));
+      if (!target) return true;
+      revealInvalidLocation(target);
+      target.reportValidity();
+      return false;
+    }
+
+    function hasCampaignData(campaign) {
+      return Boolean(campaign.name?.trim() || campaign.channel || campaignMeasures.some(key => campaign[key] != null));
+    }
+
+    function hasLocationData(location) {
+      return Boolean(location.name?.trim() || locationMeasures.some(key => location[key] != null) || list(location.campaigns).some(hasCampaignData));
+    }
+
+    function replaceLocations(locations) {
+      locationChoice = locations.length ? 'yes' : 'no';
+      changed({ locations }, true);
+    }
+
+    function setLocationCount(count) {
+      const old = list(draft().locations);
+      const limit = gm.engine.locationLimits?.locations ?? 20;
+      if (!Number.isInteger(count) || count < 0 || count > limit || !locationFieldsValid()) return false;
+      if (count === old.length) {
+        if (!count) {
+          locationChoice = 'no';
+          renderContent(true);
+        }
+        return true;
+      }
+      const removed = old.slice(count);
+      if (removed.some(hasLocationData) && !window.confirm(t('locations.confirmPoints', { n: removed.length }))) return false;
+      const locations = old.slice(0, count);
+      while (locations.length < count) {
+        const location = { id: crypto.randomUUID(), name: '', visits: null, sales: null, averageCheck: null, campaigns: [] };
+        locations.push(location);
+      }
+      removed.forEach(location => openLocationRows.delete(location.id));
+      replaceLocations(locations);
+      return true;
+    }
+
+    function updateLocation(id, update, rerender) {
+      const locations = list(draft().locations);
+      const index = locations.findIndex(location => location.id === id);
+      if (index < 0) return;
+      changed({ locations: locations.map((location, i) => i === index ? { ...location, ...update(location) } : location) }, rerender);
+    }
+
+    function removeLocation(id, control) {
+      const locations = list(draft().locations);
+      const index = locations.findIndex(item => item.id === id);
+      const location = locations[index];
+      if (!location || !locationFieldsValid(control.closest('.gm-location-card'))) return;
+      if (hasLocationData(location) && !window.confirm(t('locations.confirmPoint', { name: locationTitle(location, index) }))) return;
+      openLocationRows.delete(id);
+      replaceLocations(locations.filter(item => item.id !== id));
+      content.querySelector('[data-gm-p-location-count], [data-gm-p-location-presence="yes"]')?.focus();
+    }
+
+    function addCampaign(id) {
+      if (!locationFieldsValid()) return;
+      const location = list(draft().locations).find(item => item.id === id);
+      if (!location || location.campaigns.length >= (gm.engine.locationLimits?.campaigns ?? 8)) return;
+      const campaign = { id: crypto.randomUUID(), channel: '', name: '', spend: null, reach: null, leads: null };
+      openLocationRows.set(id, true);
+      updateLocation(id, previous => ({ campaigns: [...previous.campaigns, campaign] }), true);
+      content.querySelector('#' + CSS.escape('gm-location-' + id + '-' + campaign.id + '-channel'))?.focus();
+    }
+
+    function removeCampaign(id, control) {
+      const row = control.closest('[data-gm-p-location]');
+      const locationId = row?.dataset.gmPLocation;
+      const location = list(draft().locations).find(item => item.id === locationId);
+      const campaign = location?.campaigns.find(item => item.id === id);
+      if (!campaign || !locationFieldsValid(control.closest('.gm-location-campaign'))) return;
+      if (hasCampaignData(campaign) && !window.confirm(t('locations.confirmCampaign'))) return;
+      updateLocation(locationId, previous => ({ campaigns: previous.campaigns.filter(item => item.id !== id) }), true);
+      content.querySelector('[data-gm-p-add-campaign="' + CSS.escape(locationId) + '"]')?.focus();
+    }
+
+    function locationInputChanged(target) {
+      const row = target.closest('[data-gm-p-location]');
+      if (!row || !target.validity.valid) return;
+      const { gmPLocationField, gmPCampaignField, gmPCampaign } = target.dataset;
+      const field = gmPLocationField ?? gmPCampaignField;
+      const monetary = field === 'averageCheck' || field === 'spend';
+      const value = target.type === 'number' ? (target.value === '' ? null : target.valueAsNumber / (monetary ? region().rate || 1 : 1)) : target.value;
+      if (gmPCampaignField) {
+        updateLocation(row.dataset.gmPLocation, previous => ({ campaigns: previous.campaigns.map(campaign =>
+          campaign.id === gmPCampaign ? { ...campaign, [field]: value } : campaign) }), false);
+        if (field === 'channel') {
+          const reach = target.closest('.gm-location-campaign').querySelector('[data-gm-p-campaign-field="reach"]');
+          reach.closest('label').querySelector('span').textContent = t(value === 'influencer' ? 'locations.influencerReach' : 'locations.reach');
+        }
+      } else {
+        updateLocation(row.dataset.gmPLocation, () => ({ [field]: value }), false);
+        if (field === 'visits') row.querySelector('[data-gm-p-location-field="sales"]').max = value ?? 1e9;
+        if (field === 'name') {
+          const index = list(draft().locations).findIndex(location => location.id === row.dataset.gmPLocation);
+          row.querySelector('summary').textContent = locationTitle({ name: value }, index);
+        }
+      }
+    }
+
+    function profileChanges(values, profile = profileOf({ ...draft(), ...values })) {
+      if (profile === profileOf(draft())) return values;
+      const choices = physicalChoices[profile];
+      for (const [field, privateIds] of Object.entries(physicalOnly)) {
+        const selected = values[field] ?? draft()[field];
+        if (!selected?.length) continue;
+        const allowed = [...(choices?.[field] ?? []), ...(field === 'intake' ? choices?.formats ?? [] : [])];
+        const retained = selected.filter(id => !privateIds.has(id) || allowed.includes(id));
+        if (retained.length !== selected.length) values[field] = retained;
+      }
+      return values;
+    }
+
     function toggleList(field, id) {
       const old = draft()[field] ?? [];
       const newValues = old.includes(id) ? old.filter(value => value !== id) : [...old, id];
@@ -692,7 +1026,18 @@
       if (field === 'wishes' && id !== 'advise' && newValues.includes('advise')) newValues.splice(newValues.indexOf('advise'), 1);
       const main = field === 'sources'
         ? { mainSource: newValues.includes(draft().mainSource) ? draft().mainSource : newValues[0] ?? '' } : {};
-      changed({ [field]: newValues, ...main }, true);
+      changed(profileChanges({ [field]: newValues, ...main }), true);
+    }
+
+    function setBusiness(category, niche, explicitModels) {
+      const profile = nicheProfile({ category, niche });
+      const models = explicitModels ?? (
+        profile === 'food' ? ['in_person', 'goods'] :
+        profile === 'appointments' ? ['in_person', 'services', 'booking'] :
+        nicheProfile(draft()) ? [] : list(draft().models)
+      );
+      changed(profileChanges({ category, niche, nicheCustom: '', models },
+        profileOf({ category, niche, models, locations: draft().locations })), true);
     }
 
     function setChoice(field, id) {
@@ -702,7 +1047,9 @@
           renderContent(true);
           return;
         }
-        changed({ category: id, niche: '', nicheCustom: '' }, true);
+        setBusiness(id, '');
+      } else if (field === 'niche') {
+        setBusiness(draft().category, draft().niche === id ? '' : id);
       } else {
         const numeric = field === 'repeatBand';
         const value = String(draft()[field]) === id && !['size'].includes(field) ? (numeric ? null : '') : numeric ? Number(id) : id;
@@ -710,17 +1057,18 @@
       }
     }
 
-    function addItem(item) {
+    function addItem(item, focus = true) {
       const value = item.trim().slice(0, 100);
       const old = draft().items ?? [];
       if (!value || old.includes(value) || old.length >= 12) return;
-      changed({ items: [...old, value] }, true);
-      content.querySelector('[data-gm-p-input="items"]')?.focus({ preventScroll: true });
+      if (pendingItem.trim() === value) pendingItem = '';
+      changed({ items: [...old, value] }, focus);
+      if (focus) content.querySelector('[data-gm-p-input="items"]')?.focus({ preventScroll: true });
     }
 
     function stepValid(step) {
       const data = draft();
-      if (step === 1) return data.category && data.models?.length;
+      if (step === 1) return data.category && (data.models?.length || nicheProfile(data));
       if (step === 3) return data.size;
       return step !== 4 || data.sources?.length || data.sourcesOther?.trim();
     }
@@ -735,6 +1083,7 @@
         return;
       }
       const step = state.step || 1;
+      if (!locationFieldsValid()) return;
       if (!stepValid(step)) {
         const error = content.querySelector('.gm-brief-error');
         error.textContent = t(step === 4 ? 'brief.source.one' : 'brief.required');
@@ -752,17 +1101,26 @@
         } else error.scrollIntoView({ block: 'nearest' });
         return;
       }
+      if (step === 2) addItem(content.querySelector('[data-gm-p-input="items"]')?.value ?? '', false);
       if (step === 6) emit('analyze', { draft: draft() });
       else emit('step', { step: step + 1 });
     }
 
-    function resizeSheet(size, focus = false) {
-      sheetSize = size;
-      panel.dataset.sheet = size;
-      content.querySelectorAll('[data-gm-p-size]').forEach(button => {
-        button.setAttribute('aria-pressed', String(button.dataset.gmPSize === size));
-      });
-      if (focus) content.querySelector('[data-gm-p-size="' + size + '"]')?.focus();
+    function goToMap() {
+      toolbar.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
+      toolbar.querySelector('[data-gm-variant][aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
+
+    function showOnMobile() {
+      if (!mobile.matches) return false;
+      panel.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
+      content.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+      return true;
+    }
+
+    function syncPanelToggle() {
+      if (mobile.matches) panelToggle.removeAttribute('aria-expanded');
+      else panelToggle.setAttribute('aria-expanded', String(!root.classList.contains('is-panel-collapsed')));
     }
 
     function updateTextCounter(textarea) {
@@ -775,7 +1133,26 @@
       if (!control || !root.contains(control) || control.disabled) return;
       const data = control.dataset;
       const node = selected();
-      if (data.gmPMode) emit('mode', { mode: data.gmPMode });
+      if ('gmPBackToMap' in data) {
+        goToMap();
+        return;
+      }
+      if (!data.gmPRemoveLocation && !data.gmPRemoveCampaign && !locationFieldsValid()) return;
+      if (data.gmPLocationPresence) {
+        const yes = data.gmPLocationPresence === 'yes';
+        if (setLocationCount(yes ? list(draft().locations).length || 1 : 0)) {
+          content.querySelector(yes ? '[data-gm-p-location-count]' : '[data-gm-p-location-presence="no"]')?.focus();
+        }
+      } else if (data.gmPAddCampaign) addCampaign(data.gmPAddCampaign);
+      else if (data.gmPRemoveCampaign) removeCampaign(data.gmPRemoveCampaign, control);
+      else if (data.gmPRemoveLocation) removeLocation(data.gmPRemoveLocation, control);
+      else if ('gmPOpenLocations' in data) {
+        emit('tab', { tab: 'brief' });
+        emit('step', { step: 3 });
+        content.querySelector('#gm-locations-title')?.scrollIntoView({ block: 'nearest' });
+        (content.querySelector('[data-gm-p-location-count]') ??
+          content.querySelector('[data-gm-p-location-presence="yes"]'))?.focus({ preventScroll: true });
+      } else if (data.gmPMode) emit('mode', { mode: data.gmPMode });
       else if ('gmPImport' in data) emit('import');
       else if (data.gmPExample) {
         const textarea = overlay.querySelector('textarea');
@@ -783,20 +1160,25 @@
         updateTextCounter(textarea);
         textarea.focus();
       } else if ('gmPSkip' in data) emit('skip');
-      else if (data.gmPTab) {
-        if (sheetSize === 'closed') resizeSheet('half');
-        emit('tab', { tab: data.gmPTab });
-      } else if (data.gmPSize) {
-        if (event.detail === 0 || performance.now() - sheetSwipeAt > 300) resizeSheet(data.gmPSize);
-      } else if (data.gmPStep) emit('step', { step: Number(data.gmPStep) });
+      else if (data.gmPTab) emit('tab', { tab: data.gmPTab });
+      else if (data.gmPStep) emit('step', { step: Number(data.gmPStep) });
       else if ('gmPRecalc' in data) emit('analyze', { draft: draft() });
-      else if (data.gmPField) {
+      else if (data.gmPBusiness) {
+        const business = quickBusinesses.find(item => item.id === data.gmPBusiness);
+        if (business) {
+          categoryFilter = '';
+          setBusiness(business.category, business.niche, business.models);
+        }
+      } else if (data.gmPField) {
         if (data.gmPMulti) toggleList(data.gmPField, valueOf(control));
         else setChoice(data.gmPField, valueOf(control));
       } else if (data.gmPMain) changed({ mainSource: data.gmPMain }, true);
       else if (data.gmPAdditem) addItem(data.gmPAdditem);
       else if (data.gmPRemoveitem) changed({ items: draft().items.filter(item => item !== data.gmPRemoveitem) }, true);
-      else if (data.gmPVariant) emit('variant', { key: data.gmPVariant });
+      else if (data.gmPVariant) {
+        emit('variant', { key: data.gmPVariant });
+        if (mobile.matches) goToMap();
+      }
       else if (data.gmPDefaults) {
         emit('tab', { tab: 'brief' });
         emit('step', { step: Number(data.gmPDefaults) });
@@ -820,6 +1202,8 @@
       const { dataset, value } = target;
       if (target.id === 'gm-business-text') {
         updateTextCounter(target);
+      } else if (dataset.gmPLocationField || dataset.gmPCampaignField) {
+        locationInputChanged(target);
       } else if ('gmPCategoryFilter' in dataset) {
         categoryFilter = value;
         content.querySelector('[data-gm-p-category-options]').innerHTML = categoryOptions();
@@ -833,10 +1217,13 @@
         content.querySelector('[data-gm-p-revenue-value]').textContent = label;
         changed({ revenueBand: index === -1 ? null : index });
       } else if (dataset.gmPInput === 'check') {
-        changed({ check: Number(value) > 0 ? Number(value) / region().rate : null, currency: region().currency });
+        const amount = target.validity.valid && target.valueAsNumber > 0 ? target.valueAsNumber : null;
+        changed({ check: amount === null ? null : amount / region().rate, currency: region().currency });
       } else if (dataset.gmPInput === 'leads') {
-        changed({ leads: value === '' || Number(value) < 0 ? null : Number(value) });
-      } else if (dataset.gmPInput && dataset.gmPInput !== 'items') {
+        changed({ leads: target.validity.valid && Number.isFinite(target.valueAsNumber) ? target.valueAsNumber : null });
+      } else if (dataset.gmPInput === 'items') {
+        pendingItem = value;
+      } else if (dataset.gmPInput) {
         changed({ [dataset.gmPInput]: value });
       }
     }
@@ -863,10 +1250,16 @@
     root.addEventListener('submit', formSubmit);
     root.addEventListener('input', inputChanged);
     root.addEventListener('keydown', key);
+    root.addEventListener('invalid', ({ target }) => revealInvalidLocation(target), true);
     root.addEventListener('change', ({ target }) => {
+      if ('gmPLocationCount' in target.dataset) {
+        if (!setLocationCount(Number(target.value))) target.value = String(list(draft().locations).length);
+        return;
+      }
       const node = selected();
       if (!node || !isEditable()) return;
       if ('gmPConnect' in target.dataset && target.value) emit('connect', { from: node.id, to: target.value });
+      if (target.dataset.gmPReconnect && target.value) emit('reconnect', { id: target.dataset.gmPReconnect, to: target.value });
       if ('gmPReplace' in target.dataset && target.value) emit('replace', { id: node.id, block: target.value });
       if (target.matches('select[data-gm-p-set]')) {
         const settings = { ...node.settings, [target.dataset.gmPSet]: target.value };
@@ -880,32 +1273,19 @@
       event.dataTransfer.setData('application/x-devlarion-block', control.dataset.gmPAdd);
       event.dataTransfer.effectAllowed = 'copy';
     });
-    root.addEventListener('toggle', event => {
-      const group = event.target.dataset.gmPGroup;
+    root.addEventListener('toggle', ({ target }) => {
+      if (!target.isConnected) return;
+      const { gmPLocation, gmPGroup: group } = target.dataset;
+      if (gmPLocation) openLocationRows.set(gmPLocation, target.open);
+      if (target.hasAttribute('data-gm-p-location-report')) openLocationReport = target.open;
       if (group && !blockFilter.trim()) {
-        if (event.target.open) openGroups.add(group);
+        if (target.open) openGroups.add(group);
         else openGroups.delete(group);
       }
     }, true);
-    panel.addEventListener('pointerdown', event => {
-      const handle = event.target.closest('[data-gm-p-sheet]');
-      if (!handle || !mobile.matches || !event.isPrimary) return;
-      (event.target.closest('button') ?? handle).setPointerCapture(event.pointerId);
-      sheetDrag = { pointerId: event.pointerId, y: event.clientY };
-    });
-    panel.addEventListener('pointerup', event => {
-      if (sheetDrag?.pointerId !== event.pointerId) return;
-      const delta = sheetDrag.y - event.clientY;
-      if (Math.abs(delta) > 37) {
-        sheetSwipeAt = performance.now();
-        const next = Math.max(0, Math.min(2, sheetSizes.indexOf(sheetSize) + Math.sign(delta)));
-        resizeSheet(sheetSizes[next]);
-      }
-      sheetDrag = null;
-    });
-    panel.addEventListener('pointercancel', () => { sheetDrag = null; });
-
-    return { render };
+    mobile.addEventListener('change', syncPanelToggle);
+    syncPanelToggle();
+    return { render, reportCopy, showOnMobile };
   }
 
   gm.createPanel = createPanel;

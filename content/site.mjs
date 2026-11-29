@@ -94,9 +94,9 @@ export function renderTeam(lang, { bio, work, home, asset, link }) {
     <aside class="discovery">
       <h3>${l('На первом созвоне', 'On the first call')}</h3>
       <ol>
-        <li>${l('Разбираем текущий процесс и требования к результату.', 'We review the current workflow and intended outcomes.')}</li>
-        <li>${l('Выбираем функции и интеграции для первой версии.', 'We select the features and integrations for the first release.')}</li>
-        <li>${l('Согласуем, кто ведёт проект, и готовим смету и этапы.', 'We agree who leads the work and prepare an estimate and milestones.')}</li>
+        <li>${l('Вы показываете, как сейчас устроена работа и что хотите изменить.', 'Show us how the work gets done today and what you want to change.')}</li>
+        <li>${l('Обсуждаем, какие функции нужны в первой версии.', 'We discuss which features the first version needs.')}</li>
+        <li>${l('По итогам готовим смету и план работ.', 'We use the discussion to prepare an estimate and plan the work.')}</li>
       </ol>
     </aside>
   </div>${partners.length ? `<div class="team-grid">${partners.map(renderPerson).join('')}</div>` : ''}`;
@@ -106,7 +106,7 @@ export function renderCaseFilter(lang, work) {
   const assigned = projectTeam.filter(person => work.some(project => project.curators?.some(({ person: id }) => id === person.id)));
   if (assigned.length < 2) return '';
   return `<fieldset class="case-filter" data-case-filter hidden>
-    <legend>${localized(lang, 'Проекты по человеку', 'Projects by contributor')}</legend>
+    <legend>${localized(lang, 'Проекты по участникам', 'Projects by contributor')}</legend>
     <label><input type="radio" name="curator" value="" checked>${localized(lang, 'Все', 'All')}</label>
     ${assigned.map(person => `<label><input type="radio" name="curator" value="${esc(person.id)}">${esc(person.name[lang])}</label>`).join('')}
   </fieldset>`;
@@ -115,6 +115,7 @@ export function renderCaseFilter(lang, work) {
 export function renderCaseDetails(lang, project) {
   const l = (ru, en) => localized(lang, ru, en);
   const labels = {
+    apps: l('Приложения', 'Native apps'),
     front: l('Фронтенд', 'Frontend'), back: l('Сервер', 'Backend'), data: l('Данные', 'Data'),
     ai: l('Модели ИИ', 'AI models'), integrations: l('Интеграции', 'Integrations'), hosting: l('Размещение', 'Hosting'),
   };

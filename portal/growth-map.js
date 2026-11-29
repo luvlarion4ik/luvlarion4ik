@@ -5,8 +5,58 @@
   const gm = (typeof window === 'object' ? window : globalThis).DevlarionGM ??= {};
   const copy = {
     "ru": {
+      "locations.question": "Есть офлайн-точки или офисы?",
+      "locations.intro": "Можно пропустить. Если заполните данные по точкам, расчёт будет ближе к вашим цифрам.",
+      "locations.yes": "Да",
+      "locations.no": "Нет",
+      "locations.count": "Сколько точек или офисов?",
+      "locations.visitNote": "Укажите данные за один и тот же месяц. Каждое посещение с покупкой входит в общее число посещений.",
+      "locations.name": "Название или адрес",
+      "locations.scales": "Если вы заполнили данные по всем точкам, карта сама посчитает общий результат. Общие оценки ниже помогут, если данных по точкам мало.",
+      "locations.name.ph": "Например, «На Лесной»",
+      "locations.visits": "Посещения",
+      "locations.sales": "Посещения с покупкой",
+      "locations.averageCheck": "Средний чек",
+      "locations.revenue": "Выручка",
+      "locations.conversion": "Доля покупателей",
+      "locations.point": "Точка {n}",
+      "locations.title": "Точки и реклама",
+      "locations.titleCount": "Точки и реклама · {count}",
+      "locations.campaigns": "Реклама и блогеры",
+      "locations.reachNote": "Укажите результаты за тот же месяц. Для блогера подойдёт охват самой публикации.",
+      "locations.channel": "Канал",
+      "locations.selectChannel": "Выберите канал",
+      "locations.campaign": "Размещение {n}",
+      "locations.campaignName": "Кампания или блогер",
+      "locations.campaignName.ph": "Например, «Обзор у Анны»",
+      "locations.spend": "Расходы",
+      "locations.reach": "Охват",
+      "locations.influencerReach": "Охват публикации",
+      "locations.leads": "Заявки из рекламы",
+      "locations.cpl": "Цена заявки",
+      "locations.costPerLead": "Цена заявки",
+      "locations.cpm": "Цена за 1 000 контактов",
+      "locations.costPerThousand": "Цена за 1 000 контактов",
+      "locations.channel.search": "Поиск и контекстная реклама",
+      "locations.channel.maps": "Карты и справочники",
+      "locations.channel.social": "Реклама в соцсетях",
+      "locations.channel.influencer": "Блогер",
+      "locations.channel.offline": "Офлайн-реклама",
+      "locations.channel.other": "Другое",
+      "locations.removeCampaign": "Убрать размещение",
+      "locations.removeCampaignNumber": "Убрать размещение {n}",
+      "locations.addCampaign": "Добавить размещение",
+      "locations.removePoint": "Убрать точку",
+      "locations.removeNamedPoint": "Убрать точку {name}",
+      "locations.confirmPoints": "При уменьшении списка удалятся данные исключённых точек. Продолжить?",
+      "locations.confirmPoint": "Удалить точку «{name}» и её данные?",
+      "locations.confirmCampaign": "Удалить размещение и все его данные?",
+      "locations.edit": "Уточнить данные по точкам",
+      "locations.partial": "По заполненным данным",
+      "locations.coverage": "Выручку можно рассчитать по {count} из {total} точек.",
+      "locations.reportNote": "Заявки из рекламы считаются отдельно. Охваты разных размещений могут пересекаться.",
       "meta.title": "Карта роста бизнеса — Devlarion",
-      "meta.description": "Опишите бизнес и за минуту получите схему: откуда придут клиенты, где теряются деньги и сколько принесёт автоматизация. Бесплатно.",
+      "meta.description": "Оцените потери заявок и сравните три варианта изменений для вашего бизнеса.",
       "intro.eyebrow": "Карта роста",
       "intro.h1": "Где ваш бизнес теряет деньги",
       "intro.lead": "Ответьте на несколько вопросов о бизнесе. Покажем, на каком этапе уходят клиенты, сколько это стоит в месяц и что это исправит.",
@@ -22,19 +72,77 @@
       "verdict.example": "Это пример: карта кофейни с условными цифрами.",
       "intro.step1": "Расскажите о бизнесе",
       "intro.step2": "Получите три варианта схемы с расчётом",
-      "intro.step3": "Подвигайте блоки и заберите карту себе",
+      "intro.step3": "Измените схему и сохраните карту",
       "mode.title": "Как удобнее начать?",
       "mode.manual.title": "Заполню сам",
-      "mode.manual.text": "6 коротких шагов. Чем точнее ответы, тем точнее цифры",
+      "mode.manual.text": "Укажите каналы, число заявок и средний чек.",
       "mode.manual.time": "≈ 3 минуты",
       "mode.auto.title": "Опишу своими словами",
-      "mode.auto.text": "Расскажите о бизнесе как другу, остальное мы разберём сами",
+      "mode.auto.text": "Опишите бизнес. Заполним бриф по вашему описанию.",
       "mode.auto.time": "≈ 1 минута",
-      "mode.note": "Бесплатно и без регистрации. Ответы остаются в вашем браузере",
+      "mode.note": "Регистрация не нужна",
       "mode.example": "Сначала посмотреть пример",
-      "mode.resume": "С возвращением. Продолжить карту «{name}»?",
+      "mode.resume": "Продолжить работу с картой «{name}»?",
       "mode.resume.yes": "Продолжить",
       "mode.resume.no": "Начать заново",
+      "brief.quick": "Популярные форматы",
+      "brief.quick.coffee": "Кофейня",
+      "brief.quick.barber": "Барбершоп",
+      "brief.quick.location": "Другая офлайн-точка",
+      "brief.step2.food": "Меню и заказы",
+      "brief.step2.appointments": "Услуги и средний чек",
+      "brief.step2.location": "Покупки и средний чек",
+      "brief.step3.food": "Гости и выручка",
+      "brief.step3.appointments": "Клиенты и выручка",
+      "brief.step3.location": "Посетители и выручка",
+      "brief.step4.food": "Откуда приходят гости",
+      "brief.step5.food": "Оплата и проблемы",
+      "brief.step5.appointments": "Запись и оплата",
+      "brief.name.ph.food": "Например, «Кофейня у парка»",
+      "brief.name.ph.appointments": "Например, «Барбершоп Борода»",
+      "brief.items.food": "Что чаще всего заказывают",
+      "brief.items.appointments": "На какие услуги записываются",
+      "brief.items.location": "Что обычно покупают у вас",
+      "brief.items.ph.food": "Например, капучино и круассан",
+      "brief.items.ph.appointments": "Например, стрижка и борода",
+      "brief.formats.food": "Как гости получают заказ",
+      "brief.formats.hint.food": "Доставку отмечайте, только если она уже есть. Кофе с собой у стойки — это заказ на месте.",
+      "brief.check.food": "Сколько в среднем платит гость за заказ",
+      "brief.check.appointments": "Сколько в среднем платят за визит",
+      "brief.size.food": "Сколько человек работает",
+      "brief.size.appointments": "Сколько человек в команде",
+      "brief.size.location": "Сколько человек в команде",
+      "brief.leads.food": "Гостей и заказов в месяц",
+      "brief.leads.appointments": "Визитов и запросов на запись в месяц",
+      "brief.leads.location": "Посетителей в месяц",
+      "brief.leads.hint.food": "Учтите тех, кто заходит, и заказы извне. Предзаказ и его выдачу считайте один раз.",
+      "brief.leads.hint.appointments": "Учтите тех, кто пришёл без записи или хотел записаться. Записавшегося и пришедшего считайте один раз.",
+      "brief.leads.hint.location": "Сколько людей заходит, даже если часть уходит без покупки. Можно примерно.",
+      "brief.scale.why.food": "Если точных цифр нет, оставьте поля пустыми. Для оценки возьмём средние по нише.",
+      "brief.scale.why.appointments": "Если точных цифр нет, оставьте поля пустыми. Для оценки возьмём средние по нише.",
+      "brief.scale.why.location": "Если точных цифр нет, оставьте поля пустыми. Для оценки возьмём средние по нише.",
+      "brief.repeat.food": "Какая часть гостей заходит снова",
+      "brief.repeat.appointments": "Какая часть клиентов возвращается на следующую услугу",
+      "brief.sources.food": "Как гости находят кофейню или кафе",
+      "brief.sources.appointments": "Как клиенты находят ваше место",
+      "brief.sources.location": "Как посетители узнают о точке",
+      "brief.intake.food": "Где ещё принимаете заказы",
+      "brief.intake.hint.food": "Если заказы только у стойки, оставьте этот вопрос пустым.",
+      "brief.intake.appointments": "Как клиенты записываются или приходят",
+      "brief.intake.location": "Как принимаете клиента и оформляете покупки",
+      "brief.payment.food": "Как гости оплачивают заказ",
+      "brief.payment.appointments": "Как клиенты оплачивают визит",
+      "brief.pains.food": "Где сейчас теряются гости или деньги",
+      "brief.pains.appointments": "Где теряются записи или повторные визиты",
+      "brief.pains.location": "Что мешает продажам в точке",
+      "brief.wishes.food": "Что хотите улучшить в первую очередь",
+      "brief.wishes.appointments": "Что хотите упростить для клиента и команды",
+      "brief.choice.food.src_offline": "Проходят мимо и заходят",
+      "brief.choice.food.src_word": "По совету знакомых",
+      "brief.choice.appointments.counter": "Приходят без записи",
+      "brief.choice.appointments.few_walkins": "Мало новых клиентов",
+      "brief.choice.appointments.src_offline": "Видят вывеску и заходят",
+      "brief.choice.location.src_offline": "Видят вывеску и заходят",
       "brief.step1": "О бизнесе",
       "brief.step2": "Что продаёте",
       "brief.step3": "Масштаб",
@@ -48,7 +156,7 @@
       "brief.niche": "Направление",
       "brief.model": "Как вы продаёте",
       "brief.items": "Что именно продаёте",
-      "brief.items.ph": "Впишите услугу или товар и нажмите Enter",
+      "brief.items.ph": "Введите услугу или товар",
       "brief.check": "Средний чек",
       "brief.cycle": "Сколько думает клиент до покупки",
       "brief.size": "Формат",
@@ -60,7 +168,7 @@
       "brief.leads": "Обращений в месяц",
       "brief.leads.hint": "Звонки, сообщения, заявки — всё вместе. Можно примерно",
       "brief.repeat": "Сколько клиентов возвращается",
-      "brief.scale.why": "Оборот и поток нужны, чтобы посчитать нагрузку: сколько заявок схема должна принять без потерь и на каком объёме автоматизация окупается. Эти цифры никуда не отправляются.",
+      "brief.scale.why": "Оборот и обращения помогают оценить нагрузку и окупаемость. Если цифр нет, рассчитаем по средним значениям в нише.",
       "brief.sources": "Откуда приходят клиенты",
       "brief.sources.main": "Отметьте звёздочкой главный источник",
       "brief.intake": "Где принимаете заявки",
@@ -73,18 +181,19 @@
       "brief.back": "Назад",
       "brief.analyze": "Проанализировать",
       "brief.recalc": "Пересчитать",
+      "brief.recalc.local": "Пересчитать для офлайн-точки",
       "brief.defaults": "Часть цифр — средние по нише. Уточните бриф, и расчёт станет точнее",
       "brief.rebuild.ask": "Вариант «{variant}» вы меняли вручную. Пересобрать его заново?",
       "auto.title": "Расскажите о бизнесе",
-      "auto.hint": "Чем занимаетесь, откуда клиенты, как принимаете заявки и оплату, примерный чек и оборот",
+      "auto.hint": "Что у вас покупают, как вас находят, как заказывают или записываются и где, по-вашему, теряются клиенты",
       "auto.examples": "Примеры",
       "auto.parse": "Разобрать",
-      "auto.check": "Проверьте, правильно ли мы поняли. Поправьте, если нужно, и жмите «Проанализировать»",
+      "auto.check": "Проверьте ответы, исправьте ошибки и нажмите «Проанализировать».",
       "auto.detected": "определили из текста",
-      "auto.noCategory": "Не смогли понять сферу бизнеса. Выберите её, остальное уже заполнено",
+      "auto.noCategory": "Не удалось определить сферу бизнеса. Выберите её вручную и проверьте остальные ответы.",
       "scan.1": "Изучаем нишу: {niche}",
-      "scan.2": "Считаем поток заявок",
-      "scan.3": "Ищем, где теряются клиенты",
+      "scan.2": "Оцениваем поток заявок",
+      "scan.3": "Оцениваем потери",
       "scan.4": "Собираем три варианта",
       "scan.skip": "Пропустить",
       "traffic": "Источники",
@@ -100,36 +209,46 @@
       "v.boost": "Ускорение",
       "v.auto": "Автопилот",
       "v.recommended": "Рекомендуем",
-      "v.now.tagline": "Так бизнес работает сегодня. Красным отмечены места, где уходят деньги",
-      "v.base.tagline": "Ни одна заявка не теряется, оплата идёт онлайн, вы видите каждого клиента",
-      "v.boost.tagline": "Клиенты приходят из новых каналов и возвращаются сами. Рутину забирает автоматика",
-      "v.auto.tagline": "Бизнес отвечает, продаёт и напоминает о себе круглосуточно. Вы смотрите на цифры и решаете",
+      "v.now.tagline": "На схеме показан текущий процесс. Красным отмечены возможные потери.",
+      "v.base.tagline": "Единое место для заявок, клиентских данных и онлайн-оплаты.",
+      "v.boost.tagline": "Дополнительные каналы привлечения, напоминания клиентам и автоматизация повторяющихся задач.",
+      "v.auto.tagline": "Автоматические ответы и напоминания, инструменты для продаж и отчёты по работе бизнеса.",
       "tb.undo": "Отменить",
       "tb.redo": "Повторить",
       "tb.layout": "Выровнять",
       "tb.fit": "Вписать",
       "tb.3d": "Объём",
       "tb.3d.exit": "Выйти из 3D",
+      "tb.3d.hint": "Перетащите схему. Shift + перетаскивание поворачивает её.",
       "tb.reset": "Вернуть сгенерированный вариант",
       "tb.reset.ask": "Ручные правки этого варианта пропадут. Вернуть?",
       "canvas.empty": "Схема пуста. Верните сгенерированную или перетащите блоки справа",
       "canvas.restore": "Вернуть",
-      "canvas.orphan": "Не связан с цепочкой, клиенты до него не дойдут",
+      "canvas.orphan": "Блок не связан с остальной схемой.",
       "canvas.leak": "теряется ≈ {percent}% заявок",
-      "canvas.limit": "На одной карте не больше 60 блоков. Это уже уровень отдельного проекта, давайте обсудим",
+      "canvas.limit": "На одной карте можно разместить до 60 блоков.",
       "canvas.dropHere": "Отпустите, чтобы добавить",
       "tab.brief": "Бриф",
       "tab.blocks": "Блоки",
       "tab.compare": "Сравнение",
       "tab.block": "Блок",
+      "guide.title": "С чего начать",
+      "guide.open": "Как пользоваться",
+      "guide.hide": "Скрыть подсказку",
+      "guide.compare": "Сравнить варианты",
+      "guide.compare.text": "Сравните выручку, стоимость внедрения и окупаемость.",
+      "guide.block": "Открыть настройки блока",
+      "guide.block.text": "Выберите блок на схеме. Его настройки появятся в панели карты.",
+      "guide.pdf.text": "Отметьте варианты и скачайте отчёт в формате A4.",
+      "guide.share.text": "Скопируйте ссылку на выбранный вариант.",
       "lib.search": "Найти блок: оплата, рассылка, бот…",
       "lib.suggested": "Рекомендуем добавить",
       "lib.onMap": "уже на карте",
       "lib.add": "Добавить",
-      "insp.why": "Зачем это вам",
-      "insp.effect": "Что даст",
+      "insp.why": "Зачем нужен блок",
+      "insp.effect": "Ожидаемый эффект",
       "insp.effect.money": "≈ +{money} в месяц к выручке",
-      "insp.effect.hours": "≈ {hours} ч ручной работы в месяц освобождается",
+      "insp.effect.hours": "Примерно на {hours} ч ручной работы в месяц меньше",
       "insp.settings": "Настройки",
       "insp.built": "Из чего сделано",
       "insp.price": "Ориентир: {price}",
@@ -146,41 +265,72 @@
       "cmp.launch": "Запуск",
       "cmp.show": "Показать на схеме",
       "cmp.quote": "по смете",
-      "cmp.paybackLong": "считаем на созвоне",
+      "cmp.paybackLong": "уточним после разбора",
       "cmp.months": "≈ {n} мес.",
       "cmp.weeks": "{from}–{to} нед.",
       "eco.revenue": "Выручка в месяц",
       "eco.was": "было {money}",
       "eco.growth": "Прирост",
-      "eco.losing": "Теряете сейчас",
-      "eco.leaking": "Утекает",
+      "eco.losing": "Оставшиеся потери",
+      "eco.leaking": "Оценка потерь",
       "eco.payback": "Окупаемость",
       "eco.build": "Внедрение",
       "eco.range": "от {min} до {max}",
-      "eco.footnote": "Расчёт ориентировочный: он опирается на ваши ответы и средние показатели по нише. Точные цифры дадим после разбора.",
-      "act.handoff": "Получить разбор бесплатно",
-      "act.handoff.sub": "Илья посмотрит карту и за рабочий день пришлёт разбор с ценой и сроками",
+      "eco.footnote": "Оценка основана на ваших ответах и средних показателях отрасли.",
+      "act.handoff": "Обсудить карту в Telegram",
+      "act.handoff.sub": "Отправьте ссылку и укажите, что хотите проверить в расчёте.",
       "act.download": "Скачать схему",
-      "act.share": "Ссылка",
+      "pdf.download": "Скачать PDF",
+      "pdf.description": "Отметьте варианты, которые хотите сохранить.",
+      "pdf.variants": "Варианты карты",
+      "pdf.format": "Как скачать",
+      "pdf.format.combined": "Один PDF",
+      "pdf.format.separate": "Отдельные PDF в ZIP",
+      "pdf.combined": "Скачать общий PDF",
+      "pdf.paper": "Формат листа",
+      "pdf.landscape": "A4, альбомная",
+      "pdf.landscape.size": "297 × 210 мм",
+      "pdf.portrait": "A4, книжная",
+      "pdf.portrait.size": "210 × 297 мм",
+      "pdf.preparing": "Готовим файл…",
+      "pdf.progress": "Готовим PDF {current} из {total}…",
+      "pdf.archive": "Скачать ZIP ({count} PDF)",
+      "pdf.empty": "Выберите хотя бы один вариант.",
+      "pdf.error": "Не удалось подготовить файлы. Измените выбор и попробуйте снова.",
+      "pdf.variant": "Схема варианта «{name}»",
+      "pdf.loss": "Оценка потерь в месяц",
+      "pdf.comparison": "Сравнение вариантов",
+      "pdf.option": "Вариант",
+      "pdf.demo": "Пример расчёта",
+      "pdf.copyright": "© {year} Devlarion · Илья Ларионов",
+      "act.share": "Поделиться картой",
+      "act.share.description": "По ссылке откроется копия вашей схемы с данными расчёта.",
+      "act.share.link": "Ссылка на карту",
+      "act.share.copy": "Скопировать ссылку",
+      "act.share.send": "Отправить…",
+      "act.share.file": "Скачать карту (.json)",
+      "act.share.preparing": "Готовим ссылку…",
       "act.share.done": "Ссылка скопирована",
       "act.cabinet": "Сохранить в кабинет",
       "act.cabinet.done": "Карта сохранена. Она будет в кабинете на этом устройстве",
       "act.import": "Открыть файл карты",
       "act.import.bad": "Файл не похож на карту роста Devlarion",
-      "act.storage.off": "Браузер не даёт сохранять. Скачайте схему файлом, чтобы не потерять",
+      "act.storage.off": "Не удалось сохранить карту в браузере. Скачайте её файлом.",
       "act.newer": "Карта создана в более новой версии сайта, обновите страницу",
       "cab.title": "Ваши карты роста",
-      "cab.empty": "Здесь появятся карты, которые вы сохраните. Соберите первую за пару минут",
+      "cab.empty": "Сохраните карту, чтобы она появилась здесь.",
       "cab.build": "Собрать карту",
       "cab.open": "Открыть",
       "cab.delete": "Удалить",
       "cab.delete.ask": "Удалить карту «{name}» с этого устройства?",
       "cab.saved": "Сохранена {date}",
       "home.teaser.title": "Сколько денег теряет ваш бизнес?",
-      "home.teaser.text": "Опишите, как к вам приходят клиенты, и за минуту получите схему с расчётом: где утекают заявки и что вернёт их обратно.",
-      "home.teaser.cta": "Собрать карту роста",
+      "home.teaser.text": "Укажите, как к вам приходят клиенты. Карта оценит потери заявок и покажет, что можно изменить.",
+      "home.teaser.cta": "Рассчитать потери и найти оптимальное решение для вашего бизнеса",
       "auto.example1.label": "Барбершоп",
-      "auto.example1.text": "Барбершоп в Казани, 3 мастера. Клиенты из Яндекс Карт и Instagram, записываем через WhatsApp. Средний чек 1800, в месяц около 400 стрижек, оборот около 700 тысяч",
+      "auto.example1.text": "Барбершоп в Казани, 3 мастера. Делаем стрижки и оформляем бороду. Клиенты приходят с Яндекс Карт и по совету друзей, записываются через WhatsApp. Средний чек 1 800 ₽, около 400 визитов в месяц. Часть клиентов не приходит по записи.",
+      "auto.example4.label": "Кофейня",
+      "auto.example4.text": "Кофейня у метро, 4 сотрудника. Продаём кофе и выпечку. Гости идут с улицы и из Яндекс Карт, заказывают у стойки. Платят картой через терминал. Средний чек 420 ₽, около 1 200 гостей в месяц. Утром очередь, часть гостей уходит.",
       "auto.example2.label": "Кухни на заказ",
       "auto.example2.text": "Делаю кухни на заказ. Заявки с Авито и от знакомых, считаю всё вручную в Excel. Чек от 250 тысяч, 10–15 заказов в месяц",
       "auto.example3.label": "Онлайн-курс",
@@ -216,57 +366,57 @@
       "tb.list": "Показать списком",
       "tb.map": "Показать схему",
       "tb.more": "Действия с картой",
-      "tb.panel": "Панель",
-      "cmp.headline": "Сейчас вы теряете ≈ {lose} в месяц. Вот как это вернуть",
+      "tb.panel": "Панель карты",
+      "cmp.headline": "Оценка текущих потерь — {lose} в месяц",
       "rec.kicker": "Наша рекомендация",
       "rec.kicker.ai": "Разбор под вашу нишу",
-      "rec.title": "Почему стоит взять «Ускорение»",
-      "rec.r1": "Окупается за {payback.boost}, дальше приносит ≈ +{gain.boost} прибыли каждый месяц.",
-      "rec.r1.quote": "Даёт ≈ +{gain.boost} прибыли в месяц. Точную окупаемость посчитаем на разборе.",
-      "rec.r2": "Против «Фундамента» это ещё +{gap.base_boost} в месяц, в основном за счёт блоков «{t1}» и «{t2}».",
-      "rec.r2.one": "Против «Фундамента» это ещё +{gap.base_boost} в месяц, в основном за счёт блока «{t1}».",
-      "rec.r3": "Разница в цене с «Фундаментом» возвращается за {upgrade}, дальше она работает на вас.",
-      "rec.r4": "Пока схема не работает, каждый месяц уходит ≈ {lose}. Это {lose_year} за год.",
-      "rec.auto": "Когда будете готовы расти дальше, «Автопилот» добавит ещё ≈ +{gap.boost_auto} в месяц.",
+      "rec.title": "Расчёт для варианта «Ускорение»",
+      "rec.r1": "Расчётная окупаемость — {payback.boost}. Прирост с учётом экономии времени — около {gain.boost} в месяц.",
+      "rec.r1.quote": "Расчётный прирост с учётом экономии времени — около {gain.boost} в месяц. Окупаемость зависит от сметы.",
+      "rec.r2": "По сравнению с «Фундаментом» эффект выше на {gap.base_boost} в месяц. Основной вклад дают «{t1}» и «{t2}».",
+      "rec.r2.one": "По сравнению с «Фундаментом» эффект выше на {gap.base_boost} в месяц. Основной вклад даёт «{t1}».",
+      "rec.r3": "По модели разница в цене с «Фундаментом» окупится за {upgrade}.",
+      "rec.r4": "Потери по модели: {lose} в месяц или {lose_year} за год при тех же показателях.",
+      "rec.auto": "Расчётный эффект «Автопилота» выше на {gap.boost_auto} в месяц.",
       "rec.show": "Показать «Ускорение»",
       "rec.cta": "Обсудить «Ускорение»",
-      "obj.title": "Частые сомнения",
-      "obj.1.q": "Это дорого",
-      "obj.1.a": "«Ускорение» окупается за {payback.boost}. Можно начать с «Фундамента» ({price.base}) и добавлять блоки, когда он начнёт приносить деньги: схема уже готова.",
-      "obj.2.q": "Мне некогда этим заниматься",
-      "obj.2.a": "Запуск занимает {weeks.boost}. От вас нужны ответы на вопросы и доступы, остальное делаем мы и показываем результат по этапам.",
+      "obj.title": "Что уточнить перед запуском",
+      "obj.1.q": "Можно начать с меньшей сметы?",
+      "obj.1.a": "Можно начать с «Фундамента» ({price.base}) и добавить другие блоки позже.",
+      "obj.2.q": "Сколько времени займёт запуск?",
+      "obj.2.a": "Срок зависит от объёма работ и доступов к вашим сервисам. Согласуем его перед началом.",
       "obj.3.q": "А если не окупится?",
-      "obj.3.a": "Первыми запускаем блоки с самым быстрым эффектом. Цифры на карте — ориентир, их проверим на ваших данных на бесплатном разборе, до оплаты.",
-      "nudge.next": "«{variant}» даст ещё ≈ +{money} в месяц",
-      "nudge.top": "Это максимальный вариант: всё, что даёт рост, уже на карте",
-      "ai.consent": "Разбор с ИИ: ответы брифа без названия и контактов уйдут ИИ-сервису, тексты подстроятся под вашу нишу",
-      "ai.consent.text": "Разрешаю передать текст ИИ-сервису для разбора. Название и контакты из брифа не передаются",
+      "obj.3.a": "Сверьте исходные показатели и расчётный эффект на своих данных до внедрения.",
+      "nudge.next": "Расчётный прирост с вариантом «{variant}» — около {money} в месяц",
+      "nudge.top": "«Автопилот» включает больше блоков, чем остальные варианты.",
+      "ai.consent": "Передать ответы брифа и расчётные показатели ИИ-сервису, чтобы уточнить рекомендации. Поле с названием бизнеса не передаётся.",
+      "ai.consent.text": "Передать весь введённый текст ИИ-сервису для заполнения брифа. Удалите из текста имена, контакты и закрытые данные.",
       "scan.ai": "Пишем разбор под вашу нишу",
       "auto.parsing": "Разбираем…",
       "trust.free": "Бесплатно",
       "trust.noreg": "Без регистрации",
-      "trust.local": "Ответы остаются в вашем браузере",
-      "trust.time": "Три минуты на бриф",
+      "trust.local": "Расчёт в браузере",
+      "trust.time": "Бриф за несколько минут",
       "about.title": "Что вы получите",
       "about.1.title": "Схему вашего бизнеса",
       "about.1.text": "Откуда приходят клиенты, где заявки теряются и что возвращает людей. Три варианта, которые можно двигать и дополнять.",
-      "about.2.title": "Расчёт в деньгах",
-      "about.2.text": "Выручка, прирост, сколько вы теряете сейчас, цена внедрения и срок окупаемости для каждого варианта.",
-      "about.3.title": "Карту на руках",
-      "about.3.text": "Скачайте файл, скопируйте ссылку или сохраните карту в кабинет. Илья посмотрит её и пришлёт разбор.",
+      "about.2.title": "Оценка затрат и результата",
+      "about.2.text": "Сравните выручку, потери, затраты на внедрение и срок окупаемости.",
+      "about.3.title": "Файл и ссылка",
+      "about.3.text": "Скачайте файл, скопируйте ссылку или сохраните карту в кабинете на этом устройстве.",
       "how.title": "Как считаем цифры",
-      "how.text": "Расчёт опирается на ваши ответы и средние показатели по нише: средний чек, долю обращений, которые доходят до оплаты, потери заявок и повторные покупки. Если вы что-то не указали, подставляем среднее по нише и говорим об этом. Это ориентир для разговора, а точные цифры появятся после разбора вашего бизнеса.",
+      "how.text": "Считаем по вашим ответам и средним по отрасли: средний чек, доля оплаченных и потерянных заявок, повторные покупки. Пропущенные показатели отмечаем в расчёте. Финансовый эффект включает стоимость сэкономленного времени.",
       "faq.title": "Вопросы",
       "faq.1.q": "Это правда бесплатно?",
-      "faq.1.a": "Да. Карту вы собираете сами, без оплаты и регистрации. Бесплатный разбор от Ильи тоже ни к чему не обязывает.",
+      "faq.1.a": "Да, карту можно собрать бесплатно и без регистрации.",
       "faq.2.q": "Куда уходят мои данные?",
-      "faq.2.a": "Никуда. Ответы и карты хранятся только в вашем браузере. К нам они попадают, если вы сами отправите карту в Telegram.",
+      "faq.2.a": "Без ИИ-разбора карта рассчитывается и хранится в браузере. Если включить ИИ-разбор, сервис получит ответы брифа и расчётные показатели. Если разрешить ИИ заполнить бриф, сервис получит весь введённый текст. Вы также можете отправить карту в Telegram или поделиться ссылкой.",
       "faq.3.q": "Насколько точны цифры?",
-      "faq.3.a": "Это оценка по вашим ответам и средним показателям ниши. Чем подробнее бриф, тем ближе к жизни. Точный расчёт делаем после разбора.",
+      "faq.3.a": "Это ориентир для сравнения вариантов. Перед внедрением проверьте исходные значения на данных бизнеса.",
       "faq.4.q": "Что дальше, когда карта готова?",
-      "faq.4.a": "Нажмите «Получить разбор бесплатно». Илья посмотрит карту и пришлёт разбор с ценой и сроками. Решение вы принимаете сами.",
-      "cta.title": "Хотите, чтобы Илья посмотрел вашу карту?",
-      "cta.text": "Отправьте её в Telegram: будет понятно, что строить первым и сколько это стоит.",
+      "faq.4.a": "Откройте черновик в Telegram через «Обсудить карту в Telegram» и отправьте ссылку Илье.",
+      "cta.title": "Обсудить расчёт с Ильёй",
+      "cta.text": "Отправьте ссылку на карту и укажите, что хотите проверить.",
       "hint.title": "Карту можно двигать",
       "hint.drag": "Перетащите блок, чтобы переставить",
       "hint.link": "Потяните от кружка справа, чтобы соединить",
@@ -278,13 +428,16 @@
       "legend.loop": "Возврат клиента",
       "scan.progress": "Анализ",
       "cmp.perMonth": "в месяц",
+      "cmp.leakVisits": "Посещения без покупки (оценка модели)",
+      "cmp.nowVisits": "{money} в месяц. Модель учитывает около {leads} посещений без покупки в расчёте потерь.",
       "cmp.now": "Сейчас: {money} в месяц, теряется ≈ {leads} заявок",
       "tb.close": "Закрыть",
       "canvas.label": "Схема",
       "canvas.keys": "Нажимайте стрелки, чтобы сдвинуть вид, плюс и минус для масштаба. Нажмите Tab, чтобы перейти к блокам, и Enter, чтобы открыть выбранный блок.",
       "canvas.connections": "Связан с: {nodes}",
+      "canvas.reconnect": "Перетащите, чтобы изменить получателя связи",
       "canvas.disconnect": "Удалить связь",
-      "canvas.return": "Клиент возвращается и приводит друзей",
+      "canvas.return": "Клиенты возвращаются и рекомендуют вас",
       "canvas.noReturn": "Клиенты не возвращаются",
       "canvas.existing": "было",
       "canvas.new": "новое",
@@ -296,6 +449,7 @@
       "fx.check": "+{n}% к чеку",
       "fx.hours": "−{n} ч/мес",
       "lib.empty": "Блоки не найдены",
+      "insp.reconnect": "Перенаправить связь с блоком «{name}»",
       "insp.connect": "Соединить с…",
       "insp.split": "Добавить рассрочку на карту",
       "insp.readOnly": "Для правки блока выйдите из режима «Объём».",
@@ -305,21 +459,23 @@
       "eco.expand": "Показать расчёт",
       "eco.collapse": "Свернуть расчёт",
       "eco.hours": "{n} ч",
-      "act.share.short": "Ссылка сокращена. Полную карту сохраните файлом",
-      "act.share.error": "Скопируйте ссылку из этого поля",
+      "act.share.short": "В ссылке сохранён открытый вариант с правками. Чтобы передать правки остальных вариантов, скачайте файл карты.",
+      "act.share.error": "Скопируйте выделенную ссылку вручную.",
+      "act.share.unavailable": "Не удалось подготовить ссылку. Карту можно скачать файлом.",
+      "act.share.sendError": "Скопируйте ссылку и вставьте её в нужное приложение.",
       "act.saveShared": "Сохранить себе",
       "act.nameFallback": "Мой бизнес",
       "act.notFound": "Карта не найдена в этом браузере",
       "act.noScript": "Включите JavaScript, чтобы собрать свою карту.",
       "act.openPortal": "Открыть кабинет",
       "home.quiz.growthMap": "Хотите увидеть всю схему бизнеса? Соберите карту роста →",
-      "diff.now.title": "Оставить как есть",
-      "diff.now.body": "Каждый месяц ≈ {lostLeads} заявок уходят без ответа. Это {moneyLost} прибыли, которую вы недополучаете. Заявки помогут вернуть блоки «{top1}», «{top2}» и «{top3}».",
-      "diff.base.title": "Остановиться на «Фундаменте»",
-      "diff.base.body": "«Ускорение» добавляет {gap} прибыли в месяц, или {gapYear} за год. Основную разницу дают блоки «{top1}» и «{top2}».",
-      "diff.boost.title": "Не включать «Автопилот»",
-      "diff.boost.body": "Главный вклад даёт блок «{top1}». Разница с «Ускорением» составляет {gap} в месяц, и вы освобождаете ещё ≈ {hoursGap} часов.",
-      "diff.boost.small": "Для вашего масштаба «Ускорения» хватает с запасом. К «Автопилоту» можно вернуться, когда поток обращений вырастет.",
+      "diff.now.title": "Текущая схема",
+      "diff.now.body": "По расчёту, без ответа могут оставаться около {lostLeads} заявок в месяц. Оценка недополученной прибыли — {moneyLost} в месяц. С обработкой заявок помогут блоки «{top1}», «{top2}» и «{top3}».",
+      "diff.base.title": "«Ускорение» и «Фундамент»",
+      "diff.base.body": "Расчётная прибыль в «Ускорении» выше на {gap} в месяц, или {gapYear} за год. Основную разницу дают блоки «{top1}» и «{top2}».",
+      "diff.boost.title": "«Автопилот» и «Ускорение»",
+      "diff.boost.body": "Главный вклад даёт блок «{top1}». По сравнению с «Ускорением» расчётная прибыль выше на {gap} в месяц, а ручной работы может стать меньше примерно на {hoursGap} ч.",
+      "diff.boost.small": "При текущем потоке заявок разница между «Автопилотом» и «Ускорением» невелика. Сравните варианты снова, если обращений станет больше.",
       "mode.example.edit": "Собрать свою карту",
       "act.handoff.error": "Не удалось открыть Telegram. Скопируйте ссылку на карту.",
       "brief.niche.ph": "Укажите направление",
@@ -332,15 +488,13 @@
       "brief.business.badge": "Бизнес: {name}",
       "auto.counter": "{n} из 2 000 символов",
       "auto.empty": "Добавьте описание бизнеса",
-      "cmp.differences": "Что вы теряете, если…",
+      "cmp.differences": "Разница между вариантами",
       "cmp.noValue": "—",
       "cmp.growth.month": "{money} в месяц",
-      "eco.preview": "{variant}: {growth} · окупится за {months}",
+      "eco.preview": "{variant}: {growth} · окупаемость {months}",
       "eco.preview.noPayback": "{variant}: {growth}",
-      "panel.size.closed": "Свернуть панель",
-      "panel.size.half": "Показать половину панели",
-      "panel.size.full": "Развернуть панель",
       "panel.tabs": "Панель карты",
+      "panel.backToMap": "К схеме",
       "insp.unpriced": "Стоимость уточним после разбора",
       "insp.effect.none": "Этот блок показывает, как устроен текущий процесс",
       "insp.provider.none": "Выбрать",
@@ -355,7 +509,7 @@
       "insp.service.agents": "Мультиагентная система",
       "insp.service.design": "Дизайн",
       "lib.limit.action": "Обсудить проект",
-      "telegram.greeting": "Здравствуйте, Илья! Собрал карту роста на сайте, хочу бесплатный разбор.",
+      "telegram.greeting": "Здравствуйте, Илья! Хочу бесплатный разбор моей карты роста.",
       "telegram.business": "Бизнес: {name} ({niche})",
       "telegram.size": "Формат: {size}, оборот {revenue} в месяц",
       "telegram.variant": "Выбрал вариант: {variant}, прирост по расчёту ≈ {growth}%",
@@ -363,8 +517,58 @@
       "telegram.map": "Карта: {shareUrl}"
     },
     "en": {
+      "locations.question": "Do you have physical locations or offices?",
+      "locations.intro": "You can skip this. Adding figures for each location makes the estimate more specific to your business.",
+      "locations.yes": "Yes",
+      "locations.no": "No",
+      "locations.count": "How many locations or offices?",
+      "locations.visitNote": "Use figures from the same month. Include visits that ended in a purchase in your total visits.",
+      "locations.name": "Name or address",
+      "locations.scales": "The map calculates totals for you when every location has figures. Use the overall estimates below if some location figures are missing.",
+      "locations.name.ph": "For example, “Oak Street”",
+      "locations.visits": "Visits",
+      "locations.sales": "Visits with a purchase",
+      "locations.averageCheck": "Average sale",
+      "locations.revenue": "Revenue",
+      "locations.conversion": "Share of visits with a purchase",
+      "locations.point": "Location {n}",
+      "locations.title": "Locations and advertising",
+      "locations.titleCount": "Locations and advertising · {count}",
+      "locations.campaigns": "Ads and creators",
+      "locations.reachNote": "Use figures from the same month. For creator campaigns, use the reach of the sponsored post.",
+      "locations.channel": "Channel",
+      "locations.selectChannel": "Choose a channel",
+      "locations.campaign": "Placement {n}",
+      "locations.campaignName": "Campaign or creator",
+      "locations.campaignName.ph": "For example, “Anna’s review”",
+      "locations.spend": "Ad spend",
+      "locations.reach": "Reach",
+      "locations.influencerReach": "Post reach",
+      "locations.leads": "Leads from ads",
+      "locations.cpl": "Cost per lead",
+      "locations.costPerLead": "Cost per lead",
+      "locations.cpm": "Cost per 1,000 reached",
+      "locations.costPerThousand": "Cost per 1,000 reached",
+      "locations.channel.search": "Search and display ads",
+      "locations.channel.maps": "Maps and directories",
+      "locations.channel.social": "Social media ads",
+      "locations.channel.influencer": "Creator or influencer",
+      "locations.channel.offline": "Offline ads",
+      "locations.channel.other": "Other",
+      "locations.removeCampaign": "Remove placement",
+      "locations.removeCampaignNumber": "Remove placement {n}",
+      "locations.addCampaign": "Add placement",
+      "locations.removePoint": "Remove location",
+      "locations.removeNamedPoint": "Remove {name}",
+      "locations.confirmPoints": "Reducing the number of locations will delete the last {n} locations and their figures. Continue?",
+      "locations.confirmPoint": "Delete “{name}” and its figures?",
+      "locations.confirmCampaign": "Delete this placement and its figures?",
+      "locations.edit": "Update location figures",
+      "locations.partial": "From available figures",
+      "locations.coverage": "Revenue can be calculated for {count} of {total} locations.",
+      "locations.reportNote": "Ad leads are counted separately. The same person may be reached by more than one placement.",
       "meta.title": "Business Growth Map — Devlarion",
-      "meta.description": "Describe your business and get a map in a minute: where customers come from, where money leaks and what automation would bring in. Free.",
+      "meta.description": "Estimate lost enquiries and compare three ways to improve your workflow.",
       "intro.eyebrow": "Growth Map",
       "intro.h1": "Where your business loses money",
       "intro.lead": "Answer a few questions about the business. We’ll show at which step customers drop off, what that costs each month and what would fix it.",
@@ -380,19 +584,77 @@
       "verdict.example": "This is an example: a coffee shop map with sample numbers.",
       "intro.step1": "Tell us about the business",
       "intro.step2": "Get three versions of the map with numbers",
-      "intro.step3": "Rearrange it and keep the map",
+      "intro.step3": "Edit and save your map",
       "mode.title": "How would you like to start?",
       "mode.manual.title": "I’ll fill it in",
-      "mode.manual.text": "Six short steps. Better answers, sharper numbers",
+      "mode.manual.text": "Enter your channels, enquiry volume and average order value.",
       "mode.manual.time": "≈ 3 minutes",
       "mode.auto.title": "I’ll describe it",
-      "mode.auto.text": "Tell it like you would to a friend. We’ll sort out the rest",
+      "mode.auto.text": "Describe your business to fill in the brief.",
       "mode.auto.time": "≈ 1 minute",
-      "mode.note": "Free, no sign-up. Your answers stay in your browser",
+      "mode.note": "No account needed",
       "mode.example": "Show me an example first",
-      "mode.resume": "Welcome back. Continue “{name}”?",
+      "mode.resume": "Continue working on “{name}”?",
       "mode.resume.yes": "Continue",
       "mode.resume.no": "Start over",
+      "brief.quick": "Common business types",
+      "brief.quick.coffee": "Coffee shop",
+      "brief.quick.barber": "Barbershop",
+      "brief.quick.location": "Other physical business",
+      "brief.step2.food": "Menu and orders",
+      "brief.step2.appointments": "Services and average spend",
+      "brief.step2.location": "Purchases and average spend",
+      "brief.step3.food": "Guests and revenue",
+      "brief.step3.appointments": "Clients and revenue",
+      "brief.step3.location": "Visitors and revenue",
+      "brief.step4.food": "How guests find you",
+      "brief.step5.food": "Payments and problems",
+      "brief.step5.appointments": "Booking and payment",
+      "brief.name.ph.food": "e.g. “Parkside Coffee”",
+      "brief.name.ph.appointments": "e.g. “North Street Barbers”",
+      "brief.items.food": "What guests order most",
+      "brief.items.appointments": "Which services clients book",
+      "brief.items.location": "What people usually buy from you",
+      "brief.items.ph.food": "e.g. cappuccino and croissant",
+      "brief.items.ph.appointments": "e.g. haircut and beard trim",
+      "brief.formats.food": "How guests get their order",
+      "brief.formats.hint.food": "Select delivery only if you already offer it. Takeaway coffee ordered at the counter counts as ordering in person.",
+      "brief.check.food": "Average spend per order",
+      "brief.check.appointments": "Average spend per visit",
+      "brief.size.food": "How many people work here",
+      "brief.size.appointments": "How many people are on your team",
+      "brief.size.location": "How many people are on your team",
+      "brief.leads.food": "Guests and orders per month",
+      "brief.leads.appointments": "Visits and booking requests per month",
+      "brief.leads.location": "Visitors per month",
+      "brief.leads.hint.food": "Count walk-ins and orders placed elsewhere. Count an order only once, even when the guest collects it later.",
+      "brief.leads.hint.appointments": "Include walk-ins and people who tried to book. Count a client only once if they booked and then came in.",
+      "brief.leads.hint.location": "Count people who come in, including those who leave without buying. A rough estimate is fine.",
+      "brief.scale.why.food": "Leave any figures you don’t know blank. We’ll use industry averages for the estimate.",
+      "brief.scale.why.appointments": "Leave any figures you don’t know blank. We’ll use industry averages for the estimate.",
+      "brief.scale.why.location": "Leave any figures you don’t know blank. We’ll use industry averages for the estimate.",
+      "brief.repeat.food": "How many guests come back",
+      "brief.repeat.appointments": "How many clients book a follow-up visit",
+      "brief.sources.food": "How guests find your coffee shop or café",
+      "brief.sources.appointments": "How clients find your business",
+      "brief.sources.location": "How visitors hear about you",
+      "brief.intake.food": "Where else do you take orders",
+      "brief.intake.hint.food": "Leave this blank if you only take orders at the counter.",
+      "brief.intake.appointments": "How clients book or come in",
+      "brief.intake.location": "How you serve customers and take orders",
+      "brief.payment.food": "How guests pay for orders",
+      "brief.payment.appointments": "How clients pay for visits",
+      "brief.pains.food": "Where you lose guests or money today",
+      "brief.pains.appointments": "Where you lose bookings or repeat visits",
+      "brief.pains.location": "What gets in the way of sales at your location",
+      "brief.wishes.food": "What would you improve first",
+      "brief.wishes.appointments": "What would make things easier for clients and the team",
+      "brief.choice.food.src_offline": "People passing by",
+      "brief.choice.food.src_word": "Recommendations from friends",
+      "brief.choice.appointments.counter": "Walk in without an appointment",
+      "brief.choice.appointments.few_walkins": "Too few new clients",
+      "brief.choice.appointments.src_offline": "See the sign and walk in",
+      "brief.choice.location.src_offline": "See the sign and walk in",
       "brief.step1": "The business",
       "brief.step2": "What you sell",
       "brief.step3": "Scale",
@@ -406,7 +668,7 @@
       "brief.niche": "Niche",
       "brief.model": "How you sell",
       "brief.items": "What exactly you sell",
-      "brief.items.ph": "Type a product or service and press Enter",
+      "brief.items.ph": "Enter a product or service",
       "brief.check": "Average order",
       "brief.cycle": "How long customers take to buy",
       "brief.size": "Team size",
@@ -418,7 +680,7 @@
       "brief.leads": "Enquiries per month",
       "brief.leads.hint": "Calls, messages, forms — all together. A rough number is fine",
       "brief.repeat": "How many customers come back",
-      "brief.scale.why": "We use revenue and volume to size the system: how many enquiries it has to handle without losing any, and at what point automation pays for itself. These numbers aren’t sent anywhere.",
+      "brief.scale.why": "Revenue and enquiries help estimate the workload and payback. If you leave these blank, we’ll use industry averages.",
       "brief.sources": "Where customers find you",
       "brief.sources.main": "Star your main source",
       "brief.intake": "Where enquiries arrive",
@@ -431,18 +693,19 @@
       "brief.back": "Back",
       "brief.analyze": "Build my map",
       "brief.recalc": "Recalculate",
+      "brief.recalc.local": "Recalculate for your location",
       "brief.defaults": "Some numbers are industry averages. Add detail to sharpen them",
       "brief.rebuild.ask": "You edited “{variant}” by hand. Rebuild it from scratch?",
       "auto.title": "Tell us about the business",
-      "auto.hint": "What you do, where customers come from, how you take enquiries and payment, rough order size and revenue",
+      "auto.hint": "What people buy, how they find you, how they order or book, and where you think you lose customers",
       "auto.examples": "Examples",
       "auto.parse": "Read it",
-      "auto.check": "Check we got it right. Fix anything that’s off, then hit “Build my map”",
+      "auto.check": "Review the answers, make any corrections and select “Build my map”.",
       "auto.detected": "picked up from your text",
-      "auto.noCategory": "We couldn’t tell the industry. Pick it, the rest is filled in",
+      "auto.noCategory": "We couldn’t identify the industry. Choose it yourself and review the other answers.",
       "scan.1": "Studying your niche: {niche}",
-      "scan.2": "Sizing your enquiry flow",
-      "scan.3": "Finding where customers slip away",
+      "scan.2": "Estimating enquiry volume",
+      "scan.3": "Estimating losses",
       "scan.4": "Assembling three versions",
       "scan.skip": "Skip",
       "traffic": "Sources",
@@ -458,36 +721,46 @@
       "v.boost": "Momentum",
       "v.auto": "Autopilot",
       "v.recommended": "Recommended",
-      "v.now.tagline": "How the business runs today. Red marks show where money leaks",
-      "v.base.tagline": "No enquiry gets lost, payments go online, you see every customer",
-      "v.boost.tagline": "New channels bring customers, and they come back on their own. Automation takes the routine",
-      "v.auto.tagline": "The business answers, sells and follows up around the clock. You watch the numbers and decide",
+      "v.now.tagline": "This is how your business runs today. Red marks show possible losses.",
+      "v.base.tagline": "One place to track enquiries, customer details and online payments.",
+      "v.boost.tagline": "Additional channels for finding customers, reminders for existing customers and automation for recurring tasks.",
+      "v.auto.tagline": "Automated replies and reminders, sales tools and reports on how the business is doing.",
       "tb.undo": "Undo",
       "tb.redo": "Redo",
       "tb.layout": "Tidy up",
       "tb.fit": "Fit to screen",
       "tb.3d": "3D view",
       "tb.3d.exit": "Exit 3D",
+      "tb.3d.hint": "Drag to move the map. Hold Shift while dragging to rotate.",
       "tb.reset": "Restore generated version",
       "tb.reset.ask": "Your edits to this version will be lost. Restore?",
       "canvas.empty": "The map is empty. Restore it or drag blocks in from the right",
       "canvas.restore": "Restore",
-      "canvas.orphan": "Not connected, customers won’t reach it",
+      "canvas.orphan": "This block isn’t connected to the rest of the map.",
       "canvas.leak": "≈ {percent}% of enquiries lost",
-      "canvas.limit": "One map holds up to 60 blocks. That’s a project in its own right, let’s talk",
+      "canvas.limit": "A map can hold up to 60 blocks.",
       "canvas.dropHere": "Drop to add",
       "tab.brief": "Brief",
       "tab.blocks": "Blocks",
       "tab.compare": "Compare",
       "tab.block": "Block",
+      "guide.title": "Where to start",
+      "guide.open": "How to use the map",
+      "guide.hide": "Hide guide",
+      "guide.compare": "Compare scenarios",
+      "guide.compare.text": "Compare revenue, implementation cost and payback time.",
+      "guide.block": "Open block settings",
+      "guide.block.text": "Select a block to see its settings in the map panel.",
+      "guide.pdf.text": "Select your scenarios and download an A4 report.",
+      "guide.share.text": "Copy a link to the selected scenario.",
       "lib.search": "Find a block: payment, email, bot…",
       "lib.suggested": "Worth adding",
       "lib.onMap": "on the map",
       "lib.add": "Add",
-      "insp.why": "Why it matters for you",
-      "insp.effect": "What it brings",
+      "insp.why": "What the block does",
+      "insp.effect": "Estimated effect",
       "insp.effect.money": "≈ +{money} a month in revenue",
-      "insp.effect.hours": "≈ {hours} hours of manual work freed each month",
+      "insp.effect.hours": "About {hours} fewer hours of manual work per month",
       "insp.settings": "Settings",
       "insp.built": "What it’s built with",
       "insp.price": "Guide price: {price}",
@@ -504,41 +777,72 @@
       "cmp.launch": "Launch",
       "cmp.show": "Show on map",
       "cmp.quote": "on quote",
-      "cmp.paybackLong": "we’ll work it out on a call",
+      "cmp.paybackLong": "to be estimated after review",
       "cmp.months": "≈ {n} mo",
       "cmp.weeks": "{from}–{to} wks",
       "eco.revenue": "Monthly revenue",
       "eco.was": "was {money}",
       "eco.growth": "Growth",
-      "eco.losing": "Losing now",
-      "eco.leaking": "Leaking",
+      "eco.losing": "Remaining losses",
+      "eco.leaking": "Estimated losses",
       "eco.payback": "Payback",
       "eco.build": "Build cost",
       "eco.range": "{min}–{max}",
-      "eco.footnote": "These are estimates based on your answers and industry averages. We’ll give exact numbers after a review.",
-      "act.handoff": "Get a free review",
-      "act.handoff.sub": "Ilia will look at your map and send a review with price and timeline within a working day",
+      "eco.footnote": "Estimates are based on your answers and industry averages.",
+      "act.handoff": "Discuss the map on Telegram",
+      "act.handoff.sub": "Send the link and say what you’d like to check.",
       "act.download": "Download map",
-      "act.share": "Link",
+      "pdf.download": "Download PDF",
+      "pdf.description": "Select the scenarios you want to save.",
+      "pdf.variants": "Scenarios",
+      "pdf.format": "Download format",
+      "pdf.format.combined": "One PDF",
+      "pdf.format.separate": "Separate PDFs in a ZIP",
+      "pdf.combined": "Download combined PDF",
+      "pdf.paper": "Paper size",
+      "pdf.landscape": "A4 landscape",
+      "pdf.landscape.size": "297 × 210 mm",
+      "pdf.portrait": "A4 portrait",
+      "pdf.portrait.size": "210 × 297 mm",
+      "pdf.preparing": "Preparing your file…",
+      "pdf.progress": "Preparing PDF {current} of {total}…",
+      "pdf.archive": "Download ZIP ({count} PDFs)",
+      "pdf.empty": "Choose at least one scenario.",
+      "pdf.error": "Could not prepare the files. Change your selection and try again.",
+      "pdf.variant": "Map for {name}",
+      "pdf.loss": "Estimated monthly loss",
+      "pdf.comparison": "Compare scenarios",
+      "pdf.option": "Scenario",
+      "pdf.demo": "Example estimate",
+      "pdf.copyright": "© {year} Devlarion · Ilia Larionov",
+      "act.share": "Share map",
+      "act.share.description": "The link opens a copy of your map with the figures used in the calculation.",
+      "act.share.link": "Map link",
+      "act.share.copy": "Copy link",
+      "act.share.send": "Send…",
+      "act.share.file": "Download map (.json)",
+      "act.share.preparing": "Preparing the link…",
       "act.share.done": "Link copied",
       "act.cabinet": "Save to portal",
       "act.cabinet.done": "Saved. You’ll find it in the portal on this device",
       "act.import": "Open a map file",
       "act.import.bad": "This doesn’t look like a Devlarion growth map",
-      "act.storage.off": "Your browser blocks saving. Download the map so you don’t lose it",
+      "act.storage.off": "The browser couldn’t save the map. Download a copy.",
       "act.newer": "This map was made with a newer version of the site. Refresh the page",
       "cab.title": "Your growth maps",
-      "cab.empty": "Maps you save will show up here. Build your first in a couple of minutes",
+      "cab.empty": "Save a map to see it here.",
       "cab.build": "Build a map",
       "cab.open": "Open",
       "cab.delete": "Delete",
       "cab.delete.ask": "Delete “{name}” from this device?",
       "cab.saved": "Saved {date}",
-      "home.teaser.title": "How much is your business leaving on the table?",
-      "home.teaser.text": "Describe how customers reach you and get a costed map in a minute: where enquiries leak and what brings them back.",
-      "home.teaser.cta": "Build my growth map",
+      "home.teaser.title": "How much money is your business losing?",
+      "home.teaser.text": "Describe how customers reach you. The map estimates lost enquiries and shows where you can make changes.",
+      "home.teaser.cta": "Estimate your losses and find the best option for your business",
       "auto.example1.label": "Barbershop",
-      "auto.example1.text": "A barbershop in Manchester with 3 barbers. Customers find us on Google Maps and Instagram, bookings come through WhatsApp. Average ticket £28, about 400 cuts a month",
+      "auto.example1.text": "A barbershop in Manchester with 3 barbers. We offer haircuts and beard trims. Clients find us on Google Maps or through referrals and book on WhatsApp. Average order £28, around 400 visits a month. Some clients miss their appointments.",
+      "auto.example4.label": "Coffee shop",
+      "auto.example4.text": "A coffee shop near the station with 4 staff. We sell coffee and pastries. Guests walk in or find us on Google Maps, order at the counter and pay by card terminal. Average order £6, around 1,200 guests a month. Some people leave when the morning queue is long.",
       "auto.example2.label": "Custom kitchens",
       "auto.example2.text": "I build custom kitchens. Leads come from Facebook Marketplace and referrals, I quote everything by hand in Excel. Jobs start at £9,000, 10–15 a month",
       "auto.example3.label": "Online course",
@@ -574,57 +878,57 @@
       "tb.list": "Show as a list",
       "tb.map": "Show the map",
       "tb.more": "Map actions",
-      "tb.panel": "Panel",
-      "cmp.headline": "Right now you lose ≈ {lose} a month. Here’s how to win it back",
+      "tb.panel": "Map panel",
+      "cmp.headline": "Estimated current losses: {lose} a month",
       "rec.kicker": "Our recommendation",
       "rec.kicker.ai": "Tailored to your niche",
-      "rec.title": "Why Momentum is the smart pick",
-      "rec.r1": "Pays back in {payback.boost}, then brings ≈ +{gain.boost} extra profit every month.",
-      "rec.r1.quote": "Adds ≈ +{gain.boost} profit a month. We’ll work out exact payback on the review.",
-      "rec.r2": "Compared with Foundation that’s another +{gap.base_boost} a month, mostly from “{t1}” and “{t2}”.",
-      "rec.r2.one": "Compared with Foundation that’s another +{gap.base_boost} a month, mostly from “{t1}”.",
-      "rec.r3": "The price difference over Foundation comes back in {upgrade}, then it works for you.",
-      "rec.r4": "Until the system runs, ≈ {lose} slips away every month. That’s {lose_year} a year.",
-      "rec.auto": "When you’re ready to grow further, Autopilot adds another ≈ +{gap.boost_auto} a month.",
+      "rec.title": "Momentum estimate",
+      "rec.r1": "Estimated payback: {payback.boost}. Estimated monthly benefit, including time saved: {gain.boost}.",
+      "rec.r1.quote": "Estimated monthly benefit, including time saved: {gain.boost}. Payback depends on the final quote.",
+      "rec.r2": "The model estimates {gap.base_boost} more per month than Foundation, mainly from “{t1}” and “{t2}”.",
+      "rec.r2.one": "The model estimates {gap.base_boost} more per month than Foundation, mainly from “{t1}”.",
+      "rec.r3": "The model estimates that the extra cost over Foundation pays back in {upgrade}.",
+      "rec.r4": "At the same rates, estimated losses are {lose} a month or {lose_year} a year.",
+      "rec.auto": "The model estimates {gap.boost_auto} more per month with Autopilot.",
       "rec.show": "Show Momentum",
       "rec.cta": "Discuss Momentum",
-      "obj.title": "Common doubts",
-      "obj.1.q": "It’s expensive",
-      "obj.1.a": "Momentum pays back in {payback.boost}. You can start with Foundation ({price.base}) and add blocks once it earns: the map is already drawn.",
-      "obj.2.q": "I don’t have time for this",
-      "obj.2.a": "Launch takes {weeks.boost}. We need your answers and access; we do the rest and show results stage by stage.",
+      "obj.title": "Before you start",
+      "obj.1.q": "Can I start with a smaller budget?",
+      "obj.1.a": "Start with Foundation ({price.base}) and add more blocks later.",
+      "obj.2.q": "How long would it take to launch?",
+      "obj.2.a": "Timing depends on the scope and access to your services. We’ll agree on both before work starts.",
       "obj.3.q": "What if it doesn’t pay off?",
-      "obj.3.a": "We launch the fastest-acting blocks first. The map’s numbers are a guide; we check them against your data on the free review, before you pay.",
-      "nudge.next": "{variant} adds ≈ +{money} a month",
-      "nudge.top": "This is the full version: everything that drives growth is on the map",
-      "ai.consent": "AI review: your brief answers, without name or contacts, go to an AI service so the texts fit your niche",
-      "ai.consent.text": "Let an AI service read this text to fill in the brief. Your name and contacts aren’t shared",
+      "obj.3.a": "Check the assumptions and estimated benefit against your own data before you proceed.",
+      "nudge.next": "Estimated monthly increase with {variant}: {money}",
+      "nudge.top": "Autopilot includes more blocks than the other options.",
+      "ai.consent": "Share your brief answers and estimates with an AI service to refine the recommendations. The business name field stays in your browser.",
+      "ai.consent.text": "Send the entire text to an AI service to fill in the brief. Remove names, contact details and confidential information first.",
       "scan.ai": "Writing a review for your niche",
       "auto.parsing": "Reading…",
       "trust.free": "Free",
       "trust.noreg": "No sign-up",
-      "trust.local": "Your answers stay in your browser",
-      "trust.time": "Three minutes to brief",
+      "trust.local": "Calculated in your browser",
+      "trust.time": "Brief takes a few minutes",
       "about.title": "What you get",
       "about.1.title": "A map of your business",
       "about.1.text": "Where customers come from, where enquiries leak and what brings people back. Three versions you can move around and extend.",
-      "about.2.title": "Numbers in money",
-      "about.2.text": "Revenue, growth, what you lose today, build cost and payback for every version.",
-      "about.3.title": "A map you keep",
-      "about.3.text": "Download the file, copy the link or save it to the portal. Ilia will look at it and send a review.",
+      "about.2.title": "Estimated costs and results",
+      "about.2.text": "Compare estimated revenue, losses, implementation costs and payback.",
+      "about.3.title": "File and link",
+      "about.3.text": "Download the file, copy the link or save the map to the portal on this device.",
       "how.title": "How the numbers work",
-      "how.text": "The estimate rests on your answers and industry averages: average order, the share of enquiries that reach payment, lost enquiries and repeat purchases. Anything you skip is filled with the industry average, and we tell you so. It is a starting point for a conversation; exact numbers come after a review of your business.",
+      "how.text": "The estimate uses your answers and industry averages for order value, paid and lost enquiries, and repeat purchases. We flag missing inputs in the estimate. The estimated benefit includes the value of time saved.",
       "faq.title": "Questions",
       "faq.1.q": "Is it really free?",
-      "faq.1.a": "Yes. You build the map yourself with no payment and no sign-up. The free review from Ilia doesn’t commit you to anything either.",
+      "faq.1.a": "Yes. You can build a map for free without an account.",
       "faq.2.q": "Where does my data go?",
-      "faq.2.a": "Nowhere. Answers and maps are stored in your browser only. They reach us when you send the map via Telegram yourself.",
+      "faq.2.a": "The map is calculated and stored in your browser. If you turn on AI review, the service receives your brief answers and estimates. If you let AI fill in the brief, the service receives the entire text you entered. You can also send the map on Telegram or share a link.",
       "faq.3.q": "How accurate are the numbers?",
-      "faq.3.a": "They are an estimate from your answers and industry averages. The more detail you add, the closer to real life. We do an exact calculation after a review.",
+      "faq.3.a": "Use the estimates to compare options. Check the assumptions against your own data before you implement anything.",
       "faq.4.q": "What happens once the map is ready?",
-      "faq.4.a": "Hit “Get a free review”. Ilia will look at the map and send a review with price and timeline. The decision is yours.",
-      "cta.title": "Want Ilia to look at your map?",
-      "cta.text": "Send it on Telegram: you’ll know what to build first and what it costs.",
+      "faq.4.a": "Choose “Discuss the map on Telegram” to open a draft, then send the link to Ilia.",
+      "cta.title": "Discuss the estimate with Ilia",
+      "cta.text": "Send the map link and tell Ilia what you’d like to check.",
       "hint.title": "This map is yours to edit",
       "hint.drag": "Drag a block to move it",
       "hint.link": "Pull from the dot on its right edge to connect",
@@ -636,13 +940,16 @@
       "legend.loop": "Customers return",
       "scan.progress": "Analysis",
       "cmp.perMonth": "a month",
+      "cmp.leakVisits": "Visits without a purchase (model estimate)",
+      "cmp.nowVisits": "{money} a month. The model counts around {leads} visits without a purchase when estimating losses.",
       "cmp.now": "Today: {money} a month, ≈ {leads} enquiries lost",
       "tb.close": "Close",
       "canvas.label": "Map",
       "canvas.keys": "Use the arrow keys to pan and plus or minus to zoom. Press Tab to move through blocks and Enter to open the selected block.",
       "canvas.connections": "Connected to: {nodes}",
+      "canvas.reconnect": "Drag to change the connection target",
       "canvas.disconnect": "Remove connection",
-      "canvas.return": "Customers come back and bring friends",
+      "canvas.return": "Customers return and recommend you",
       "canvas.noReturn": "Customers aren’t coming back",
       "canvas.existing": "existing",
       "canvas.new": "new",
@@ -654,6 +961,7 @@
       "fx.check": "+{n}% average order",
       "fx.hours": "−{n} h/month",
       "lib.empty": "No matching blocks",
+      "insp.reconnect": "Redirect the connection to “{name}”",
       "insp.connect": "Connect to…",
       "insp.split": "Add instalment payments to the map",
       "insp.readOnly": "Exit 3D view to edit this block.",
@@ -663,21 +971,23 @@
       "eco.expand": "Show estimate",
       "eco.collapse": "Hide estimate",
       "eco.hours": "{n} h",
-      "act.share.short": "Link shortened. Download the file to keep the full map",
-      "act.share.error": "Copy the link from this field",
+      "act.share.short": "The link keeps the open scenario and its edits. Download the map file to share edits to every scenario.",
+      "act.share.error": "Copy the selected link manually.",
+      "act.share.unavailable": "Could not prepare the link. You can download the map file.",
+      "act.share.sendError": "Copy the link and paste it into the app you want to use.",
       "act.saveShared": "Save a copy",
       "act.nameFallback": "My business",
       "act.notFound": "This map isn’t saved in this browser",
       "act.noScript": "Enable JavaScript to build your map.",
       "act.openPortal": "Open portal",
       "home.quiz.growthMap": "Want to see how the whole business fits together? Build a growth map →",
-      "diff.now.title": "Keep things as they are",
-      "diff.now.body": "Around {lostLeads} enquiries go unanswered each month. That’s {moneyLost} in missed profit. The blocks “{top1}”, “{top2}” and “{top3}” help recover those enquiries.",
-      "diff.base.title": "Stop at Foundation",
-      "diff.base.body": "Momentum adds {gap} in monthly profit, or {gapYear} over a year. The blocks “{top1}” and “{top2}” account for most of the difference.",
-      "diff.boost.title": "Skip Autopilot",
-      "diff.boost.body": "The block “{top1}” makes the biggest difference. Autopilot adds {gap} a month over Momentum and frees up around {hoursGap} more hours.",
-      "diff.boost.small": "Momentum covers your current scale. Revisit Autopilot as your enquiry volume grows.",
+      "diff.now.title": "Current setup",
+      "diff.now.body": "The estimate suggests around {lostLeads} enquiries may go unanswered each month, representing {moneyLost} in potential lost profit. The blocks “{top1}”, “{top2}” and “{top3}” can help handle them.",
+      "diff.base.title": "Momentum and Foundation",
+      "diff.base.body": "Estimated profit with Momentum is {gap} higher per month, or {gapYear} over a year. The blocks “{top1}” and “{top2}” account for most of the difference.",
+      "diff.boost.title": "Autopilot and Momentum",
+      "diff.boost.body": "The block “{top1}” makes the largest difference. Compared with Momentum, the estimate is {gap} more profit and around {hoursGap} fewer hours of manual work per month.",
+      "diff.boost.small": "The difference between Autopilot and Momentum is small at your current enquiry volume. Compare them again if enquiries increase.",
       "mode.example.edit": "Build your own map",
       "act.handoff.error": "Telegram couldn’t open. Copy the map link to share it.",
       "brief.niche.ph": "Enter your niche",
@@ -690,15 +1000,13 @@
       "brief.business.badge": "Business: {name}",
       "auto.counter": "{n} of 2,000 characters",
       "auto.empty": "Add a description of your business",
-      "cmp.differences": "What you miss out on if you…",
+      "cmp.differences": "Differences between options",
       "cmp.noValue": "—",
       "cmp.growth.month": "{money} a month",
-      "eco.preview": "{variant}: {growth} · pays back in {months}",
+      "eco.preview": "{variant}: {growth} · payback {months}",
       "eco.preview.noPayback": "{variant}: {growth}",
-      "panel.size.closed": "Collapse panel",
-      "panel.size.half": "Show half the panel",
-      "panel.size.full": "Expand panel",
       "panel.tabs": "Map panel",
+      "panel.backToMap": "Back to map",
       "insp.unpriced": "We’ll confirm the price after a review",
       "insp.effect.none": "This block shows how the current process works",
       "insp.provider.none": "Choose",
@@ -713,7 +1021,7 @@
       "insp.service.agents": "Multi-agent system",
       "insp.service.design": "Design",
       "lib.limit.action": "Discuss the project",
-      "telegram.greeting": "Hi Ilia, I built a growth map on your site and would like the free review.",
+      "telegram.greeting": "Hi Ilia, I’d like a free review of my growth map.",
       "telegram.business": "Business: {name} ({niche})",
       "telegram.size": "Size: {size}, revenue {revenue} a month",
       "telegram.variant": "Chosen version: {variant}, estimated growth ≈ {growth}%",
@@ -754,6 +1062,7 @@
   const models = [
     choice("services", "Услуги", "Services"),
     choice("goods", "Товары", "Products"),
+    choice("in_person", "Обслуживаю на месте", "I serve customers in person"),
     choice("digital", "Цифровой продукт", "Digital product"),
     choice("booking", "Запись на время", "Appointments"),
     choice("subscription", "Подписка", "Subscription"),
@@ -989,7 +1298,7 @@
     block("src_maps", "traffic", "pin", "Яндекс Карты и 2ГИС", "Yandex Maps and 2GIS", {"t": 0.18}, null, 0, 1,
       "Люди ищут «рядом со мной» и выбирают по отзывам и рейтингу",
       "People looking for a business nearby choose one by its reviews and rating.",
-      {"keywords": ["яндекс карт", "яндекс.кар", "2гис", "дубльгис", "google maps", "google business", "apple maps", "near me", "yandex maps", "2gis"], "when": {"place": ["offline", "both"], "categories": ["beauty", "health", "fitness", "food", "auto", "repair"]}}),
+      {"keywords": ["яндекс карт", "яндекс.кар", "2гис", "дубльгис", "google maps", "google business", "apple maps", "near me", "yandex maps", "2gis"], "when": {"profiles": ["food", "appointments", "location"], "categories": ["beauty", "health", "fitness", "food", "auto", "repair"]}}),
     block("src_avito", "traffic", "avito", "Авито", "Avito", {"t": 0.15}, null, 0, 1,
       "Покупатель уже готов платить и сравнивает цены",
       "People on the marketplace are already comparing prices and ready to buy.",
@@ -1045,7 +1354,11 @@
     block("src_offline", "traffic", "store", "Вывеска, листовки, офлайн", "Signs, flyers and walk-ins", {}, null, 0, 1,
       "Работает на тех, кто проходит мимо. Трудно посчитать",
       "People passing by can find you, though the results are harder to count.",
-      {"keywords": ["вывеск", "листовк", "мимо проход", "с улицы", "flyers", "signage", "walk-ins", "foot traffic"], "when": {"place": ["offline", "both"]}}),
+      {"keywords": ["вывеск", "листовк", "мимо проход", "с улицы", "flyers", "signage", "walk-ins", "foot traffic"], "when": {"profiles": ["food", "appointments", "location"]}}),
+    block("src_local_partners", "traffic", "handshake", "Соседние компании и сообщества", "Neighbourhood partners", {"t": 0.1}, null, 0, 2,
+      "Соседние офисы, клубы или магазины рекомендуют вашу точку своей аудитории",
+      "Nearby offices, clubs or shops introduce your location to their customers.",
+      {"when": {"profiles": ["food", "appointments", "location"]}}),
     block("src_cold", "traffic", "phone", "Холодные продажи", "Outbound sales", {"t": 0.1}, null, 0, 1,
       "Сами выходите на клиента, когда ждать нельзя",
       "Reach out to customers directly when you need to create demand.",
@@ -1081,6 +1394,15 @@
 
   const blocks = [
     ...sources,
+    block("ent_counter", "entry", "store", "Вход и витрина точки", "Storefront and entrance", {}, null, 0, 0,
+      "Гость видит точку и заходит с улицы", "A visitor spots the location and walks in.",
+      {"next": ["cap_counter_order", "cap_walkin", "cap_appointment_manual"]}),
+    block("ent_point_menu", "entry", "cup", "Меню, цены и адрес заведения", "Menu, prices and location", {"t": 0.06, "conv": 0.07}, "landing", 0.5, 1,
+      "Гость видит актуальное меню, часы работы и маршрут до точки", "Show visitors the current menu, opening hours and directions.",
+      {"when": {"profiles": ["food"]}, "next": ["cap_counter_order", "cap_pickup_order"]}),
+    block("ent_point_profile", "entry", "pin", "Страница точки: адрес, цены, часы", "Location page with hours and prices", {"t": 0.06, "conv": 0.06}, "landing", 0.5, 1,
+      "Клиент может проверить цены и часы перед визитом", "Customers can check hours and prices before their visit.",
+      {"when": {"profiles": ["appointments", "location"]}, "next": ["cap_booking", "cap_walkin"]}),
     block("ent_landing", "entry", "web", "Продающий лендинг", "Landing page", {"conv": 0.1, "leak": 0.1}, "landing", 1.0, 1,
       "Одна страница, которая отвечает на вопросы и ведёт к заявке",
       "One page answers common questions and gives people a clear way to enquire."),
@@ -1123,6 +1445,21 @@
     block("ent_dm", "entry", "chat", "Личные сообщения", "Direct messages", {}, null, 0, 0,
       "Только «Как сейчас»",
       "Customers send questions and requests in private chats."),
+    block("cap_counter_order", "capture", "cup", "Заказ у стойки", "Order at the counter", {}, null, 0, 0,
+      "Бариста или кассир принимает заказ прямо в точке", "A barista or cashier takes the order in person.",
+      {"next": ["proc_point_pos", "proc_point_till"]}),
+    block("cap_walkin", "capture", "chat", "Обращение на месте", "In-person enquiry", {}, null, 0, 0,
+      "Сотрудник помогает выбрать товар или услугу", "A member of staff helps the visitor choose a product or service.",
+      {"next": ["proc_point_pos", "proc_point_till", "proc_booking_schedule"]}),
+    block("cap_appointment_manual", "capture", "calendar", "Запись у администратора", "Receptionist-managed booking", {}, null, 0, 0,
+      "Администратор принимает запись и фиксирует время визита", "Reception takes the booking and records the appointment time.",
+      {"next": ["proc_booking_schedule", "proc_point_till"]}),
+    block("cap_pickup_order", "capture", "package", "Предзаказ на самовывоз", "Order ahead for pickup", {"conv": 0.05, "hours": 3}, "automation", 0.15, 2,
+      "Гость заранее заказывает к удобному времени и сам забирает покупку", "Customers order ahead and collect at a convenient time.",
+      {"when": {"profiles": ["food", "location"]}, "next": ["proc_point_pos", "proc_point_till"]}),
+    block("cap_counter_pairing", "capture", "cup", "Комбо и допродажа у кассы", "Counter offers and combos", {"check": 0.07}, null, 0, 3,
+      "Связанные позиции в меню помогают гостю быстро выбрать дополнение", "Pair items in the menu so guests can quickly choose an add-on.",
+      {"when": {"profiles": ["food"]}, "next": ["proc_point_pos", "proc_point_till"]}),
     block("cap_form", "capture", "doc", "Форма заявки с уведомлением", "Enquiry form with alerts", {"leak": 0.3}, "web", 0.1, 1,
       "Заявка сразу падает в работу, а не теряется в переписке",
       "New enquiries reach the team immediately and stay out of scattered chats.",
@@ -1155,6 +1492,21 @@
       "Видно, какая реклама приносит деньги, а какая сжигает бюджет",
       "See which ads bring in revenue and which use up the budget.",
       {"next": ["proc_crm", "proc_notify", "proc_table"]}),
+    block("proc_point_till", "process", "receipt", "Оформление на кассе", "Checkout at the register", {}, null, 0, 0,
+      "Сумму проводят через кассу, а покупку передают сотруднику на выдачу", "Staff ring up the total and send the order for fulfilment.",
+      {"next": ["pay_point_sbp", "pay_terminal", "pay_cash"]}),
+    block("proc_point_pos", "process", "receipt", "Касса и учёт продаж в точке", "Point-of-sale sales tracking", {"leak": 0.08, "hours": 5}, "automation", 0.2, 1,
+      "Все чеки за смену видны в одном месте, продажи не нужно сводить вручную", "See all shift receipts without tallying sales by hand.",
+      {"when": {"profiles": ["food", "location"]}, "next": ["pay_point_sbp", "pay_terminal", "pay_cash"]}),
+    block("proc_point_stock", "process", "package", "Остатки и списания по точке", "On-site stock and wastage", {"check": 0.04, "hours": 4}, "automation", 0.25, 2,
+      "Понятно, что заканчивается, что списали и сколько заказать к следующей смене", "See what is running out, what was written off and how much to reorder.",
+      {"when": {"profiles": ["food", "location"]}, "next": ["pay_point_sbp", "pay_terminal", "pay_cash"]}),
+    block("proc_booking_schedule", "process", "calendar", "Расписание мастеров и свободные окна", "Staff schedule and open appointments", {"leak": 0.12, "hours": 5}, "automation", 0.18, 1,
+      "Записи видны в одном календаре, легче избежать накладок и заполнить окна", "One calendar helps prevent double bookings and fill open slots.",
+      {"when": {"profiles": ["appointments"]}, "next": ["pay_prepay", "pay_point_sbp", "pay_terminal", "pay_cash"]}),
+    block("proc_point_shifts", "process", "calendar", "Планирование смен по нагрузке", "Staff shifts matched to demand", {"hours": 10}, "automation", 0.3, 3,
+      "Распределяйте сотрудников по времени загрузки точки", "Schedule staff around the times your location is busiest.",
+      {"when": {"profiles": ["food", "appointments", "location"]}, "next": ["pay_point_sbp", "pay_terminal", "pay_cash"]}),
     block("proc_notify", "process", "bell", "Уведомления в Telegram", "Telegram alerts", {"leak": 0.2, "hours": 5}, "automation", 0.1, 1,
       "Новая заявка через секунду у вас в телефоне, с контактом и деталями",
       "See new enquiries, contact details and notes on your phone as they arrive.",
@@ -1191,6 +1543,9 @@
       "Мастера и менеджеры видят задачи, расписание и клиентов в телефоне",
       "Your team can see tasks, schedules and customer details on a phone.",
       {"when": {"sizes": ["mid", "large"]}, "next": ["pay_acq", "pay_link", "pay_invoice", "pay_prepay"]}),
+    block("pay_point_sbp", "pay", "card", "СБП по QR-коду на кассе", "In-person QR payments", {"conv": 0.04, "hours": 2}, "automation", 0.1, 1,
+      "Покупатель сканирует QR-код возле кассы, оплата подтверждается на месте", "Customers scan a QR code at the counter and staff confirm payment in person.",
+      {"when": {"profiles": ["food", "appointments", "location"]}, "next": ["del_counter_ready", "del_counter", "del_visit", "del_pickup"]}),
     block("pay_link", "pay", "link", "Оплата по ссылке и СБП", "Payment link and bank transfer", {"conv": 0.08, "hours": 5}, "automation", 0.1, 1,
       "Клиент платит в два касания, вы не сверяете переводы вручную",
       "Customers pay in a couple of taps and you avoid reconciling transfers by hand.",
@@ -1228,7 +1583,25 @@
     block("pay_terminal", "pay", "card", "Терминал на месте", "In-person card terminal", {}, null, 0, 0,
       "Только «Как сейчас»",
       "Customers pay by card when they visit.",
-      {"when": {"place": ["offline", "both"]}}),
+      {"when": {"profiles": ["food", "appointments", "location"]}}),
+    block("del_counter", "deliver", "cup", "Выдача заказа на месте", "Collection at the counter", {}, null, 0, 0,
+      "Гость получает покупку в точке", "The visitor collects their purchase at the location.",
+      {"next": ["ret_review", "ret_point_loyalty", "ret_nps"]}),
+    block("del_visit", "deliver", "people", "Визит и обслуживание", "Visit and service", {}, null, 0, 0,
+      "Мастер или сотрудник обслуживает клиента на месте", "A specialist or staff member serves the customer on site.",
+      {"next": ["ret_rebook", "ret_review", "ret_nps"]}),
+    block("del_pickup", "deliver", "package", "Выдача самовывоза", "Pickup handover", {}, null, 0, 0,
+      "Сотрудник выдаёт заранее собранный заказ в точке", "Staff hand over a prepared order at the location.",
+      {"next": ["ret_review", "ret_point_loyalty", "ret_nps"]}),
+    block("del_courier_local", "deliver", "truck", "Доставка по району", "Local courier delivery", {"conv": 0.03}, "automation", 0.15, 2,
+      "Своя доставка или городской курьер в пределах выбранной зоны", "Use your own or a city courier within your delivery area.",
+      {"when": {"profiles": ["food", "location"], "intake": ["local_delivery"]}, "next": ["ret_review", "ret_point_loyalty"]}),
+    block("del_counter_ready", "deliver", "bell", "Очередь и готовность заказа", "Queue and order status", {"leak": 0.05, "hours": 4}, "automation", 0.2, 2,
+      "Номер и готовность заказа видны гостям, очередь у стойки движется спокойнее", "Guests can see when their number is ready, reducing confusion at the counter.",
+      {"when": {"profiles": ["food", "location"]}, "next": ["ret_review", "ret_point_loyalty", "ret_nps"]}),
+    block("del_waitlist", "deliver", "clock", "Лист ожидания на освободившиеся окна", "Waitlist for cancellations", {"conv": 0.05}, "automation", 0.15, 3,
+      "При отмене записи можно предложить свободное время клиенту из списка", "Offer a cancelled appointment to a customer on the waitlist.",
+      {"when": {"profiles": ["appointments"]}, "next": ["ret_rebook", "ret_review"]}),
     block("del_remind", "deliver", "bell", "Напоминания о записи", "Booking reminders", {"leak": 0.1, "repeat": 0.03, "hours": 8}, "automation", 0.15, 1,
       "Клиент не забывает о визите, неявок становится заметно меньше",
       "Remind customers before their visit to cut missed appointments.",
@@ -1261,6 +1634,12 @@
       "Остатки обновляются сами на сайте, в магазине и на маркетплейсе",
       "Keep stock levels up to date across the website, shop and marketplace.",
       {"when": {"models": ["goods"]}, "next": ["ret_review", "ret_broadcast", "ret_loyalty"]}),
+    block("ret_point_loyalty", "retain", "gift", "Карта постоянного гостя", "In-store loyalty card", {"repeat": 0.08, "check": 0.02}, "automation", 0.2, 2,
+      "Отметки или бонусы за покупки в точке дают повод зайти снова", "Stamps or points from in-store purchases give customers a reason to return.",
+      {"when": {"profiles": ["food", "location"]}}),
+    block("ret_rebook", "retain", "calendar", "Повторная запись после визита", "Rebook after the visit", {"repeat": 0.08}, "automation", 0.14, 2,
+      "Клиенту предлагают записаться на следующий визит в обычный для него срок", "Invite customers to book their next visit when it is due.",
+      {"when": {"profiles": ["appointments"]}}),
     block("ret_review", "retain", "star", "Сбор отзывов", "Review requests", {"t": 0.06, "conv": 0.04}, "automation", 0.1, 1,
       "Довольный клиент оставляет отзыв на Картах сразу после визита, и рейтинг растёт",
       "Ask happy customers to leave a review right after their visit and build your rating."),
@@ -1291,6 +1670,18 @@
     block("ret_ai_content", "retain", "ai", "ИИ-контент для соцсетей", "AI content for social media", {"t": 0.08, "hours": 20}, "agents", 0.3, 3,
       "Посты, ответы на комментарии и идеи роликов каждую неделю без контент-менеджера",
       "Draft posts, comment replies and video ideas every week."),
+    block("ins_point_sales", "insight", "chart", "Чеки, средний чек и продажи по сменам", "Receipts and sales by shift", {"hours": 2}, "automation", 0.1, 1,
+      "Сводка продаж показывает, сколько чеков, в какое время и на какую сумму", "A sales summary shows receipt counts, times and amounts.",
+      {"when": {"profiles": ["food", "location"]}, "next": ["proc_point_pos", "proc_point_till", "pay_point_sbp"]}),
+    block("ins_point_peak", "insight", "chart", "Пиковые часы и загрузка", "Peak hours and workload", {"conv": 0.03, "hours": 3}, "automation", 0.15, 2,
+      "Видно, когда точка перегружена или простаивает, чтобы скорректировать смены", "See busy and quiet periods so you can adjust staffing.",
+      {"when": {"profiles": ["food", "appointments", "location"]}, "next": ["proc_point_shifts", "proc_point_pos", "proc_booking_schedule"]}),
+    block("ins_booking_attendance", "insight", "chart", "Записи, отмены и неявки", "Bookings, cancellations and no-shows", {"leak": 0.05, "hours": 2}, "automation", 0.12, 1,
+      "Отдельно видно, сколько людей записались, пришли или пропустили визит", "Track how many customers booked, attended or missed their visit.",
+      {"when": {"profiles": ["appointments"]}, "next": ["proc_booking_schedule", "pay_prepay"]}),
+    block("ins_point_repeat", "insight", "chart", "Повторные покупки и визиты", "Repeat purchases and visits", {"repeat": 0.04}, "automation", 0.16, 3,
+      "Понятно, как часто возвращаются постоянные клиенты и какие предложения помогают", "See how often regular customers return and which offers encourage them.",
+      {"when": {"profiles": ["food", "appointments", "location"]}, "next": ["proc_point_pos", "proc_booking_schedule"]}),
     block("ins_metrika", "insight", "chart", "Яндекс Метрика с целями", "Yandex Metrica goals", {"conv": 0.03}, "web", 0.05, 1,
       "Видно, откуда пришли люди и на каком шаге уходят",
       "See where people came from and where they stopped."),
@@ -1307,6 +1698,14 @@
   ];
 
   const intake = [
+    choice("counter", "На кассе или у стойки", "At the counter",
+      {"icon": "store", "keywords": ["заказ у стойки", "заказывают у стойки", "заказ на кассе", "на кассе", "at the counter", "counter orders"], "blocks": ["ent_counter", "cap_counter_order", "proc_point_till", "del_counter"], "leak": 0.18}),
+    choice("pickup", "Самовывоз", "Pickup",
+      {"icon": "package", "keywords": ["самовывоз", "предзаказ с собой", "забирают сами", "order for pickup", "order ahead", "customer pickup", "click and collect"], "blocks": ["del_pickup"], "leak": 0.18}),
+    choice("appointments", "Запись на визит", "Appointments",
+      {"icon": "calendar", "keywords": ["по предварительной записи", "запись у администратора", "запись через yclients", "by appointment", "appointments only", "reception takes bookings"], "blocks": ["cap_appointment_manual", "del_visit"], "leak": 0.18}),
+    choice("local_delivery", "Доставка по району", "Local delivery",
+      {"icon": "truck", "keywords": ["доставка по району", "доставка по городу", "доставляем по району", "развозим по району", "свой курьер", "local delivery", "deliver locally", "within the city", "our own courier"], "blocks": ["del_courier_local"], "leak": 0.2}),
     choice("phone", "Телефон", "Phone",
       {"icon": "phone", "keywords": ["по телефону", "по звонку", "принимаю звон", "звонят нам", "by phone", "phone calls", "call us", "customers call"], "blocks": ["ent_phone"], "leak": 0.3}),
     choice("dm", "Личные сообщения", "Direct messages",
@@ -1324,6 +1723,8 @@
   ];
 
   const payment = [
+    choice("sbp", "СБП по QR на кассе", "QR payments at checkout",
+      {"icon": "card", "keywords": ["сбп на кассе", "по qr на кассе", "qr-код на кассе", "оплата по qr в точке", "qr at the counter", "qr at the register", "qr at checkout"], "blocks": ["pay_point_sbp"]}),
     choice("cash", "Наличные", "Cash",
       {"icon": "cash", "keywords": ["наличн", "налом", "живые деньги", "платят нал", "by cash", "cash only", "pay cash", "cash payment"], "blocks": ["pay_cash"]}),
     choice("card", "Перевод на карту", "Bank transfer",
@@ -1337,6 +1738,12 @@
   ];
 
   const pains = [
+    choice("few_walkins", "Мало людей заходит", "Too few walk-ins",
+      {"icon": "pin", "keywords": ["мало людей заходит", "мало гостей", "мало заходят", "низкая проходимость", "few walk-ins", "low foot traffic", "not enough walk-ins"]}),
+    choice("queues", "Очередь, гости не дожидаются", "People leave the queue",
+      {"icon": "clock", "keywords": ["очередь", "гости уходят", "не дожидаются", "долго ждут заказ", "long queues", "people leave the queue", "wait too long"]}),
+    choice("no_shows", "Не приходят по записи", "Missed appointments",
+      {"icon": "calendar", "keywords": ["не приходят по записи", "не приходит по записи", "неявк", "пропускают визит", "отменяют в последний момент", "no-shows", "missed appointments", "miss their appointments", "last-minute cancellations"]}),
     choice("lose_leads", "Теряем заявки", "Enquiries get lost",
       {"icon": "doc", "keywords": ["теряем заявк", "теряются заявк", "потери заявок", "пропускаем заявк", "lose enquiries", "lost leads", "missed enquiries", "leads get lost"]}),
     choice("slow_reply", "Долго отвечаем", "Slow replies",
@@ -1354,6 +1761,14 @@
   ];
 
   const wishes = [
+    choice("more_visits", "Привести больше людей в точку", "Bring more visitors in",
+      {"icon": "pin", "keywords": ["больше людей в точку", "больше гостей", "увеличить проходимость", "more walk-ins", "more foot traffic", "more visitors in"]}),
+    choice("loyalty", "Вернуть постоянных клиентов", "Bring regulars back",
+      {"icon": "heart", "keywords": ["вернуть постоянных", "повторные визиты", "программа лояльности", "loyalty programme", "loyalty program", "bring regulars back"]}),
+    choice("booking", "Настроить онлайн-запись", "Set up online booking",
+      {"icon": "calendar", "keywords": ["настроить онлайн-запись", "хочу онлайн-запись", "нужна онлайн-запись", "set up online booking", "need online booking", "want online booking"]}),
+    choice("counter_flow", "Сократить очередь у кассы", "Shorten the counter queue",
+      {"icon": "clock", "keywords": ["сократить очередь", "быстрее выдавать", "меньше ждать заказ", "shorten the queue", "cut waiting time", "reduce queue times"]}),
     choice("site", "Сайт", "Website",
       {"icon": "web", "keywords": ["хочу сайт", "нужен сайт", "сделать сайт", "запустить сайт", "want a website", "need a website", "new website", "build a website"]}),
     choice("bot", "Telegram-бот", "Telegram bot",
@@ -1472,7 +1887,6 @@
     solo: [.35, 600, .5, 0], team: [1, 700, 1, 0],
     mid: [3, 900, 2.2, 1], large: [9, 1100, 4, 2],
   };
-  const intakeIds = ['phone', 'dm', 'site', 'table', 'crm'];
   const string = (value, max = 120) => typeof value === 'string' ? value.trim().slice(0, max) : '';
   const present = value => Array.isArray(value) ? value.length > 0 : value != null && value !== '';
   const intersects = (a = [], b = []) => a.some(value => b.includes(value));
@@ -1489,15 +1903,98 @@
     return Array.isArray(value) ? unique(value.filter(item => ids.includes(item))).slice(0, max) : [];
   }
 
-  // Where the business meets its customers. Location-bound blocks (maps, walk-ins, a card terminal)
-  // only make sense when customers come in person.
-  const onlineNiches = ['online_school', 'info', 'saas', 'app', 'assets', 'eshop', 'mp', 'it', 'marketing'];
-  const mixedNiches = ['psy', 'coach', 'tutor', 'lang', 'accounting', 'legal', 'photo', 'agency', 'wholesale'];
-  function placeFor(input, category) {
-    if (['online', 'offline', 'both'].includes(input.place)) return input.place;
-    if (onlineNiches.includes(input.niche) || category.id === 'digital') return 'online';
-    if (mixedNiches.includes(input.niche) || category.id === 'other') return 'both';
-    return 'offline';
+  const locationLimits = Object.freeze({ locations: 20, campaigns: 8 });
+  const maxLocationMetric = 1000000000;
+  const locationCount = value => Number.isInteger(value) && value >= 0 && value <= maxLocationMetric ? value : null;
+  const locationMoney = value => Number.isFinite(value) && value >= 0 && value <= maxLocationMetric ? value : null;
+  const safeAmount = value => Number.isFinite(value) && value <= Number.MAX_SAFE_INTEGER ? value : null;
+  const sumKnown = values => {
+    const known = values.filter(value => value !== null);
+    return known.length ? safeAmount(known.reduce((sum, value) => sum + value, 0)) : null;
+  };
+  const campaignMetrics = ['spend', 'reach', 'leads'];
+
+  function locationRows(value, limit, defaultId, clean) {
+    if (!Array.isArray(value)) return [];
+    const used = new Set();
+    return value.slice(0, limit).filter(record).map((item, index) => {
+      const id = safeId(item.id) && !used.has(item.id) ? item.id : defaultId + (index + 1);
+      let uniqueId = id;
+      while (used.has(uniqueId)) uniqueId += '_';
+      used.add(uniqueId);
+      return clean(item, uniqueId);
+    });
+  }
+
+  function normalizeLocations(value) {
+    return locationRows(value, locationLimits.locations, 'location-', (location, id) => {
+      const visits = locationCount(location.visits);
+      const sales = locationCount(location.sales);
+      return {
+        id,
+        name: string(location.name, 100),
+        visits,
+        sales: visits !== null && sales !== null && sales > visits ? null : sales,
+        averageCheck: locationMoney(location.averageCheck),
+        campaigns: locationRows(location.campaigns, locationLimits.campaigns, 'campaign-', (campaign, campaignId) => {
+          const channel = string(campaign.channel, 40).toLowerCase();
+          return {
+            id: campaignId,
+            channel: /^[a-z][a-z0-9_-]{0,39}$/.test(channel) ? channel : '',
+            name: string(campaign.name, 100),
+            spend: locationMoney(campaign.spend),
+            reach: locationCount(campaign.reach),
+            leads: locationCount(campaign.leads),
+          };
+        }),
+      };
+    });
+  }
+
+  function locationSummary(value) {
+    const locations = normalizeLocations(value).map(location => {
+      const { visits, sales, averageCheck } = location;
+      const campaigns = location.campaigns.map(campaign => ({
+        ...campaign,
+        costPerLead: campaign.spend !== null && campaign.leads > 0 ? campaign.spend / campaign.leads : null,
+        costPerThousand: campaign.spend !== null && campaign.reach > 0 ? campaign.spend / campaign.reach * 1000 : null,
+      }));
+      const adMetrics = Object.fromEntries(campaignMetrics.map(key => [key, sumKnown(campaigns.map(campaign => campaign[key]))]));
+      const campaignsComplete = Object.fromEntries(campaignMetrics.map(key => [key, campaigns.length > 0 && campaigns.every(campaign => campaign[key] !== null)]));
+      return {
+        ...location, ...adMetrics, campaigns, campaignsComplete,
+        conversion: visits > 0 && sales !== null ? sales / visits : null,
+        revenue: sales === 0 ? 0 : sales !== null && averageCheck !== null ? safeAmount(sales * averageCheck) : null,
+        costPerLead: campaignsComplete.spend && campaignsComplete.leads && adMetrics.leads > 0 ? adMetrics.spend / adMetrics.leads : null,
+        costPerThousand: campaignsComplete.spend && campaignsComplete.reach && adMetrics.reach > 0 ? adMetrics.spend / adMetrics.reach * 1000 : null,
+      };
+    });
+    const additive = ['visits', 'sales', 'revenue', ...campaignMetrics];
+    const totals = Object.fromEntries(additive.map(key => [key, sumKnown(locations.map(location => location[key]))]));
+    const coverage = Object.fromEntries(additive.map(key => [key, locations.filter(location => location[key] !== null).length]));
+    const complete = Object.fromEntries(additive.map(key => [key, totals[key] !== null && locations.every(location =>
+      campaignMetrics.includes(key) ? location.campaignsComplete[key] : location[key] !== null)]));
+    const measured = locations.filter(location => location.revenue !== null);
+    const measuredSales = sumKnown(measured.map(location => location.sales));
+    coverage.averageCheck = locations.filter(location => location.averageCheck !== null).length;
+    totals.averageCheck = measuredSales > 0 && totals.revenue !== null ? totals.revenue / measuredSales : null;
+    complete.averageCheck = complete.revenue && complete.sales && totals.sales > 0 && totals.averageCheck !== null;
+    const measuredConversion = locations.filter(location => location.sales !== null && location.visits !== null);
+    const measuredVisits = sumKnown(measuredConversion.map(location => location.visits));
+    coverage.conversion = measuredConversion.length;
+    totals.conversion = measuredVisits > 0 ? sumKnown(measuredConversion.map(location => location.sales)) / measuredVisits : null;
+    complete.conversion = complete.visits && complete.sales && totals.conversion !== null;
+    totals.costPerLead = complete.spend && complete.leads && totals.leads > 0 ? totals.spend / totals.leads : null;
+    totals.costPerThousand = complete.spend && complete.reach && totals.reach > 0 ? totals.spend / totals.reach * 1000 : null;
+    return { locations, totals, coverage, complete };
+  }
+
+  function profileFor(brief = {}) {
+    const onsite = brief.models?.includes('in_person') || brief.intake?.includes('counter') || brief.locations?.length > 0;
+    if (brief.category === 'food' && (['coffee', 'cafe'].includes(brief.niche) || onsite)) return 'food';
+    if ((brief.category === 'beauty' && brief.niche) ||
+        (onsite && (brief.models?.includes('booking') || brief.intake?.includes('appointments')))) return 'appointments';
+    return onsite ? 'location' : '';
   }
 
   function normalizeBrief(raw = {}, catalog = api.catalog) {
@@ -1517,17 +2014,30 @@
     const intakeRecords = indexed(catalog.intake);
     const intake = list(
       Array.isArray(input.intake) ? input.intake.map(id => Object.hasOwn(intakeRecords, id) ? intakeRecords[id].parseAs ?? id : id) : [],
-      intakeIds,
+      catalog.intake.filter(row => !row.parseAs),
     );
     const models = list(input.models, catalog.models);
     const sources = list(input.sources, catalog.sources);
+    const locations = normalizeLocations(input.locations);
+    let locationFacts;
+    if (locations.length) {
+      const { locations: measured, totals, complete } = locationSummary(locations);
+      const estimates = complete.sales ? measured.map(location => location.revenue ?? safeAmount(location.sales * check)) : [];
+      const revenue = estimates.every(value => value !== null) ? sumKnown(estimates) : null;
+      locationFacts = {
+        visits: complete.visits ? totals.visits : null,
+        sales: complete.sales ? totals.sales : null,
+        conversion: complete.conversion ? totals.conversion : null,
+        averageCheck: complete.averageCheck ? totals.averageCheck : null,
+        revenue, measuredRevenue: complete.revenue ? totals.revenue : null,
+      };
+    }
     const brief = {
       name: string(input.name, 60),
       category: category.id,
       niche: category.niches.some(item => item.id === input.niche) ? input.niche : '',
       nicheCustom: category.id === 'other' ? string(input.nicheCustom, 100) : '',
       models: models.length ? models : [...category.models],
-      place: placeFor(input, category),
       items: Array.isArray(input.items) ? unique(input.items.map(item => string(item, 100)).filter(Boolean)).slice(0, 12) : [],
       check,
       cycle: ['day', 'week', 'month', 'long'].includes(input.cycle) ? input.cycle : category.cycle,
@@ -1544,6 +2054,7 @@
       wishes: list(input.wishes, catalog.wishes),
       timing: ['asap', 'soon', 'browsing'].includes(input.timing) ? input.timing : null,
       currency: /^[A-Z]{3}$/.test(input.currency) ? input.currency : 'RUB',
+      ...(locations.length ? { locations } : {}),
     };
     const filled = Object.fromEntries(Object.keys(brief).map(field => [
       field, typeof input.filled?.[field] === 'boolean' ? input.filled[field] : present(input[field]),
@@ -1552,7 +2063,6 @@
     filled.niche &&= !!brief.niche;
     filled.models &&= models.length > 0;
     filled.size &&= Object.hasOwn(sizeData, input.size);
-    filled.place &&= ['online', 'offline', 'both'].includes(input.place);
     filled.check &&= Number.isFinite(input.check) && input.check > 0;
     filled.leads &&= Number.isFinite(input.leads) && input.leads >= 0;
     filled.revenueBand &&= revenueBand !== null;
@@ -1560,7 +2070,7 @@
     const leak0 = intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
     return {
       ...brief, filled, conv, margin: category.margin, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
-      leak0, hourRate, hoursK,
+      leak0, hourRate, hoursK, ...(locationFacts ? { locationFacts } : {}),
     };
   }
 
@@ -1598,7 +2108,7 @@
     return { key, edited: false, nodes, edges: [] };
   }
 
-  function connect(variant, catalog, leak) {
+  function connect(variant, catalog, leak, profile = '') {
     const blocks = blocksById(catalog);
     const lanes = Object.fromEntries([...flowStages, 'insight'].map(stage => [stage, []]));
     for (const node of variant.nodes) lanes[blocks[node.block].stage].push(node);
@@ -1619,14 +2129,33 @@
       for (const node of lanes[stage] ?? []) {
         const block = blocks[node.block];
         if (stage === 'retain') {
-          if (block.fx.t > 0 || block.id === 'ret_referral') add(node, lanes.entry?.[0], 'loop');
+          if (block.fx.t > 0 || block.id === 'ret_referral' || (profile && block.fx.repeat > 0)) {
+            add(node, nodesByBlock.ent_counter ?? lanes.entry?.[0], 'loop');
+          }
+          continue;
+        }
+        const preferred = (block.next ?? []).map(id => nodesByBlock[id]).filter(Boolean);
+        if (profile) {
+          const location = nodesByBlock.ent_counter;
+          const publicPage = nodesByBlock.ent_point_menu ?? nodesByBlock.ent_point_profile;
+          const target = stage === 'traffic'
+            ? (block.id === 'src_offline' ? location : publicPage) ?? location
+            : preferred[0];
+          add(node, target ?? lanes[nextStage]?.[0]);
+          if (node.block === 'ent_point_menu') add(node, nodesByBlock.cap_counter_pairing);
+          if (node.block === 'cap_booking') add(node, nodesByBlock.del_remind);
+          if (node.block === 'proc_booking_schedule') add(node, nodesByBlock.del_waitlist);
+          if (node.block === 'pay_point_sbp') {
+            add(node, nodesByBlock.del_counter);
+            add(node, nodesByBlock.del_pickup);
+            add(node, nodesByBlock.del_courier_local);
+          }
           continue;
         }
         if (variant.key === 'now') {
           for (const target of lanes[nextStage] ?? []) add(node, target);
           continue;
         }
-        const preferred = (block.next ?? []).map(id => nodesByBlock[id]).filter(Boolean);
         if (stage === 'pay') {
           preferred.filter(target => blocks[target.block].stage === 'pay').forEach(target => add(node, target));
           add(node, lanes[nextStage]?.[0]);
@@ -1638,8 +2167,14 @@
       }
     }
     for (const node of lanes.insight ?? []) {
-      add(node, nodesByBlock.proc_crm ?? lanes.process[0], 'data');
-      add(node, lanes.pay[0], 'data');
+      const targets = profile ? (blocks[node.block].next ?? []).map(id => nodesByBlock[id]).filter(Boolean) : [];
+      if (targets.length) {
+        add(node, targets[0], 'data');
+        add(node, targets.find(target => blocks[target.block].stage === 'pay') ?? lanes.pay[0], 'data');
+      } else {
+        add(node, nodesByBlock.proc_crm ?? lanes.process[0], 'data');
+        add(node, lanes.pay[0], 'data');
+      }
     }
     return { ...variant, edges };
   }
@@ -1649,11 +2184,24 @@
     const intake = catalog.intake.filter(row => brief.intake.includes(row.id)).flatMap(row => row.blocks);
     const payment = catalog.payment.filter(row => brief.payment.includes(row.id)).flatMap(row => row.blocks);
     const blocks = blocksById(catalog);
+    const profile = profileFor(brief);
+    if (profile) {
+      const appointment = profile === 'appointments';
+      const capture = appointment ? 'cap_appointment_manual' : profile === 'food' ? 'cap_counter_order' : 'cap_walkin';
+      const ids = [
+        ...(brief.sources.length ? brief.sources : ['src_offline']),
+        'ent_counter', capture, 'proc_point_till',
+        ...(payment.length ? payment : ['pay_cash']),
+        appointment ? 'del_visit' : 'del_counter',
+        ...intake,
+      ];
+      return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0, profile), catalog);
+    }
     const ids = [
       ...(brief.sources.length ? brief.sources : ['src_word']),
       ...(!intake.some(block => blocks[block].stage === 'entry') ? ['ent_dm'] : []),
       ...intake,
-      ...(payment.length ? payment : [brief.place === 'online' ? 'pay_link' : 'pay_cash']),
+      ...(payment.length ? payment : [intersects(brief.models, ['digital', 'subscription']) ? 'pay_link' : 'pay_cash']),
     ];
     return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0), catalog);
   }
@@ -1661,7 +2209,8 @@
   function applicable(block, brief) {
     const when = block.when ?? {};
     if (block.id === 'proc_kp' && brief.category === 'repair' && brief.niche === 'furniture') return true;
-    return (!when.place || when.place.includes(brief.place)) &&
+    return (!when.profiles || when.profiles.includes(profileFor(brief))) &&
+      (!when.intake || intersects(when.intake, brief.intake)) &&
       (!when.models || intersects(when.models, brief.models)) &&
       (!when.categories || when.categories.includes(brief.category)) &&
       (!when.sizes || when.sizes.includes(brief.size)) &&
@@ -1694,10 +2243,10 @@
     return entry;
   }
 
-  function trimAndFill(brief, catalog, level, selected, protectedIds, candidates) {
+  function trimAndFill(brief, catalog, level, selected, protectedIds, candidates, profile = '') {
     const [min, max] = bounds[level];
     const blocks = blocksById(catalog);
-    const project = ids => connect(makeVariant(keys[level], ids, catalog), catalog, brief.leak0);
+    const project = ids => connect(makeVariant(keys[level], ids, catalog), catalog, brief.leak0, profile);
     const getProfit = ids => projection(brief, project(ids), catalog).profit;
     let ids = [...selected];
     while (ids.length > max) {
@@ -1724,7 +2273,71 @@
     return project(ids);
   }
 
+  const localPlans = {
+    food: [
+      ['ent_counter', 'ent_point_menu', 'cap_counter_order', 'proc_point_pos', 'pay_point_sbp', 'del_counter', 'ret_review', 'ins_point_sales'],
+      ['proc_point_stock', 'ret_point_loyalty', 'ins_point_peak', 'ret_nps'],
+      ['proc_point_shifts', 'cap_counter_pairing', 'ret_referral', 'ret_reactivate', 'ins_point_repeat', 'ins_unit'],
+    ],
+    appointments: [
+      ['ent_counter', 'ent_point_profile', 'cap_booking', 'proc_booking_schedule', 'pay_point_sbp', 'del_remind', 'del_visit', 'ret_review', 'ins_booking_attendance'],
+      ['proc_crm', 'ret_rebook', 'ret_nps', 'ins_point_peak'],
+      ['proc_point_shifts', 'del_waitlist', 'ret_referral', 'ret_reactivate', 'ins_point_repeat', 'ins_unit'],
+    ],
+    location: [
+      ['ent_counter', 'ent_point_profile', 'cap_walkin', 'proc_point_pos', 'pay_point_sbp', 'del_counter', 'ret_review', 'ins_point_sales'],
+      ['proc_point_stock', 'ret_point_loyalty', 'ins_point_peak', 'ret_nps'],
+      ['proc_point_shifts', 'ret_referral', 'ret_reactivate', 'ins_point_repeat', 'ins_unit'],
+    ],
+  };
+
+  function localPlan(brief, catalog, level, profile) {
+    const foundation = localPlans[profile][0];
+    const selected = localPlans[profile].slice(0, level).flat();
+    const sources = brief.sources.length ? brief.sources : ['src_offline'];
+    const appointment = profile === 'appointments';
+    const line = brief.pains.includes('queues') || brief.wishes.includes('counter_flow');
+    const wantsRepeat = brief.pains.includes('no_repeat') || brief.wishes.includes('loyalty');
+    const wantsTraffic = brief.pains.includes('few_walkins') || brief.wishes.includes('more_visits');
+    const channels = [];
+    if (brief.intake.includes('pickup') && !appointment) {
+      channels.push('del_pickup');
+      if (level >= 2) channels.push('cap_pickup_order');
+    }
+    if (brief.intake.includes('local_delivery') && !appointment) channels.push('del_courier_local');
+    if (appointment && level >= 2 && brief.pains.includes('no_shows')) channels.push('pay_prepay');
+    if (line && !appointment) channels.push('del_counter_ready');
+    if (wantsRepeat) channels.push(appointment ? 'ret_rebook' : 'ret_point_loyalty');
+    if (brief.wishes.includes('crm')) channels.push('proc_crm');
+    if (brief.wishes.includes('payments')) channels.push('pay_acq');
+    if (brief.wishes.includes('broadcast')) channels.push('ret_broadcast');
+    if (brief.wishes.includes('bot')) channels.push('ent_tgbot');
+    if (brief.wishes.includes('mini') && level >= 2) channels.push('ent_tgmini');
+    if (brief.wishes.includes('app') && level >= 3) channels.push('ent_app');
+    if (brief.wishes.includes('ai') && level >= 2) channels.push('cap_ai');
+    if (brief.models.includes('b2b') && brief.payment.includes('invoice')) channels.push('pay_invoice');
+    if (brief.sources.includes('src_site')) channels.push('ins_metrika');
+    const payment = catalog.payment.filter(row => brief.payment.includes(row.id)).flatMap(row => row.blocks);
+    const recommended = ['src_maps'];
+    if (wantsTraffic || level >= 2) recommended.push('src_local_partners');
+    if (wantsTraffic && level >= 2) recommended.push('src_direct');
+    if (level >= 3 && (wantsTraffic || brief.sources.includes('src_vk'))) recommended.push('src_vkads');
+    const required = unique([...sources, ...foundation, ...payment, ...channels]);
+    return { required, candidates: unique([...required, ...selected, ...recommended]) };
+  }
+
+  function assembleLocal(brief, catalog, level, previous, profile) {
+    const blocks = blocksById(catalog);
+    const { required, candidates } = localPlan(brief, catalog, level, profile);
+    const earlier = previous?.nodes.map(node => node.block) ?? [];
+    const selected = new Set([...earlier, ...candidates]);
+    const protectedIds = new Set([...earlier, ...required].slice(0, bounds[level][1]));
+    return trimAndFill(brief, catalog, level, selected, protectedIds, candidates.map(id => blocks[id]), profile);
+  }
+
   function assemble(brief, catalog, level, previous) {
+    const profile = profileFor(brief);
+    if (profile) return assembleLocal(brief, catalog, level, previous, profile);
     const blocks = blocksById(catalog);
     const set = new Set(previous?.nodes.map(node => node.block) ?? []);
     const protectedIds = new Set(set);
@@ -1836,12 +2449,23 @@
       repeatGain += ((fx.repeat ?? 0) + repeatBonus) * multiplier;
       saved += (fx.hours ?? 0) * multiplier;
     }
-    const leads = brief.leads * Math.min(trafficGain, trafficCeiling[level]);
-    const leak = level === 0 ? brief.leak0 : Math.max(.03, brief.leak0 * lossFactor);
-    const conv = Math.min(brief.conv * convGain, brief.conv * 2.2, .85);
-    const check = brief.check * Math.min(checkGain, 1.4);
+    const { visits = null, sales = null, conversion = null, revenue: baseline = null } = brief.locationFacts ?? {};
+    const traffic = Math.min(trafficGain, trafficCeiling[level]);
+    const leads = (visits ?? Math.max(brief.leads, sales ?? 0)) * traffic;
+    const baselineLeak = conversion === null ? brief.leak0 : Math.min(brief.leak0, 1 - conversion);
+    const leak = level === 0 ? baselineLeak : Math.max(Math.min(.03, baselineLeak), baselineLeak * lossFactor);
+    const retention = (1 - leak) / (1 - baselineLeak);
+    const conv = conversion === null ? Math.min(brief.conv * convGain, brief.conv * 2.2, .85)
+      : Math.min(1, conversion * Math.min(convGain, 2.2) * retention);
+    const ticket = Math.min(checkGain, 1.4);
+    const check = (sales > 0 && baseline !== null ? baseline / sales : brief.check) * ticket;
     const rep = Math.min(brief.repeat0 + repeatGain, .6);
-    const revenue = leads * (1 - leak) * conv * check / (1 - rep);
+    // Paid sales already contain past conversion, lost visits and repeat customers.
+    // Apply relative scenario improvements to the observed or partly estimated turnover.
+    const conversionGain = conversion === null ? (conv / brief.conv) * retention
+      : conversion > 0 ? conv / conversion : 1;
+    const revenue = baseline === null ? leads * (1 - leak) * conv * check / (1 - rep)
+      : level === 0 ? baseline : baseline * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
     const hours = saved * brief.hoursK;
     return { leads, leak, conv, check, rep, revenue, hours, profit: revenue * brief.margin + hours * brief.hourRate };
   }
@@ -1893,7 +2517,7 @@
   const capacityBySize = { solo: .4, team: 1, mid: 1.8, large: 2.4 };
   function capacityFor(brief) {
     const scalable = intersects(brief.models, ['goods', 'digital', 'subscription']);
-    if (scalable && brief.place !== 'offline') return Infinity;
+    if (scalable && !profileFor(brief)) return Infinity;
     return capacityBySize[brief.size] * (scalable ? 1.3 : 1);
   }
   function growthFor(brief, level, raw) {
@@ -1908,7 +2532,7 @@
     const level = keys.indexOf(variant.key);
     const projected = projection(brief, variant, catalog);
     const now = level === 0 ? projected : ctx.now ?? projection(brief, { key: 'now', nodes: [], edges: [] }, catalog);
-    const growth = level === 0 ? 0 : growthFor(brief, level, projected.revenue / now.revenue - 1);
+    const growth = level === 0 || now.revenue === 0 ? 0 : growthFor(brief, level, projected.revenue / now.revenue - 1);
     const revenue = level === 0 ? projected.revenue : now.revenue * (1 + growth);
     const profit = revenue * brief.margin + projected.hours * brief.hourRate;
     const extraProfit = profit - now.profit;
@@ -1921,7 +2545,9 @@
     return {
       key: variant.key, ...projected, revenue, profit, growth, yearProfit: extraProfit * 12, losingNow, leaking,
       lostLeads: now.leads * now.leak, projectedLostLeads: projected.leads * projected.leak,
-      price, weeks, payback, defaultsUsed: ['check', 'leads', 'repeatBand'].filter(field => !brief.filled[field]),
+      price, weeks, payback, defaultsUsed: ['check', 'leads', 'repeatBand'].filter(field =>
+        !brief.filled[field] && (field !== 'check' || brief.locationFacts?.averageCheck == null) &&
+        (field !== 'leads' || brief.locationFacts?.visits == null)),
     };
   }
 
@@ -1993,13 +2619,13 @@
         gapYear: money(gap * 12), hoursGap: number(Math.max(0, next.hours - first.hours)),
         top1: blockTitles[0] ?? '', top2: blockTitles[1] ?? '', top3: blockTitles[2] ?? '',
       };
-      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles);
+      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles, brief.locationFacts?.visits != null);
       return { from, to, title, text, money: value, top, values };
     });
     return { economies, differences };
   }
 
-  function differenceText(index, lang, v, gap, now, titles) {
+  function differenceText(index, lang, v, gap, now, titles, measuredVisits) {
     const keysByPair = [
       ['diff.now.title', 'diff.now.body'],
       ['diff.base.title', 'diff.base.body'],
@@ -2012,6 +2638,12 @@
     const title = localized?.[titleKey] ?? variant[index];
     const quote = value => lang === 'ru' ? '„' + value + '“' : '“' + value + '”';
     const names = titles.map(quote).join(', ');
+    if (index === 0 && measuredVisits) {
+      const text = lang === 'ru'
+        ? 'По модели, около ' + v.lostLeads + ' посещений в месяц могут закончиться без покупки. Оценка недополученной прибыли — ' + v.moneyLost + ' в месяц.'
+        : 'The model estimates that about ' + v.lostLeads + ' visits each month could end without a purchase, with ' + v.moneyLost + ' in potential lost profit.';
+      return { title, text };
+    }
     if (index === 2 && gap < .03 * now.revenue) {
       return { title, text: localized?.['diff.boost.small'] ?? (lang === 'ru'
         ? 'Для вашего масштаба «Ускорения» хватает с запасом. К «Автопилоту» можно вернуться, когда поток обращений вырастет.'
@@ -2032,14 +2664,17 @@
     return { title, text: sentence[index] + (names ? (lang === 'ru' ? ' Основные блоки: ' : ' Main blocks: ') + names + '.' : '') };
   }
 
-  const digits = '\\d+(?:[ \\u202f\\u00a0]\\d{3})*(?:[.,]\\d+)?';
+  const digits = '[−-]?(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?:(?:\\.\\d{3}){2,}|(?:\\.\\d{3})+,\\d+)|\\d+(?:[ \\u202f\\u00a0]\\d{3})*(?:[.,]\\d+)?)(?!\\d)';
   const units = 'тыс[а-я]*|т\\.р\\.?|млн|[кk]|thousand|million|m';
   const quantifier = '(?:около|примерно|порядка|about|around|approximately|~)?\\s*';
   const amount = '(' + digits + ')(?:\\s*(' + units + ')(?![a-zа-я]))?';
-  const englishDigits = /^(?:\d{1,3},)+\d{3}$/;
+  const commaGroups = /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+  const dotGroups = /^-?\d{1,3}(?:(?:\.\d{3}){2,}|(?:\.\d{3})+,\d+)$/;
   function readAmount(value, unit = '') {
-    const clean = value.replace(/\s+/g, '');
-    const numeric = Number(englishDigits.test(clean) ? clean.replace(/,/g, '') : clean.replace(',', '.'));
+    const clean = value.replace(/\s+/g, '').replace('−', '-');
+    const normalized = commaGroups.test(clean) ? clean.replaceAll(',', '')
+      : (dotGroups.test(clean) ? clean.replaceAll('.', '') : clean).replace(',', '.');
+    const numeric = Number(normalized);
     const million = /^(млн|million|m)$/.test(unit);
     return numeric * (million ? 1000000 : unit ? 1000 : 1);
   }
@@ -2067,25 +2702,30 @@
       subscription: /абонемент|подписк|ежемесячн|subscription|membership/,
       b2b: /(?:^|[^а-я])ооо(?:[^а-я]|$)|компани|юрлиц|тендер|\bb2b\b|corporate clients|tenders?/,
       services: /услуг|\bservices?\b/,
+      in_person: /в нашей точке|у стойки|на месте в магазине|в торговой точке|оффлайн-точк|офлайн-точк|in our store|at the counter|at our location|physical location/,
     };
     const models = Object.keys(modelPatterns).filter(model => modelPatterns[model].test(text));
     if (models.length || brief.category) brief.models = models.length ? models : [...categoriesById(catalog)[brief.category].models];
-    const online = /онлайн|удал[её]нн|по видеосвяз|в зуме|zoom|по всей росси|по всему миру|без офиса|интернет-магазин|\bonline\b|remote(?:ly)?|worldwide|no office/.test(text);
-    const offline = /салон|офис|кафе|кофейн|точк[аеуи]|зал[аеу]?\b|приход[яи]т|на мест[еу]|у нас в|адрес|walk[- ]?ins?|our (?:shop|studio|salon|office)|in person/.test(text);
-    if (online || offline) brief.place = online && offline ? 'both' : online ? 'online' : 'offline';
     const names = original.slice(0, 100).match(/«([^»]{1,60})»|“([^”]{1,60})”|"([^"]{1,60})"/);
     if (names) brief.name = names[1] ?? names[2] ?? names[3];
     const checkLabel = '(?:средн[а-я]*\\s+чек|чек|стоимост[а-я]*|average (?:order|ticket)|order value|price|jobs? start at|(?:^|\\s)от)';
-    const check = text.match(new RegExp(checkLabel + '\\s*(?:от|from)?\\s*' + quantifier + '([£$€₽₸])?\\s*' + amount, 'u'));
+    const currencies = { '£': 'GBP', '$': 'USD', '€': 'EUR', '₽': 'RUB', '₸': 'KZT' };
+    const currencyToken = '([£$€₽₸]|(?:aed|aud|byn|cad|chf|cny|eur|gbp|inr|jpy|kzt|rub|try|usd|uzs)(?![a-z]))';
+    const check = text.match(new RegExp(checkLabel + '\\s*(?:от|from)?\\s*' + quantifier +
+      currencyToken + '?\\s*' + amount + '(?:\\s*' + currencyToken + ')?', 'u'));
     if (check) {
-      brief.check = readAmount(check[2], check[3]);
-      const currencies = { '£': 'GBP', '$': 'USD', '€': 'EUR', '₽': 'RUB', '₸': 'KZT' };
-      if (check[1]) brief.currency = currencies[check[1]];
+      const price = readAmount(check[2], check[3]);
+      const currency = check[1] ?? check[4];
+      if (Number.isFinite(price) && price > 0) {
+        brief.check = price;
+        if (currency) brief.currency = currencies[currency] ?? currency.toUpperCase();
+      }
     }
     const revenue = text.match(new RegExp('(?:оборот[а-я]*|turnover|(?:monthly )?revenue)\\s*' + quantifier + amount, 'u'));
-    if (revenue) brief.revenueBand = [300000, 1000000, 5000000, 20000000, Infinity]
-      .findIndex(limit => readAmount(revenue[1], revenue[2]) < limit);
-    const flowWords = 'клиент[а-я]*|заяв[а-я]*|заказ[а-я]*|стриж[а-я]*|запис[а-я]*|обращ[а-я]*|clients?|enquir(?:y|ies)|leads?|customers?|orders?|bookings?|haircuts?|cuts?';
+    const monthlyRevenue = revenue ? readAmount(revenue[1], revenue[2]) : NaN;
+    if (Number.isFinite(monthlyRevenue) && monthlyRevenue >= 0) brief.revenueBand = [300000, 1000000, 5000000, 20000000, Infinity]
+      .findIndex(limit => monthlyRevenue < limit);
+    const flowWords = 'клиент[а-я]*|заяв[а-я]*|заказ[а-я]*|стриж[а-я]*|запис[а-я]*|обращ[а-я]*|визит[а-я]*|посещени[а-я]*|гост[а-я]*|заход[а-я]*|clients?|enquir(?:y|ies)|leads?|customers?|orders?|bookings?|haircuts?|cuts?|visits?|guests?|walk-ins?';
     const period = 'в месяц|в день|per month|a month|monthly|per day|a day|daily';
     const flow = '(?:' + flowWords + ')(?![a-zа-я])';
     const range = '(' + digits + ')(?:\\s*[-–—]\\s*(' + digits + '))?';
@@ -2097,7 +2737,9 @@
     if (volume) {
       const lower = readAmount(volume[1], volume[3]);
       const upper = volume[2] ? readAmount(volume[2], volume[3]) : lower;
-      brief.leads = (lower + upper) / 2 * (/день|day|daily/.test(volume[4] ?? '') ? 26 : 1);
+      if (Number.isFinite(lower) && Number.isFinite(upper) && lower >= 0 && upper >= 0) {
+        brief.leads = (lower + upper) / 2 * (/день|day|daily/.test(volume[4] ?? '') ? 26 : 1);
+      }
     }
     const employees = text.match(/(\d+)\s*(?:мастер[а-я]*|сотрудник[а-я]*|человек|менеджер[а-я]*|employees?|staff|barbers?|people|managers?)(?![a-zа-я])/u);
     if (employees) brief.size = Number(employees[1]) === 1 ? 'solo' : Number(employees[1]) <= 10 ? 'team' : Number(employees[1]) <= 50 ? 'mid' : 'large';
@@ -2105,6 +2747,11 @@
       const records = catalog[field].filter(row => matches(row.keywords).length);
       const values = unique(records.map(row => row.parseAs ?? row.id)).slice(0, field === 'pains' ? 3 : Infinity);
       if (values.length) brief[field] = values;
+    }
+    const profile = profileFor(brief);
+    if (profile) {
+      const defaults = profile === 'appointments' ? ['services', 'booking'] : profile === 'food' ? ['goods'] : [];
+      brief.models = unique([...(brief.models ?? []), 'in_person', ...defaults]);
     }
     if (brief.sources) brief.mainSource = brief.sources[0];
     return { brief, detected: Object.keys(brief) };
@@ -2144,7 +2791,8 @@
       return [key, { ...variant, nodes, edges }];
     }));
     const ai = sanitizeAi(doc.ai, catalog);
-    return { ...doc, ...(doc.version === undefined ? {} : { version: 1 }), variants, ...(ai ? { ai } : { ai: undefined }) };
+    const brief = Object.hasOwn(doc.brief, 'locations') ? { ...doc.brief, locations: normalizeLocations(doc.brief.locations) } : doc.brief;
+    return { ...doc, ...(doc.version === undefined ? {} : { version: 1 }), brief, variants, ...(ai ? { ai } : { ai: undefined }) };
   }
 
 
@@ -2152,12 +2800,21 @@
   // Later levels always contain earlier ones; blocks that exist only in "now" are never touched.
   function rebuild(raw, current, sets, catalog = api.catalog) {
     const blocks = blocksById(catalog);
-    const ok = id => Object.hasOwn(blocks, id) && blocks[id].tier > 0;
-    const base = unique((sets.base ?? []).filter(ok));
-    const boost = unique([...base, ...(sets.boost ?? []).filter(ok)]);
-    const auto = unique([...boost, ...(sets.auto ?? []).filter(ok)]);
+    const brief = normalizeBrief(raw, catalog);
+    const profile = profileFor(brief);
+    const idsFor = (key, level) => {
+      if (!profile) return (sets[key] ?? []).filter(id => Object.hasOwn(blocks, id) && blocks[id].tier > 0);
+      // Suggestions can extend an in-person plan, but should not erase its core or reintroduce unrelated channels.
+      const allowed = new Set(localPlan(brief, catalog, level, profile).candidates);
+      const original = current[key].nodes.map(node => node.block).filter(id => allowed.has(id));
+      return unique([...original, ...(sets[key] ?? []).filter(id => allowed.has(id))]);
+    };
+    const bounded = (ids, level) => profile ? unique(ids).slice(0, bounds[level][1]) : unique(ids);
+    const base = bounded(idsFor('base', 1), 1);
+    const boost = bounded([...base, ...idsFor('boost', 2)], 2);
+    const auto = bounded([...boost, ...idsFor('auto', 3)], 3);
     const lists = { base, boost, auto };
-    const auto3 = layout(connect(makeVariant('auto', auto, catalog), catalog), catalog);
+    const auto3 = layout(connect(makeVariant('auto', auto, catalog), catalog, brief.leak0, profile), catalog);
     const positions = new Map(auto3.nodes.map(node => [node.block, { x: node.x, y: node.y }]));
     const stageOf = node => blocks[node.block].stage;
     const align = variant => {
@@ -2167,8 +2824,8 @@
     };
     return {
       now: current.now,
-      base: align(connect(makeVariant('base', lists.base, catalog), catalog)),
-      boost: align(connect(makeVariant('boost', lists.boost, catalog), catalog)),
+      base: align(connect(makeVariant('base', lists.base, catalog), catalog, brief.leak0, profile)),
+      boost: align(connect(makeVariant('boost', lists.boost, catalog), catalog, brief.leak0, profile)),
       auto: auto3,
     };
   }
@@ -2198,7 +2855,7 @@
   });
 
   api.engine = Object.freeze({
-    normalizeBrief, buildNow, buildVariant, buildAll, economy, compare,
+    profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
     layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi,
     buildDemo: (catalog = api.catalog) => buildAll(demoBrief, catalog),
   });

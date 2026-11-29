@@ -99,5 +99,6 @@ export function renderHome(ctx) {
 
   const startStrip = `<section class="section"><div class="st-strip reveal"><div><h2>${l("Сайт и Telegram-бот за 12 990 ₽", "A website and Telegram bot for 12,990 ₽")}</h2><p>${l("Готовый дизайн, заявки в Telegram, запуск за 1–3 дня. Оплата онлайн.", "Ready design, enquiries in Telegram, live in 1–3 days. Pay online.")}</p></div><a class="button" href="${home}start/" data-goal="start_home">${l("Собрать заказ", "Build my order")}</a></div></section>`;
 
+  if (ctx.parts) return { hero, startStrip, mani, sys };
   return [hero, startStrip, mani, audience, workSec, services, renderOffers(lang, icons, site.ready), sys, process, renderGrowthMapTeaser(lang, home), feature, products, about, team, faq, quiz, book].join("\n");
 }

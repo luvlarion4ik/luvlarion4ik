@@ -11,7 +11,7 @@ export const growthMapText = (lang, key) => copy[lang][key];
 
 export const growthMapAssets = [
   'gm-copy.js', 'gm-catalog.js', 'gm-icons.js', 'gm-engine.js',
-  'gm-canvas.js', 'gm-panel.js', 'gm-app.js'
+  'gm-canvas.js', 'gm-panel.js', 'gm-pdf.js', 'gm-app.js'
 ].map(name => 'growth-map/' + name);
 
 const json = value => JSON.stringify(value).replaceAll('<', '\\u003c');
@@ -34,22 +34,41 @@ export function renderGrowthMapPreview(lang) {
   </svg>`;
 }
 
-export function renderGrowthMapTeaser(lang, home) {
+export function renderGrowthMapTeaser(lang, home, asset) {
   const t = key => esc(growthMapText(lang, key));
   return `<section id="growth-map-teaser" class="section wrap gm-teaser">
     <div><h2>${t('home.teaser.title')}</h2>
       <p>${t('home.teaser.text')}</p>
-      <a class="button" href="${home}growth-map/" data-goal="growthmap_teaser">${t('home.teaser.cta')} <span aria-hidden="true">↗</span></a>
+      <a class="button" href="${home}growth-map/" data-goal="growthmap_teaser">${t('home.teaser.cta')} ${gmIcons.arrow}</a>
     </div>
-    <div class="gm-teaser-art">${renderGrowthMapPreview(lang)}</div>
+    <figure class="gm-teaser-art">
+      <img src="${asset}growth-map/growth-flow.svg" width="600" height="320" alt="" loading="lazy" decoding="async">
+      <figcaption>
+        <ol class="gm-teaser-stages" role="list">
+          ${['entry', 'process', 'pay'].map(stage => `<li>${t(stage)}</li>`).join('')}
+        </ol>
+        <p class="gm-teaser-loss">${t('legend.loss')}</p>
+      </figcaption>
+    </figure>
   </section>`;
 }
 
-export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMap, region, exchangeRates }) {
+export function renderGrowthMapServiceButton(lang, home) {
+  const label = esc(growthMapText(lang, 'home.teaser.title'));
+  return `<a class="button service-growth-map" href="${home}growth-map/" data-goal="growthmap_services">${label}${gmIcons.arrow}</a>`;
+}
+
+export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMap, region, exchangeRates, logo }) {
   const t = key => esc(growthMapText(lang, key));
   const gi = name => gmIcons[name];
-  const action = (id, label, icon) => `<button type="button" data-gm-action="${id}" title="${t(label)}" aria-label="${t(label)}">${icon ?? t(label)}</button>`;
+  const action = (id, label, icon, attributes = '') => `<button type="button" data-gm-action="${id}" title="${t(label)}" aria-label="${t(label)}"${attributes}>${icon ?? t(label)}</button>`;
   const variants = ['now', 'base', 'boost', 'auto'];
+  const guideActions = [
+    ['compare', 'guide.compare', 'guide.compare.text', gi('chart'), 'aria-controls="gm-workspace-panel"'],
+    ['guide-block', 'guide.block', 'guide.block.text', gi('settings'), 'aria-controls="gm-workspace-panel"'],
+    ['pdf', 'pdf.download', 'guide.pdf.text', gi('download'), 'aria-haspopup="dialog"'],
+    ['share', 'act.share', 'guide.share.text', icons.share, 'aria-haspopup="dialog"'],
+  ];
   return `<div class="gm-page">
     <div class="wrap gm-intro">
       <p class="eyebrow">${t('intro.eyebrow')}</p>
@@ -60,7 +79,7 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
         <li>${gi('shield')}${t('trust.local')}</li><li>${gi('clock')}${t('trust.time')}</li>
       </ul>
     </div>
-    <div class="wrap gm-app ym-hide-content" data-gm-app data-telegram="${esc(tg)}" data-portal="${home}cabinet/" data-phase="choose" hidden>
+    <div class="wrap gm-app ym-hide-content" data-gm-app data-gm-logo="${esc(logo)}" data-telegram="${esc(tg)}" data-portal="${home}cabinet/" data-phase="choose" hidden>
       <section class="gm-verdict" data-gm-verdict hidden aria-live="polite"></section>
       <div class="gm-workbench">
         <div class="gm-main">
@@ -80,12 +99,17 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
               </div>
               ${action('3d', 'tb.3d', gi('cube'))}
               ${action('list', 'tb.list', gi('list'))}
-              ${action('panel', 'tb.panel', gi('sidebar'))}
+              ${action('panel', 'tb.panel', gi('sidebar') + `<span class="gm-panel-label">${t('tb.panel')}</span>`, ' aria-controls="gm-workspace-panel" aria-expanded="true"')}
               <details class="gm-menu"><summary aria-label="${t('tb.more')}" title="${t('tb.more')}">${gi('more')}</summary><div>
+                ${action('guide', 'guide.open', null, ' data-gm-guide-menu aria-controls="gm-guide"')}
                 ${action('import', 'act.import')}
                 ${action('reset', 'tb.reset')}
               </div></details>
             </div>
+          </div>
+          <div class="gm-mobile-map-actions">
+            <button type="button" class="gm-secondary" data-gm-action="compare" data-gm-mobile-compare aria-controls="gm-workspace-panel">${gi('chart')}${t('guide.compare')}</button>
+            <button type="button" class="gm-text-button gm-guide-jump" data-gm-action="guide" aria-controls="gm-guide">${t('guide.title')}</button>
           </div>
           <div class="gm-scene">
             <div class="gm-stage" data-gm-stage tabindex="0" role="application" aria-label="${t('intro.eyebrow')}" aria-describedby="gm-keyboard-help"></div>
@@ -94,25 +118,34 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
             <ul class="gm-legend" aria-hidden="true">
               <li data-kind="flow">${t('legend.flow')}</li><li data-kind="loss">${t('legend.loss')}</li><li data-kind="loop">${t('legend.loop')}</li>
             </ul>
-            <aside class="gm-hint" data-gm-hint hidden aria-label="${t('hint.title')}">
-              <strong>${gi('hand')}${t('hint.title')}</strong>
-              <ul><li>${gi('hand')}${t('hint.drag')}</li><li>${gi('route')}${t('hint.link')}</li><li>${gi('plus')}${t('hint.add')}</li><li>${gi('search')}${t('hint.zoom')}</li></ul>
-              <button type="button" class="gm-secondary" data-gm-action="hint">${t('hint.ok')}</button>
-            </aside>
           </div>
           <div class="gm-foot">
             <div class="gm-economy" data-gm-economy></div>
+            <div class="gm-map-actions">
+              <button type="button" class="gm-secondary" data-gm-action="pdf" aria-haspopup="dialog">${gi('download')}${t('pdf.download')}</button>
+              <button type="button" class="gm-secondary" data-gm-action="share" aria-haspopup="dialog">${icons.share}${t('act.share')}</button>
+            </div>
             <button type="button" class="button gm-toolbar-cta" data-gm-action="handoff">${t('act.handoff')}</button>
           </div>
         </div>
-        <aside class="gm-panel" data-gm-panel aria-label="${t('intro.eyebrow')}">
+        <section class="gm-guide" id="gm-guide" data-gm-guide aria-labelledby="gm-guide-title" hidden>
+          <div class="gm-guide-header">
+            <h2 id="gm-guide-title" tabindex="-1">${t('guide.title')}</h2>
+            <button type="button" class="gm-text-button" data-gm-action="guide-hide">${t('guide.hide')}</button>
+          </div>
+          <ul class="gm-guide-actions">
+            ${guideActions.map(([id, label, description, icon, attrs]) => `<li><button type="button" data-gm-action="${id}" ${attrs}>
+              <strong>${icon}${t(label)}</strong><span>${t(description)}</span>
+            </button></li>`).join('')}
+          </ul>
+        </section>
+        <aside class="gm-panel" id="gm-workspace-panel" data-gm-panel aria-label="${t('panel.tabs')}">
           <div class="gm-panel-content" data-gm-panel-content></div>
           <div class="gm-panel-currency" data-gm-currency hidden>${region}</div>
           <div class="gm-panel-actions" data-gm-actions hidden>
             <button type="button" class="button gm-handoff" data-gm-action="handoff">${icons.telegram}${t('act.handoff')}</button>
             <div class="gm-action-links">
               ${action('download', 'act.download')}
-              ${action('share', 'act.share')}
               ${action('save', 'act.cabinet')}
             </div>
           </div>
@@ -120,10 +153,47 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
       </div>
       <div class="gm-feedback" hidden data-gm-feedback>
         <p role="status" data-gm-status></p>
-        <input type="url" data-gm-share-field aria-label="${t('act.share')}" readonly hidden>
+        <input type="url" data-gm-share-field aria-label="${t('act.share.link')}" readonly hidden>
         <a href="${home}cabinet/" data-gm-portal hidden>${t('act.openPortal')}</a>
         <button type="button" data-gm-action="dismiss" aria-label="${t('tb.close')}">×</button>
       </div>
+      <dialog class="gm-dialog gm-pdf-dialog" data-gm-pdf-dialog aria-labelledby="gm-pdf-title">
+        <form method="dialog"><button type="submit" class="gm-dialog-close" aria-label="${t('tb.close')}">×</button></form>
+        <h2 id="gm-pdf-title">${t('pdf.download')}</h2>
+        <p>${t('pdf.description')}</p>
+        <fieldset class="gm-pdf-options">
+          <legend>${t('pdf.variants')}</legend>
+          ${variants.map(key => `<label><input type="checkbox" name="gm-pdf-variant" value="${key}"> ${t('v.' + key)}</label>`).join('')}
+        </fieldset>
+        <fieldset class="gm-pdf-options" data-gm-pdf-formats hidden>
+          <legend>${t('pdf.format')}</legend>
+          <label><input type="radio" name="gm-pdf-format" value="pdf" checked> ${t('pdf.format.combined')}</label>
+          <label><input type="radio" name="gm-pdf-format" value="zip"> ${t('pdf.format.separate')}</label>
+        </fieldset>
+        <fieldset class="gm-pdf-options gm-pdf-sheets">
+          <legend>${t('pdf.paper')}</legend>
+          ${['landscape', 'portrait'].map(orientation => `<label class="gm-pdf-sheet-option">
+            <input type="radio" name="gm-pdf-orientation" value="${orientation}"${orientation === 'landscape' ? ' checked' : ''}>
+            <span><strong>${t('pdf.' + orientation)}</strong><small>${t('pdf.' + orientation + '.size')}</small></span>
+            <i class="gm-pdf-sheet" data-orientation="${orientation}" aria-hidden="true"></i>
+          </label>`).join('')}
+        </fieldset>
+        <p class="gm-pdf-status" role="status" data-gm-pdf-status></p>
+        <a class="button" data-gm-pdf-save hidden download>${gi('download')}<span data-gm-pdf-label>${t('pdf.download')}</span></a>
+      </dialog>
+      <dialog class="gm-dialog gm-share-dialog" data-gm-share-dialog aria-labelledby="gm-share-title">
+        <form method="dialog"><button type="submit" class="gm-dialog-close" aria-label="${t('tb.close')}">×</button></form>
+        <h2 id="gm-share-title">${t('act.share')}</h2>
+        <p>${t('act.share.description')}</p>
+        <input type="url" data-gm-map-url aria-label="${t('act.share.link')}" readonly hidden>
+        <p class="gm-share-note" data-gm-share-note hidden></p>
+        <div class="gm-share-actions">
+          <button type="button" class="button" data-gm-action="copy-map-link" hidden>${t('act.share.copy')}</button>
+          <button type="button" class="gm-secondary" data-gm-action="send-map-link" hidden>${icons.share}${t('act.share.send')}</button>
+          <button type="button" class="gm-secondary" data-gm-action="download" data-gm-share-file hidden>${t('act.share.file')}</button>
+        </div>
+        <p class="gm-share-status" role="status" data-gm-share-status></p>
+      </dialog>
       <input type="file" data-gm-import accept="application/json,.json" hidden>
     </div>
     <section class="wrap gm-about" aria-labelledby="gm-about-title">

@@ -1,18 +1,18 @@
 const services = [
   {
     id: 'agents',
-    ru: ['Мультиагентные системы', 'Начинаем с одного процесса. На пилоте проверяем, как агент работает с вашими данными, затем связываем роли и подключаем системы.'],
-    en: ['Multi-agent systems', 'Start with one workflow. Test an agent on your data, then connect specialist agents and business systems.']
+    ru: ['Мультиагентные системы', 'Проверяем работу агента на ваших данных в одном процессе. По результатам пилота подключаем другие системы и распределяем задачи между агентами.'],
+    en: ['Multi-agent systems', 'We test one agent in a real workflow with your data. The pilot shows what to connect and how to split tasks between agents.']
   },
   {
     id: 'private-ai',
-    ru: ['ИИ на ваших серверах', 'Подбираем модель под нагрузку, разворачиваем её в вашем контуре и настраиваем доступ команды. Оборудование рассчитываем отдельно.'],
-    en: ['On-premise AI', 'We size the model for your workload, deploy it on your infrastructure and configure team access. Hardware is priced separately.']
+    ru: ['ИИ на ваших серверах', 'Подбираем модель под нагрузку, запускаем её на ваших серверах и настраиваем доступ команды. Оборудование оцениваем отдельно.'],
+    en: ['On-premises AI', 'We choose a model for your workload, deploy it on your servers and set up team access. Hardware is priced separately.']
   },
   {
     id: 'web',
-    ru: ['Корпоративные сайты', 'Сайт с понятной структурой услуг, формами заявок и системой управления контентом.'],
-    en: ['Corporate websites', 'A clear service catalogue, enquiry forms and a content management system for your team.']
+    ru: ['Корпоративные сайты', 'Страницы услуг, формы заявок и редактор, в котором команда может менять тексты и цены.'],
+    en: ['Corporate websites', 'Service pages, enquiry forms and an editor for your team to update content.']
   },
   {
     id: 'platform',
@@ -21,8 +21,8 @@ const services = [
   },
   {
     id: 'mini',
-    ru: ['Мини-приложения', 'Каталог, запись или оформление заказа в Telegram, VK, MAX либо в браузере как PWA.'],
-    en: ['Mini apps', 'A catalogue, booking flow or checkout inside Telegram, VK, MAX or a browser-based PWA.']
+    ru: ['Мини-приложения', 'Каталог, запись или оформление заказа в Telegram, VK, MAX либо в отдельном веб-приложении (PWA).'],
+    en: ['Mini apps', 'A catalogue, booking or checkout in Telegram, VK, MAX or a separate web app (PWA).']
   },
   {
     id: 'mobile',
@@ -86,7 +86,7 @@ const modules = [
   ['shop', 'Интернет-магазин', 'Online store'],
   ['automation', 'Telegram- или MAX-бот', 'Telegram or MAX bot', ['Одна платформа, меню, один сценарий и уведомление менеджеру.', 'One platform, a menu, one workflow and manager alerts.']],
   ['assistant', 'ИИ-ассистент', 'AI assistant', ['Одна база знаний и один канал.', 'One knowledge base and one channel.']],
-  ['mini', 'Мини-приложение', 'Mini app', ['Каталог до десяти позиций со сбором заявки.', 'Catalogue of up to ten items with enquiry capture.']],
+  ['mini', 'Мини-приложение', 'Mini app', ['Каталог до десяти позиций и форма заявки.', 'A catalogue of up to ten items and an enquiry form.']],
   ['platform', 'Веб-приложение, личный кабинет или CRM', 'Web app, client portal or custom CRM'],
   ['mobile', 'Мобильное приложение', 'Mobile app'],
   ['agents', 'Мультиагентная система', 'Multi-agent system'],
@@ -96,7 +96,7 @@ const modules = [
   ['security', 'Аудит и меры защиты', 'Security audit and controls', ['Проверка небольшого сайта и отчёт.', 'A review of a small website and a written report.']],
   ['seo', 'SEO-оптимизация', 'SEO', ['Аудит и техническая настройка одного сайта.', 'Audit and technical set-up for one website.']],
   ['geo', 'GEO — видимость в ИИ-поиске', 'GEO — AI search visibility', ['Аудит видимости бренда в ответах ИИ и базовая разметка.', 'Brand visibility audit in AI answers and baseline markup.']],
-  ['support', 'Поддержка / месяц', 'Support / month'],
+  ['support', 'Ежемесячная поддержка', 'Monthly support'],
   ['custom', 'Другая задача', 'Another project']
 ];
 
@@ -205,10 +205,10 @@ export function renderQuiz(lang, telegramURL, overrides = {}, portal = {}) {
         <div class="quiz-options">${typeCards}</div>
         <p role="status" data-selection-needed hidden>${t('Выберите хотя бы одну услугу.', 'Choose at least one service.')}</p>
       </fieldset>
-      <fieldset data-step hidden disabled><legend tabindex="-1" aria-describedby="quiz-progress">${t('Дополнительные параметры', 'Additional requirements')}</legend>
+      <fieldset data-step hidden disabled><legend tabindex="-1" aria-describedby="quiz-progress">${t('Что ещё учесть?', 'Anything else to include?')}</legend>
         <div class="quiz-options">${optionCards}</div>
         <div class="quiz-inputs">
-          <label>${t('Желаемый срок', 'Target delivery')}<select name="timeline">
+          <label>${t('Когда нужен результат?', 'When do you need it?')}<select name="timeline">
             <option value="">${t('Гибкий', 'Flexible')}</option><option value="month">${t('В течение месяца', 'Within a month')}</option><option value="quarter">${t('В течение квартала', 'Within a quarter')}</option>
           </select></label>
           <label>${t('Реферальный код', 'Referral code')}<input type="text" name="referral" maxlength="40" autocomplete="off" spellcheck="false"></label>
@@ -221,8 +221,8 @@ export function renderQuiz(lang, telegramURL, overrides = {}, portal = {}) {
       <p class="quiz-guidance" data-currency-note hidden></p>
       <dl class="quiz-breakdown" data-breakdown></dl>
       <p class="quiz-guidance" data-guidance></p>
-      <div class="quiz-actions"><a class="btn primary" href="${tg}" data-brief>${t('Отправить расчёт в Telegram', 'Send estimate on Telegram')}</a>
-        <a class="btn" href="${portal.url || '#'}" data-portal hidden>${t('Продолжить в кабинете', 'Continue in the portal')}</a>
+      <div class="quiz-actions"><a class="btn primary" href="${tg}" data-brief>${t('Открыть расчёт в Telegram', 'Open the estimate in Telegram')}</a>
+        <a class="btn" href="${portal.url || '#'}" data-portal hidden>${t('Войти в кабинет', 'Sign in to the portal')}</a>
         <button class="btn" type="button" data-copy>${t('Скопировать расчёт', 'Copy estimate')}</button>
         <button class="btn" type="button" data-share>${t('Поделиться', 'Share')}</button>
         <button class="quiz-edit" type="button" data-edit>${t('Изменить ответы', 'Edit answers')}</button>

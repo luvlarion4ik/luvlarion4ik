@@ -7,11 +7,11 @@
   <title>Личный кабинет — Devlarion</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
   <link rel="stylesheet" href="/assets/brand/fonts.css">
-  <link rel="stylesheet" href="%%BASE%%static/account.css">
+  <link rel="stylesheet" href="%%BASE%%static/account.css?v=studio-launch">
   <script src="/assets/theme.js"></script>
-  <script defer src="%%BASE%%static/client.js"></script>
+  <script defer src="%%BASE%%static/client.js?v=studio-launch"></script>
 </head>
-<body data-base="%%BASE%%" data-support="%%SUPPORT%%">
+<body data-base="%%BASE%%">
   <a class="ac-skip" href="#main">К содержанию</a>
   <header class="ac-bar">
     <div class="ac-wrap">
@@ -33,14 +33,31 @@
           <p class="ac-note" data-company hidden></p>
           <p class="ac-note ac-caption" data-login-id hidden></p>
         </div>
-        <div class="ac-hello-actions"><button type="button" class="ac-btn" data-new-request hidden>Новая заявка</button><a class="ac-btn ac-btn--ghost" href="%%SUPPORT%%" data-client-support hidden>Написать команде</a></div>
+        <div class="ac-hello-actions">
+          <a class="ac-btn" href="%%STUDIO_URL%%">Открыть DevLarion Studio</a>
+          <button type="button" class="ac-btn ac-btn--ghost" data-new-request hidden>Новая заявка</button>
+          <a class="ac-btn ac-btn--ghost" href="%%SUPPORT%%">Написать команде в Telegram</a>
+        </div>
       </div>
+      <section class="ac-studio-projects" id="studio-projects" aria-labelledby="ac-studio-projects-title" tabindex="-1" data-studio-projects hidden>
+        <h2 id="ac-studio-projects-title">Мои проекты</h2>
+        <div data-studio-project-list aria-busy="true">
+          <p class="ac-loading" role="status">Загружаем проекты Studio…</p>
+        </div>
+      </section>
       <div data-root aria-busy="true">
         <p class="ac-loading" role="status">Загружаем проекты…</p>
         <noscript><p class="ac-note">Для просмотра проектов включите JavaScript.</p></noscript>
       </div>
     </div>
   </main>
+  <dialog class="ac-dialog ac-launch-dialog" data-studio-launch aria-labelledby="ac-launch-title">
+    <header class="ac-launch-head">
+      <div><h2 id="ac-launch-title">Запуск проекта</h2><p class="ac-note" data-launch-name></p></div>
+      <button class="ac-btn ac-btn--ghost" type="button" data-launch-close autofocus>Закрыть</button>
+    </header>
+    <div class="ac-launch-body" data-launch-body></div>
+  </dialog>
   <dialog class="ac-dialog" data-profile-dialog aria-labelledby="ac-profile-title">
     <form method="dialog" class="ac-stack" data-profile-form>
       <h2 id="ac-profile-title">Профиль</h2>

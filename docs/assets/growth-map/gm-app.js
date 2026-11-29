@@ -16,15 +16,29 @@
   const variants = ['now', 'base', 'boost', 'auto'];
   const mapsKey = 'devlarion-growth-maps';
   const activeKey = 'devlarion-growth-map-active';
+  const guideKey = 'devlarion-growth-map-guide-seen';
   const format = 'devlarion.growthmap';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const stage = find('[data-gm-stage]');
+  const guide = find('[data-gm-guide]');
   const actions = find('[data-gm-actions]');
   const importField = find('[data-gm-import]');
   const shareField = find('[data-gm-share-field]');
+  const shareDialog = find('[data-gm-share-dialog]');
+  const shareUrlField = find('[data-gm-map-url]');
+  const shareStatus = find('[data-gm-share-status]');
+  const shareNote = find('[data-gm-share-note]');
+  const shareFile = find('[data-gm-share-file]');
+  const shareCopy = action('copy-map-link');
+  const shareSend = action('send-map-link');
   const feedback = find('[data-gm-feedback]');
   const status = find('[data-gm-status]');
   const portalLink = find('[data-gm-portal]');
+  const pdfDialog = find('[data-gm-pdf-dialog]');
+  const pdfStatus = find('[data-gm-pdf-status]');
+  const pdfSave = find('[data-gm-pdf-save]');
+  const pdfLabel = find('[data-gm-pdf-label]');
+  const pdfFormats = find('[data-gm-pdf-formats]');
   const fileLimit = 400000;
   const sessionGoals = new Set();
   const demoBrief = { ...engine.demoBrief, name: t('mode.demo.name') };
@@ -45,6 +59,7 @@
   let tab = 'compare';
   let selected = '';
   let volume = false;
+  let listBeforeVolume = false;
   let list = false;
   let example = false;
   let shared = false;
@@ -54,29 +69,115 @@
   let scanTimers = [];
   let saveTimer, economyTimer;
   let storageWarned = false;
+  let guideShown = false;
 
   // Optional AI layer (content/site.json → growthMap.ai = "on" + endpoint). Every failure falls back to the local engine.
   const aiBase = String(config.endpoint || '').replace(/\/+$/, '');
   const aiOn = config.ai === 'on' && /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$))/.test(aiBase);
   const aiPref = (key, fallback) => { try { const v = sessionStorage.getItem(key); return v === null ? fallback : v === '1'; } catch { return fallback; } };
   const aiSave = (key, value) => { try { sessionStorage.setItem(key, value ? '1' : '0'); } catch {} };
-  let aiConsent = aiPref('devlarion-gm-ai', true);
+  let aiConsent = aiPref('devlarion-gm-ai', false);
   let aiTextConsent = aiPref('devlarion-gm-ai-text', false);
   let aiPending = false;
   let aiAbort = null;
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  let captchaScript;
+  function loadCaptcha() {
+    if (window.ddgcaptcha) return Promise.resolve(window.ddgcaptcha);
+    captchaScript ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      const timer = setTimeout(fail, 10000);
+      function fail() {
+        clearTimeout(timer);
+        script.remove();
+        captchaScript = undefined;
+        reject(new Error('captcha script unavailable'));
+      }
+      script.async = true;
+      script.src = 'https://captcha.ddos-guard.net/static/api.js?render=explicit&hl=' + (lang === 'en' ? 'en' : 'ru');
+      script.onload = () => {
+        if (!window.ddgcaptcha) return fail();
+        clearTimeout(timer);
+        resolve(window.ddgcaptcha);
+      };
+      script.onerror = fail;
+      document.head.append(script);
+    });
+    return captchaScript;
+  }
+
+  function captchaToken(siteKey, signal) {
+    signal.throwIfAborted();
+    return new Promise(resolve => {
+      const overlay = document.createElement('div');
+      overlay.className = 'gm-captcha-overlay';
+      overlay.innerHTML = '<section class="gm-dialog gm-captcha" role="dialog" aria-modal="true" aria-labelledby="gm-captcha-title">' +
+        '<h2 id="gm-captcha-title"></h2><div id="gm-captcha-widget"></div><p role="status"></p>' +
+        '<button type="button" class="button"></button></section>';
+      overlay.querySelector('h2').textContent = lang === 'en' ? 'Verify to use AI' : 'Пройдите проверку для работы с ИИ';
+      const status = overlay.querySelector('p');
+      status.textContent = lang === 'en' ? 'Loading verification…' : 'Загружаем проверку…';
+      const cancel = overlay.querySelector('button');
+      cancel.textContent = lang === 'en' ? 'Continue without AI' : 'Продолжить без ИИ';
+      const focus = document.activeElement;
+      const wasInert = root.inert;
+      let widget;
+
+      function finish(token) {
+        if (!overlay.isConnected) return;
+        signal.removeEventListener('abort', abort);
+        if (widget !== undefined) window.ddgcaptcha.remove(widget);
+        overlay.remove();
+        root.inert = wasInert;
+        if (focus instanceof HTMLElement && focus.isConnected) focus.focus({ preventScroll: true });
+        resolve(token);
+      }
+      function abort() { finish(); }
+      signal.addEventListener('abort', abort, { once: true });
+      cancel.addEventListener('click', abort);
+      overlay.addEventListener('keydown', event => { if (event.key === 'Escape') abort(); });
+      root.inert = true;
+      document.body.append(overlay);
+      cancel.focus();
+      loadCaptcha().then(api => api.ready(() => {
+        if (!overlay.isConnected) return;
+        widget = api.render('#gm-captcha-widget', { sitekey: siteKey, callback: finish }, false);
+        status.textContent = '';
+      })).catch(() => {
+        status.textContent = lang === 'en' ? 'Verification is unavailable.' : 'Проверка недоступна.';
+      });
+    });
+  }
+
   async function aiCall(path, body, timeout = 28000) {
     aiAbort?.abort();
     const controller = aiAbort = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    const requestBody = JSON.stringify(body);
+    async function send(token) {
+      const headers = { 'content-type': 'application/json' };
+      if (token) headers['x-studio-captcha'] = token;
+      const timer = setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await fetch(aiBase + path, {
+          method: 'POST', headers, body: requestBody, signal: controller.signal,
+        });
+        const data = await response.json().catch(() => null);
+        return { response, data };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     try {
-      const response = await fetch(aiBase + path, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('http ' + response.status);
-      return await response.json();
+      let { response, data } = await send();
+      if (response.status === 403 && data?.code === 'captcha_required' && typeof data.siteKey === 'string' && data.siteKey) {
+        const token = await captchaToken(data.siteKey, controller.signal);
+        if (!token) throw new Error('verification cancelled');
+        ({ response, data } = await send(token));
+      }
+      if (!response.ok || !data) throw new Error('http ' + response.status);
+      return data;
     } finally {
-      clearTimeout(timer);
+      if (aiAbort === controller) aiAbort = null;
     }
   }
   const briefFields = ['category', 'niche', 'nicheCustom', 'models', 'items', 'check', 'cycle', 'size', 'revenueBand', 'leads',
@@ -110,19 +211,47 @@
     if (typeof raw.currency === 'string' && /^[A-Z]{3}$/.test(raw.currency)) out.currency = raw.currency;
     return out;
   }
-  function analyzePayload(generated) {
+  function publicLocationMetrics(locations) {
+    const report = engine.locationSummary?.(locations);
+    if (!report?.locations.length) return undefined;
+    const points = report.locations.map((point, index) => ({
+      point: index + 1,
+      visits: point.visits,
+      sales: point.sales,
+      averageCheck: point.averageCheck,
+      campaignTotals: { spend: point.spend, reach: point.reach, leads: point.leads },
+      campaigns: point.campaigns.map(({ channel, spend, reach, leads }) => ({ channel, spend, reach, leads })),
+    }));
+    return { totals: report.totals, coverage: report.coverage, points };
+  }
+
+  function analyzePayload(generated, previous) {
     const { economies } = engine.compare(generated.brief, generated.variants, catalog, { lang, money, pricing });
+    const brief = publicBrief(generated.brief);
+    brief.locationMetrics = publicLocationMetrics(generated.brief.locations);
+    if (previous && brief.locationMetrics &&
+        JSON.stringify(previous.brief.locations) !== JSON.stringify(generated.brief.locations)) {
+      brief.refinement = {
+        previousBrief: publicBrief(previous.brief),
+        previousTotals: engine.locationSummary?.(previous.brief.locations)?.totals,
+        previousAnalysis: previous.ai ? { headline: previous.ai.headline, reasons: previous.ai.reasons } : undefined,
+      };
+    }
     const pick = row => ({
       revenue: Math.round(row.revenue), profit: Math.round(row.profit), growth: Math.round(row.growth * 100) / 100,
       yearProfit: Math.round(row.yearProfit || 0), payback: row.payback, weeks: row.weeks,
       price: row.price.quote ? 'quote' : [Math.round(row.price.min), Math.round(row.price.max)],
       lostLeads: Math.round(row.projectedLostLeads), hours: Math.round(row.hours || 0),
     });
-    return {
-      lang, currency: 'RUB', brief: publicBrief(generated.brief),
+    const payload = {
+      lang, currency: 'RUB', brief,
       variants: Object.fromEntries(variants.map(key => [key, [...new Set(generated.variants[key].nodes.map(node => node.block))]])),
       economy: { ...Object.fromEntries(variants.map(key => [key, pick(economies[key])])), leaking: Math.round(economies.now.leaking) },
     };
+    if (brief.locationMetrics && new TextEncoder().encode(JSON.stringify(payload)).byteLength > 19000) {
+      brief.locationMetrics.points = brief.locationMetrics.points.map(({ campaigns, ...point }) => point);
+    }
+    return payload;
   }
   function applyAi(generated, result) {
     if (!result || typeof result !== 'object' || !result.variants) return;
@@ -154,9 +283,11 @@
     const region = window.devlarionRegion;
     const currency = region?.currency ?? 'RUB';
     const amount = Number(rubles) * (region?.rate ?? 1);
+    const nearest = Math.round(amount);
+    const integer = Math.abs(amount - nearest) <= Math.abs(amount) * Number.EPSILON * 2 ? nearest : Math.ceil(amount);
     const formatted = new Intl.NumberFormat(lang, {
       currency, style: 'currency', maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(integer);
     return (currency === 'RUB' ? '' : '≈ ') + formatted;
   }
 
@@ -235,7 +366,7 @@
   }
 
   const displayName = record => record?.brief?.name || t('act.nameFallback');
-  const readOnly = () => example || volume;
+  const readOnly = () => volume;
 
   // Verdict: the answer to "where am I losing money" comes before the map. Numbers are the engine's.
   const verdictBox = root.querySelector('[data-gm-verdict]');
@@ -304,7 +435,7 @@
     action('reset').disabled = !isMap || readOnly();
     action('3d').setAttribute('aria-pressed', String(volume));
     action('3d').setAttribute('aria-label', t(volume ? 'tb.3d.exit' : 'tb.3d'));
-    action('3d').title = t(volume ? 'tb.3d.exit' : 'tb.3d');
+    action('3d').title = t(volume ? 'tb.3d.hint' : 'tb.3d');
     action('list').setAttribute('aria-pressed', String(list));
     action('list').setAttribute('aria-label', t(list ? 'tb.map' : 'tb.list'));
     action('list').title = t(list ? 'tb.map' : 'tb.list');
@@ -338,6 +469,16 @@
     return copy;
   }
 
+  function showGuideOnce() {
+    if (guideShown) return false;
+    guideShown = true;
+    try {
+      if (localStorage.getItem(guideKey)) return false;
+      localStorage.setItem(guideKey, '1');
+    } catch {}
+    return true;
+  }
+
   function openMap(record, options = {}) {
     clearTimeout(economyTimer);
     doc = record;
@@ -351,10 +492,11 @@
     detected = [];
     selected = '';
     volume = false;
-    list = matchMedia('(max-width: 640px)').matches;
+    list = false;
     canvas.setVolume(false);
     canvas.setList(list);
     historyByVariant = {};
+    guide.hidden = !(options.introduce && showGuideOnce());
     revise();
     render({ fit: true, animate: true });
     if (options.reveal) {
@@ -406,7 +548,7 @@
     if (aiPending) { aiAbort?.abort(); aiPending = false; }
     scanTimers.forEach(clearTimeout);
     scanTimers = [];
-    openMap(pending, { reveal: true });
+    openMap(pending, { reveal: true, introduce: true });
     pending = null;
   }
 
@@ -445,7 +587,7 @@
       return;
     }
     goal('ai_analyze', true);
-    const request = aiCall('/analyze', analyzePayload(generated))
+    const request = aiCall('/analyze', analyzePayload(generated, doc))
       .then(result => { if (pending === generated && phase === 'scan') applyAi(generated, result); })
       .catch(() => {});
     Promise.all([request, wait(reduced.matches ? 0 : 4800)]).then(() => {
@@ -515,7 +657,6 @@
     node.y = placed.y;
     selected = node.id;
     tab = 'block';
-    root.classList.remove('is-panel-collapsed');
     commitVariant({ nodes, edges: current.edges }, { added: true });
   }
 
@@ -529,9 +670,17 @@
 
   function toggleVolume(enabled = !volume) {
     volume = enabled;
-    if (volume) { list = false; canvas.setList(false); }
+    if (volume) {
+      listBeforeVolume = list;
+      list = false;
+      canvas.setList(false);
+    }
     canvas.setVolume(volume);
     if (volume) goal('3d');
+    else if (listBeforeVolume) {
+      list = true;
+      canvas.setList(true);
+    }
     render();
   }
 
@@ -580,7 +729,7 @@
     }
   }
 
-  async function shareURL(record, limit = 6000, forceCompact = false) {
+  async function shareURL(record, { limit = 6000, forceCompact = false, preserveActive = false } = {}) {
     const origin = location.origin + location.pathname;
     const linkTo = async item => origin + '#map=' + await encode(item);
     if (!forceCompact) {
@@ -589,7 +738,11 @@
     }
     const { variants: options, ...briefOnly } = record;
     const activeOnly = await linkTo({ ...briefOnly, compact: true, variants: { [record.active]: options[record.active] } });
-    return { url: activeOnly.length <= limit ? activeOnly : await linkTo({ ...briefOnly, compact: true }), shortened: true };
+    if (activeOnly.length <= limit || preserveActive) return { url: activeOnly, shortened: true };
+    const onlyBrief = await linkTo({ ...briefOnly, compact: true });
+    if (onlyBrief.length <= limit || !briefOnly.brief.locations?.length) return { url: onlyBrief, shortened: true };
+    const { locations, locationFacts, ...compactBrief } = briefOnly.brief;
+    return { url: await linkTo({ ...briefOnly, brief: compactBrief, compact: true }), shortened: true };
   }
 
   function importRecord(data) {
@@ -648,6 +801,102 @@
     notify('act.cabinet.done', { portal: true });
   }
 
+  let pdfAbort;
+  let pdfTimer;
+
+  function releasePdf() {
+    pdfAbort?.abort();
+    clearTimeout(pdfTimer);
+    const previous = pdfSave.getAttribute('href');
+    pdfSave.removeAttribute('href');
+    pdfSave.hidden = true;
+    if (previous) setTimeout(() => URL.revokeObjectURL(previous), 5000);
+  }
+
+  function updatePdf(delay = 140) {
+    releasePdf();
+    const keys = [...pdfDialog.querySelectorAll('[name="gm-pdf-variant"]:checked')].map(input => input.value);
+    pdfFormats.hidden = keys.length < 2;
+    if (!keys.length) {
+      pdfStatus.textContent = t('pdf.empty');
+      return;
+    }
+    const orientation = pdfDialog.querySelector('[name="gm-pdf-orientation"]:checked').value;
+    const mode = keys.length === 1 ? 'single' : pdfFormats.querySelector('[name="gm-pdf-format"]:checked').value;
+    pdfStatus.textContent = t('pdf.preparing');
+    pdfAbort = new AbortController();
+    const { signal } = pdfAbort;
+    pdfTimer = setTimeout(() => preparePdf(signal, keys, orientation, mode), delay);
+  }
+
+  async function preparePdf(signal, keys, orientation, mode) {
+    const current = () => !signal.aborted && pdfDialog.open;
+    if (!current()) return;
+    try {
+      const { brief, variants: maps, active } = doc;
+      const report = engine.compare(brief, maps, catalog, { lang, money, pricing });
+      const options = {
+        catalog, rows: variants.map(key => report.economies[key]), lang, t, money,
+        logo: root.dataset.gmLogo, portrait: orientation === 'portrait', name: brief.name, example, brief,
+        comparison: report, baseline: maps.now,
+        locationSummary: engine.locationSummary?.(brief.locations), explanations: panel.reportCopy?.(), signal,
+      };
+      const exportStage = document.createElement('div');
+      const exportCanvas = keys.some(key => key !== active) ? createCanvas(exportStage, { lang, catalog, t, exportOnly: true }) : null;
+      const existing = maps.now.nodes.map(node => node.block);
+      const scenarios = keys.map(key => ({
+        variant: maps[key],
+        stage: () => {
+          signal.throwIfAborted();
+          if (key === active) return stage;
+          exportCanvas.render(maps[key], { brief, existing, animate: false, locked: true, economy: report.economies[key] });
+          return exportStage;
+        },
+      }));
+      let blob;
+      let filename;
+      let label;
+      if (mode === 'pdf') {
+        blob = await window.DevlarionGM.createGrowthMapCombinedPdf(options, scenarios);
+        filename = `devlarion-growth-map-comparison-${orientation}.pdf`;
+        label = t('pdf.combined');
+      } else {
+        const files = [];
+        for (const scenario of scenarios) {
+          if (!current()) return;
+          if (mode === 'zip') pdfStatus.textContent = t('pdf.progress', { current: files.length + 1, total: scenarios.length });
+          const { variant, stage: renderStage } = scenario;
+          const pdf = await window.DevlarionGM.createGrowthMapPdf({ ...options, variant, stage: renderStage() });
+          files.push({ name: `devlarion-growth-map-${variant.key}-${orientation}.pdf`, blob: pdf });
+        }
+        if (!current()) return;
+        blob = mode === 'zip' ? await window.DevlarionGM.createGrowthMapArchive(files) : files[0].blob;
+        filename = mode === 'zip' ? `devlarion-growth-map-${orientation}.zip` : files[0].name;
+        label = mode === 'zip' ? t('pdf.archive', { count: files.length }) : t('pdf.download');
+      }
+      if (!current()) return;
+      pdfSave.href = URL.createObjectURL(blob);
+      pdfSave.download = filename;
+      pdfLabel.textContent = label;
+      pdfSave.hidden = false;
+      pdfStatus.textContent = '';
+    } catch {
+      if (current()) pdfStatus.textContent = t('pdf.error');
+    }
+  }
+
+  function openPdf() {
+    if (phase !== 'map' || !comparison || !pdfDialog || pdfDialog.open) return;
+    for (const input of pdfDialog.querySelectorAll('[name="gm-pdf-variant"]')) input.checked = input.value === doc.active;
+    pdfFormats.querySelector('[name="gm-pdf-format"][value="pdf"]').checked = true;
+    pdfDialog.showModal();
+    updatePdf(0);
+  }
+
+  pdfDialog?.addEventListener('change', () => updatePdf());
+  pdfDialog?.addEventListener('close', () => { if (!pdfDialog.open) releasePdf(); });
+  pdfSave?.addEventListener('click', () => goal('pdf'));
+
   function download() {
     const slug = doc.brief.name.toLocaleLowerCase(lang).replace(/[^\p{Letter}\p{Number}]+/gu, '-').replace(/^-|-$/g, '');
     const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }));
@@ -661,22 +910,65 @@
     goal('download');
   }
 
-  async function copyLink() {
-    const link = shareURL(doc);
+  let shareRequest = 0;
+  const currentShare = request => shareDialog.open && request === shareRequest;
+  const shareData = url => ({ title: t('intro.eyebrow'), url });
+
+  async function openShare() {
+    if (phase !== 'map' || !doc || shareDialog.open) return;
+    const request = ++shareRequest;
+    shareUrlField.value = '';
+    shareUrlField.hidden = shareNote.hidden = shareFile.hidden = shareCopy.hidden = shareSend.hidden = true;
+    shareSend.disabled = false;
+    shareStatus.textContent = t('act.share.preparing');
+    shareDialog.showModal();
     try {
-      if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
-        const contents = link.then(({ url }) => new Blob([url], { type: 'text/plain' }));
-        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': contents })]);
-      } else {
-        await navigator.clipboard.writeText((await link).url);
-      }
-      const { shortened } = await link;
-      notify(shortened ? 'act.share.short' : 'act.share.done');
+      const { url, shortened } = await shareURL(doc, { preserveActive: true });
+      if (!currentShare(request)) return;
+      shareUrlField.value = url;
+      shareUrlField.hidden = shareCopy.hidden = false;
+      shareNote.textContent = shortened ? t('act.share.short') : '';
+      shareNote.hidden = shareFile.hidden = !shortened;
+      shareSend.hidden = typeof navigator.share !== 'function' ||
+        (typeof navigator.canShare === 'function' && !navigator.canShare(shareData(url)));
+      shareStatus.textContent = '';
     } catch {
-      const { url, shortened } = await link;
-      notify(shortened ? 'act.share.short' : 'act.share.error', { link: url });
+      if (!currentShare(request)) return;
+      shareFile.hidden = false;
+      shareStatus.textContent = t('act.share.unavailable');
     }
-    goal('share');
+  }
+
+  async function copyMapLink() {
+    const request = shareRequest;
+    const url = shareUrlField.value;
+    if (!shareDialog.open || !url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (currentShare(request)) shareStatus.textContent = t('act.share.done');
+      goal('share');
+    } catch {
+      if (!currentShare(request)) return;
+      shareUrlField.focus();
+      shareUrlField.select();
+      shareStatus.textContent = t('act.share.error');
+    }
+  }
+
+  async function sendMapLink() {
+    const request = shareRequest;
+    const url = shareUrlField.value;
+    if (!shareDialog.open || !url || shareSend.hidden) return;
+    shareSend.disabled = true;
+    try {
+      await navigator.share(shareData(url));
+      if (currentShare(request)) shareDialog.close();
+      goal('share');
+    } catch (error) {
+      if (currentShare(request) && error.name !== 'AbortError') shareStatus.textContent = t('act.share.sendError');
+    } finally {
+      if (currentShare(request)) shareSend.disabled = false;
+    }
   }
 
   function telegramText(record, shareUrl) {
@@ -709,7 +1001,7 @@
     let body = telegramText(record, full.url);
     if (encodeURIComponent(body).length > 3500) {
       const remainder = 3500 - encodeURIComponent(telegramText(record, '')).length;
-      const compact = await shareURL(record, remainder - 18, true);
+      const compact = await shareURL(record, { limit: remainder - 18, forceCompact: true });
       body = telegramText(record, compact.url);
     }
     const destination = new URL(root.dataset.telegram);
@@ -718,42 +1010,71 @@
     goal('handoff');
   }
 
-  const hintBox = find('[data-gm-hint]');
-  const hintKey = 'devlarion-gm-hint';
-  const hintSeen = () => { try { return localStorage.getItem(hintKey) === '1'; } catch { return false; } };
-  let hintTimer = 0;
-  function dismissHint() {
-    clearTimeout(hintTimer);
-    if (hintBox) hintBox.hidden = true;
-    try { localStorage.setItem(hintKey, '1'); } catch {}
+  function setPanelCollapsed(collapsed) {
+    root.classList.toggle('is-panel-collapsed', collapsed);
+    action('panel').setAttribute('aria-expanded', String(!collapsed));
   }
-  new MutationObserver(() => {
-    if (!hintBox) return;
-    if (root.dataset.phase === 'map' && !example && !hintSeen() && hintBox.hidden && !hintBox.dataset.shown) {
-      hintBox.dataset.shown = '1';
-      setTimeout(() => { hintBox.hidden = false; hintTimer = setTimeout(dismissHint, 16000); }, 1800);
-    } else if (root.dataset.phase !== 'map') hintBox.hidden = true;
-  }).observe(root, { attributes: true, attributeFilter: ['data-phase'] });
+
+  function openPanelTab(nextTab) {
+    if (phase !== 'map') return;
+    tab = nextTab;
+    refreshPanel();
+    if (panel.showOnMobile()) return;
+    setPanelCollapsed(false);
+    find('[data-gm-panel] [role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+  }
+
+  function openGuideBlock() {
+    if (phase !== 'map') return;
+    if (volume) toggleVolume(false);
+    const { nodes } = doc.variants[doc.active];
+    const node = nodes.find(item => item.id === selected) || nodes.find(item => catalog.byId[item.block]?.settings) || nodes[0];
+    if (node) {
+      selected = node.id;
+      canvas.setSelected(selected);
+    }
+    openPanelTab(node ? 'block' : 'blocks');
+  }
+
+  function showGuide() {
+    if (phase !== 'map') return;
+    guide.hidden = false;
+    guide.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
+    guide.querySelector('h2').focus({ preventScroll: true });
+  }
+
+  function hideGuide() {
+    guide.hidden = true;
+    action('pdf').focus({ preventScroll: true });
+  }
 
   const toolbarHandlers = {
     undo: () => restoreHistory('undo'),
     redo: () => restoreHistory('redo'),
     layout: () => { commitVariant({ ...engine.layout(doc.variants[doc.active], catalog, { force: true }), edited: true }); canvas.fit(); },
-    fit: () => canvas.fit(),
-    hint: () => dismissHint(),
-    panel: () => { root.classList.toggle('is-panel-collapsed'); root.querySelector('[data-gm-action="panel"]')?.setAttribute('aria-pressed', String(root.classList.contains('is-panel-collapsed'))); },
+    fit: () => canvas.fitOverview(),
+    panel: () => {
+      if (panel.showOnMobile()) return;
+      setPanelCollapsed(!root.classList.contains('is-panel-collapsed'));
+    },
+    compare: () => openPanelTab('compare'), guide: showGuide, 'guide-block': openGuideBlock, 'guide-hide': hideGuide,
     minus: () => canvas.zoomBy(1 / 1.18),
     plus: () => canvas.zoomBy(1.18),
     '3d': () => toggleVolume(),
     list: () => {
+      if (volume) {
+        listBeforeVolume = true;
+        toggleVolume(false);
+        return;
+      }
       list = !list;
-      if (list && volume) toggleVolume(false);
       canvas.setList(list);
       render();
     },
     reset: () => resetVariant(),
     import: () => importField.click(),
-    download, share: copyLink, handoff, save: () => saveCopy(true), dismiss: () => notify(''),
+    pdf: openPdf, download, share: openShare, 'copy-map-link': copyMapLink, 'send-map-link': sendMapLink,
+    handoff, save: () => saveCopy(true), dismiss: () => notify(''),
   };
 
   root.addEventListener('click', event => {
@@ -809,7 +1130,7 @@
     const rate = currency === 'RUB' ? 1 : selectedRegion?.currency === currency
       ? selectedRegion.rate : exchangeRates[currency]?.rate;
     draft = { ...parsed.brief, currency };
-    if (Number.isFinite(draft.check) && rate > 0) draft.check = Math.round(draft.check / rate);
+    if (Number.isFinite(draft.check) && rate > 0) draft.check = draft.check / rate;
     else if (Number.isFinite(draft.check)) delete draft.check;
     detected = parsed.detected;
     step = 1;
@@ -840,7 +1161,7 @@
   on('select', ({ id }) => {
     if (phase !== 'map') return;
     selected = id ?? '';
-    if (selected) { tab = 'block'; root.classList.remove('is-panel-collapsed'); }
+    if (selected) tab = 'block';
     else if (tab === 'block') tab = 'compare';
     refreshPanel();
   });
@@ -851,6 +1172,7 @@
   });
   on('settings', ({ id, settings }) => updateNodes([id], node => ({ ...node, settings })));
   on('connect', ({ from, to }) => { if (!readOnly()) canvas.connect(from, to); });
+  on('reconnect', ({ id, to }) => { if (!readOnly()) canvas.reconnect(id, to); });
   on('zoom', ({ scale }) => { find('[data-gm-zoom]').textContent = Math.round(scale * 100) + '%'; });
   on('volume', ({ enabled }) => { if (enabled !== volume) toggleVolume(enabled); });
   on('restore', () => resetVariant(false));
@@ -862,7 +1184,7 @@
   });
 
   document.addEventListener('keydown', event => {
-    if (phase !== 'map' || event.target.closest('input,select,textarea,[contenteditable]')) return;
+    if (phase !== 'map' || pdfDialog?.open || shareDialog.open || event.target.closest('input,select,textarea,[contenteditable]')) return;
     if (/^[1-4]$/.test(event.key)) chooseVariant(variants[Number(event.key) - 1]);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !readOnly()) {
       event.preventDefault();

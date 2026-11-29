@@ -42,7 +42,7 @@
     revenueLabel.textContent = (ru ? 'Дополнительная выручка: ' : 'Additional revenue: ')
       + money.format(revenue * region.rate) + (ru ? ' в месяц' : ' per month');
     monthsLabel.textContent = duration
-      ? (ru ? 'Пакет окупается примерно за ' : 'Estimated payback: ') + duration
+      ? (ru ? 'Расчётный срок окупаемости — ' : 'Estimated payback is ') + duration
       : '';
   }
 

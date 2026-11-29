@@ -25,12 +25,16 @@
   };
   const svg = (tag, properties = {}) => attrs(document.createElementNS(SVG, tag), properties);
   const midpoint = (a, b) => point((a.x + b.x) / 2, (a.y + b.y) / 2);
-  const curve = (start, end) => {
-    const dx = Math.max(60, Math.abs(end.x - start.x) * .45);
-    return `M${start.x} ${start.y} C${start.x + dx} ${start.y},${end.x - dx} ${end.y},${end.x} ${end.y}`;
+  const curve = (start, end, vertical = false) => {
+    if (vertical) {
+      const middle = (start.y + end.y) / 2;
+      return `M${start.x} ${start.y} C${start.x} ${middle},${end.x} ${middle},${end.x} ${end.y}`;
+    }
+    const middle = (start.x + end.x) / 2;
+    return `M${start.x} ${start.y} C${middle} ${start.y},${middle} ${end.y},${end.x} ${end.y}`;
   };
 
-  gm.createCanvas = (stage, { lang, catalog, t }) => {
+  gm.createCanvas = (stage, { lang, catalog, t, exportOnly = false }) => {
     const blocks = byId(catalog.blocks);
     const stageData = byId(catalog.stages);
     const mainStages = ['traffic', 'entry', 'capture', 'process', 'pay', 'deliver', 'retain'];
@@ -69,6 +73,8 @@
     let mapPointer = null;
     let draggingBlock = null;
     let cameraAnimation;
+    let volumeTransition;
+    let appliedScale;
     let newBadgeTimeout;
 
     const background = html('div', 'gm-bg');
@@ -93,7 +99,11 @@
     edgeAction.hidden = true;
     edgeAction.setAttribute('aria-label', t('canvas.disconnect'));
     edgeAction.title = t('canvas.disconnect');
-    world.append(lanes, connections, guides, shadows, nodeList, edgeAction);
+    const edgeEndpoint = html('span', 'gm-edge-endpoint');
+    edgeEndpoint.hidden = true;
+    edgeEndpoint.title = t('canvas.reconnect');
+    edgeEndpoint.setAttribute('aria-hidden', 'true');
+    world.append(lanes, connections, guides, shadows, nodeList, edgeAction, edgeEndpoint);
     const minimap = html('div', 'gm-minimap');
     const miniSvg = svg('svg', { viewBox: '0 0 160 100', 'aria-hidden': 'true' });
     const miniNodes = svg('g');
@@ -264,22 +274,18 @@
           d: `M${x1} ${a.y} C${x1 + 28} ${a.y},${x1 + 27} ${y - 24},${x1} ${y} C${x1} ${y + 110},${x2} ${y + 110},${x2} ${y} C${x2 - 27} ${y - 24},${x2 - 28} ${b.y},${x2} ${b.y}`
         };
       }
-      if (edge.kind === 'data') {
+      const vertical = (edge.kind === 'data' && Math.abs(b.y - a.y) >= (from.h + to.h) / 2) || from.node.x === to.node.x;
+      if (vertical) {
+        const goesDown = a.y < b.y;
         a.x -= nodeWidth / 2;
-        a.y += from.h / 2;
         b.x += nodeWidth / 2;
-        b.y -= to.h / 2;
-        return { a, b, center: midpoint(a, b), d: `M${a.x} ${a.y} L${b.x} ${b.y}` };
+        a.y += (goesDown ? 1 : -1) * from.h / 2;
+        b.y -= (goesDown ? 1 : -1) * to.h / 2;
+      } else if (from.node.x > to.node.x) {
+        a.x -= nodeWidth;
+        b.x += nodeWidth;
       }
-      if (from.node.x === to.node.x) {
-        a.x -= nodeWidth / 2;
-        a.y += from.h / 2;
-        b.x += nodeWidth / 2;
-        b.y -= to.h / 2;
-        const center = midpoint(a, b);
-        return { a, b, center, d: `M${a.x} ${a.y} C${a.x} ${center.y},${b.x} ${center.y},${b.x} ${b.y}` };
-      }
-      return { a, b, center: midpoint(a, b), d: curve(a, b) };
+      return { a, b, center: midpoint(a, b), d: curve(a, b, vertical) };
     }
 
     function drawLink(edge) {
@@ -288,6 +294,8 @@
       for (const path of link.paths) path.setAttribute('d', shape.d);
       attrs(link.gradient, { x1: shape.a.x, y1: shape.a.y, x2: shape.b.x, y2: shape.b.y });
       link.center = shape.center;
+      link.endpoint = shape.b;
+      if (selectedEdge === edge.id) placeEdgeControls(link);
       if (link.marker) {
         const { x, y } = shape.center;
         link.marker.setAttribute('transform', `translate(${x} ${y})`);
@@ -341,7 +349,7 @@
       }
       const maxWeight = Math.max(1, ...weights.values());
       let particles = 0;
-      const activeMotion = !motion.matches && !mobile.matches;
+      const activeMotion = !exportOnly && !motion.matches && !mobile.matches;
       for (const edge of edges) {
         const previouslyDrawn = links.has(edge.id);
         if (!previouslyDrawn) {
@@ -375,9 +383,12 @@
         link.marker = link.lossPath = null;
         if (leak > 0) {
           link.marker = svg('g', { class: 'gm-leak' });
-          const label = svg('text', { x: 12, y: -9 });
-          label.textContent = t('canvas.leak', { percent: Math.round(leak * 100) });
-          link.marker.append(svg('path', { d: 'M0 -8C2 -4 7 0 7 4A7 7 0 1 1 -7 4C-7 0 -2 -4 0 -8Z' }), label);
+          const percent = Math.round(leak * 100);
+          const title = svg('title');
+          title.textContent = t('canvas.leak', { percent });
+          const label = svg('text', { x: 0, y: -14, 'text-anchor': 'middle' });
+          label.textContent = `≈ ${percent}%`;
+          link.marker.append(title, svg('path', { d: 'M0 -8C2 -4 7 0 7 4A7 7 0 1 1 -7 4C-7 0 -2 -4 0 -8Z' }), label);
           link.lossPath = svg('path', { id: link.main.id + '-loss', fill: 'none', stroke: 'none' });
           effects.append(link.marker, link.lossPath);
         }
@@ -408,15 +419,18 @@
       if (announce) emit('select', { id: [...selected].at(-1) || null, ids: [...selected] });
     }
 
+    function placeEdgeControls(link) {
+      position(edgeAction, link.center.x, link.center.y);
+      position(edgeEndpoint, link.endpoint.x, link.endpoint.y);
+    }
+
     function selectEdge(id) {
-      if (meta.locked || volume) return;
+      if (id && (meta.locked || volume)) return;
       selectedEdge = id;
       for (const [key, link] of links) link.group.classList.toggle('is-selected', key === id);
-      edgeAction.hidden = !links.has(id);
-      if (id) {
-        const center = links.get(id).center;
-        position(edgeAction, center.x, center.y);
-      }
+      const link = links.get(id);
+      edgeAction.hidden = edgeEndpoint.hidden = !link;
+      if (link) placeEdgeControls(link);
     }
 
     function makeList() {
@@ -512,9 +526,11 @@
         syncNodeView(view, isNew);
         nodeList.append(view.el);
       }
-      newBadgeTimeout = setTimeout(() => {
-        for (const view of views.values()) if (view.badge.classList.contains('is-new')) view.badge.hidden = true;
-      }, 3000);
+      if (!exportOnly && firstSeen && !meta.locked) {
+        newBadgeTimeout = setTimeout(() => {
+          for (const view of views.values()) if (view.badge.classList.contains('is-new')) view.badge.hidden = true;
+        }, 3000);
+      }
       selectedEdge = edges.some(edge => edge.id === selectedEdge) && !meta.locked ? selectedEdge : null;
       selectNodes(prior?.key === variant.key ? selected : [], false);
       sizeWorld();
@@ -522,7 +538,7 @@
       if (listing) makeList();
       empty.hidden = Boolean(nodes.length || meta.locked);
       minimap.hidden = Boolean(!nodes.length || listing);
-      if (first || (localFit && prior?.key !== variant.key)) fit(true);
+      if (first || (localFit && prior?.key !== variant.key)) fit(true, localFit === 'overview');
       else updateMinimapWindow();
       if (morph) {
         const ease = 'cubic-bezier(.22, 1, .36, 1)';
@@ -549,7 +565,7 @@
       }
       if (focused && views.has(focused)) views.get(focused).el.focus({ preventScroll: true });
       if (selectedEdge) selectEdge(selectedEdge);
-      else edgeAction.hidden = true;
+      else edgeAction.hidden = edgeEndpoint.hidden = true;
     }
 
     const mapScale = () => Math.min(148 / Math.max(1, bounds.right - bounds.left), 88 / Math.max(1, bounds.bottom - bounds.top));
@@ -573,16 +589,19 @@
 
     function applyCamera(announce = false) {
       const { x, y, scale } = camera;
-      let transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      let transform = `translate(${x}px, ${y}px) scale3d(${scale}, ${scale}, ${scale})`;
       if (volume && bounds) {
         const midX = (bounds.left + bounds.right) / 2, midY = (bounds.top + bounds.bottom) / 2;
         transform += ` translate(${midX}px,${midY}px) rotateX(${rotation.x}deg) rotateZ(${rotation.z}deg) translate(${-midX}px,${-midY}px)`;
       }
       world.style.transform = transform;
-      background.style.backgroundSize = 24 * scale + 'px ' + 24 * scale + 'px';
+      if (scale !== appliedScale) {
+        background.style.backgroundSize = 24 * scale + 'px ' + 24 * scale + 'px';
+        stage.classList.toggle('is-small', scale < .74);
+        stage.style.setProperty('--gm-boost', clamp(.8 / scale, 1, 1.75).toFixed(2));
+        appliedScale = scale;
+      }
       background.style.backgroundPosition = `${x % (24 * scale)}px ${y % (24 * scale)}px`;
-      stage.classList.toggle('is-small', scale < .74);
-      stage.style.setProperty('--gm-boost', clamp(.8 / scale, 1, 1.75).toFixed(2));
       updateMinimapWindow();
       if (announce) emit('zoom', { scale });
     }
@@ -593,7 +612,7 @@
     }
 
     function zoomTo(scale, x = stage.clientWidth / 2, y = stage.clientHeight / 2, immediately = false) {
-      const target = clamp(scale, .35, 1.8);
+      const target = clamp(scale, .12, 1.8);
       const origin = { ...camera };
       const anchor = point((x - origin.x) / origin.scale, (y - origin.y) / origin.scale);
       const update = (value, done) => {
@@ -615,17 +634,19 @@
       cameraAnimation = requestAnimationFrame(tick);
     }
 
-    function fit(immediately = false) {
+    function fit(immediately = false, overview = false) {
       if (!bounds || !stage.clientWidth || !stage.clientHeight) return;
       const width = bounds.right - bounds.left;
       const height = bounds.bottom - bounds.top;
-      const scale = clamp(Math.min((stage.clientWidth - 24) / width, (stage.clientHeight - 24) / height), stage.clientWidth < 900 ? .46 : .3, 1.1);
+      const narrow = stage.clientWidth < 900;
+      const minimum = volume || overview ? .12 : narrow ? .46 : .3;
+      const scale = clamp(Math.min((stage.clientWidth - 24) / width, (stage.clientHeight - 24) / height), minimum, 1.1);
       const target = {
         x: (stage.clientWidth - width * scale) / 2 - bounds.left * scale,
         y: (stage.clientHeight - height * scale) / 2 - bounds.top * scale, scale
       };
-      if (stage.clientWidth < 900 && width * scale > stage.clientWidth) target.x = 16 - bounds.left * scale;
-      localFit = true;
+      if (!volume && !overview && narrow && width * scale > stage.clientWidth) target.x = 16 - bounds.left * scale;
+      localFit = overview ? 'overview' : true;
       cancelAnimationFrame(cameraAnimation);
       if (immediately || motion.matches) {
         camera = target;
@@ -664,9 +685,12 @@
       volume = enabled;
       rotation = { x: 55, z: -35 };
       stage.classList.toggle('is-volume', volume);
-      stage.classList.add('gm-volume-transition');
-      applyCamera();
-      setTimeout(() => stage.classList.remove('gm-volume-transition'), volume ? 900 : 700);
+      clearTimeout(volumeTransition);
+      const animate = !mobile.matches && !motion.matches;
+      stage.classList.toggle('gm-volume-transition', animate);
+      if (animate) volumeTransition = setTimeout(() => stage.classList.remove('gm-volume-transition'), 260);
+      if (mobile.matches) fit(true);
+      else applyCamera();
       emit('volume', { enabled: volume });
     }
 
@@ -691,11 +715,26 @@
       return views.has(from) && views.has(to) && from !== to && !edges.some(edge => edge.from === from && edge.to === to);
     }
 
+    function connectionKind(from, to) {
+      const source = stageOf(views.get(from).node), target = stageOf(views.get(to).node);
+      if (source === 'insight' || target === 'insight') return 'data';
+      return source === 'retain' && ['entry', 'traffic'].includes(target) ? 'loop' : 'flow';
+    }
+
     function connect(from, to) {
       if (meta.locked || volume || edges.length >= 120 || !allowLink(from, to)) return false;
-      const source = stageOf(views.get(from).node), target = stageOf(views.get(to).node);
-      const kind = source === 'retain' && ['entry', 'traffic'].includes(target) ? 'loop' : source === 'insight' ? 'data' : 'flow';
-      edges.push({ id: prefix + '-' + serial++, from, to, kind });
+      edges.push({ id: prefix + '-' + serial++, from, to, kind: connectionKind(from, to) });
+      change();
+      return true;
+    }
+
+    function reconnect(id, to) {
+      const edge = edges.find(item => item.id === id);
+      if (!edge || meta.locked || volume || !allowLink(edge.from, to)) return false;
+      const kind = connectionKind(edge.from, to);
+      edges = edges.map(item => item.id === id ? {
+        id, from: edge.from, to, kind, ...(kind === 'flow' && edge.kind === 'flow' && edge.leak ? { leak: edge.leak } : {}),
+      } : item);
       change();
       return true;
     }
@@ -761,8 +800,9 @@
     }
 
     function beginLink(gesture) {
-      if (!views.has(gesture.nodeId) || edges.length >= 120) return;
+      if (!views.has(gesture.nodeId) || (edges.length >= 120 && !gesture.reconnectId)) return;
       gesture.type = 'link';
+      trace.setAttribute('d', '');
       for (const view of views.values()) view.el.classList.toggle('is-link-target', allowLink(gesture.nodeId, view.node.id));
       stage.classList.add('is-linking');
       trace.setAttribute('visibility', 'visible');
@@ -777,7 +817,7 @@
         if (pointers.length < 2) return;
         const center = midpoint(pointers[0], pointers[1]);
         const rect = stage.getBoundingClientRect();
-        const scale = clamp(gesture.scale * distance(pointers[0], pointers[1]) / gesture.distance, .35, 1.8);
+        const scale = clamp(gesture.scale * distance(pointers[0], pointers[1]) / gesture.distance, .12, 1.8);
         camera = { x: center.x - rect.left - gesture.anchor.x * scale, y: center.y - rect.top - gesture.anchor.y * scale, scale };
         localFit = false;
         applyCamera(true);
@@ -810,7 +850,11 @@
         const candidate = document.elementFromPoint(last.x, last.y)?.closest('[data-node]')?.dataset.node;
         gesture.target = allowLink(gesture.nodeId, candidate) ? candidate : null;
         for (const view of views.values()) view.el.classList.toggle('is-link-hover', gesture.target === view.node.id);
-        trace.setAttribute('d', curve(point(from.node.x + nodeWidth, from.node.y + from.h / 2), coordinates(last.x, last.y)));
+        const start = point(from.node.x + nodeWidth, from.node.y + from.h / 2);
+        const next = gesture.target ? linkShape({
+          from: gesture.nodeId, to: gesture.target, kind: connectionKind(gesture.nodeId, gesture.target),
+        }).d : curve(start, coordinates(last.x, last.y));
+        trace.setAttribute('d', next);
       } else if (gesture.type === 'box') {
         const rect = stage.getBoundingClientRect();
         selectionBox.hidden = false;
@@ -829,10 +873,14 @@
       selectionBox.hidden = guideX.hidden = guideY.hidden = true;
     }
 
+    if (exportOnly) return { render };
+
+    stage.addEventListener('selectstart', event => { if (!listing) event.preventDefault(); });
     stage.addEventListener('pointerdown', event => {
       if (listing || event.button !== 0 && event.button !== 1 || event.target.closest('.gm-minimap, button')) return;
       if (!event.isPrimary && !activePointers.size) return;
       cancelAnimationFrame(cameraAnimation);
+      stage.classList.remove('gm-volume-transition');
       const start = point(event.clientX, event.clientY);
       activePointers.set(event.pointerId, start);
       stage.setPointerCapture(event.pointerId);
@@ -845,14 +893,21 @@
         return;
       }
       if (activePointers.size > 2) return;
-      const nodeId = event.target.closest('[data-node]')?.dataset.node;
+      const reroute = event.target === edgeEndpoint && edges.find(edge => edge.id === selectedEdge);
+      const nodeId = reroute ? reroute.from : event.target.closest('[data-node]')?.dataset.node;
       const edgeId = event.target.closest('[data-edge]')?.dataset.edge;
       const port = event.target.closest('[data-port="out"]');
       const touch = event.pointerType === 'touch';
       const editable = !meta.locked && !volume;
-      const type = volume ? 'rotate' : !space && nodeId && editable ? 'hold' : event.shiftKey && editable && !nodeId && !touch ? 'box' : 'pan';
-      interaction = { type, pointer: event.pointerId, origin: { ...camera }, rotate: { ...rotation }, start, nodeId, edgeId, port, touch, shift: event.shiftKey };
-      if (type === 'hold' && touch) {
+      const panOnly = space || event.button === 1;
+      const type = panOnly ? 'pan' : volume ? (touch || event.shiftKey ? 'rotate' : 'pan')
+        : nodeId && editable ? 'hold' : event.shiftKey && editable && !touch ? 'box' : 'pan';
+      interaction = { type, pointer: event.pointerId, origin: { ...camera }, rotate: { ...rotation }, start,
+        nodeId: panOnly ? undefined : nodeId, edgeId: panOnly ? undefined : edgeId, port, touch, shift: event.shiftKey, panOnly };
+      if (reroute && type === 'hold') {
+        interaction.reconnectId = reroute.id;
+        beginLink(interaction);
+      } else if (type === 'hold' && touch) {
         const gesture = interaction;
         interaction.hold = setTimeout(() => {
           if (interaction !== gesture) return;
@@ -860,9 +915,8 @@
           else beginNodeDrag(gesture);
         }, 400);
       }
-      if (!touch && event.shiftKey) event.preventDefault();
-      if (nodeId) views.get(nodeId)?.el.focus({ preventScroll: true });
-      else stage.focus({ preventScroll: true });
+      if (!touch || reroute) event.preventDefault();
+      if (!touch && !stage.contains(document.activeElement)) stage.focus({ preventScroll: true });
     });
 
     // Hover card with the full block name, benefit and effect; names on the map itself are clamped.
@@ -911,7 +965,6 @@
         });
         return;
       }
-      if (volume && motion.matches) return;
       activePointers.set(event.pointerId, point(event.clientX, event.clientY));
       if (!frame) frame = requestAnimationFrame(runMove);
     });
@@ -926,7 +979,7 @@
       const end = point(event.clientX, event.clientY);
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
-      if (!cancelled && !(volume && motion.matches)) {
+      if (!cancelled) {
         activePointers.set(event.pointerId, end);
         runMove();
       }
@@ -949,14 +1002,17 @@
         }
       }
       stopGesture();
-      if (cancelled) return;
-      if (gesture.type === 'link') connect(gesture.nodeId, gesture.target);
-      else if (gesture.type === 'box' && distance(gesture.start, end) >= 4) {
+      if (cancelled || gesture.panOnly || gesture.type === 'pinch') return;
+      if (gesture.type === 'link') {
+        if (gesture.reconnectId) reconnect(gesture.reconnectId, gesture.target);
+        else connect(gesture.nodeId, gesture.target);
+      } else if (gesture.type === 'box' && distance(gesture.start, end) >= 4) {
         const a = coordinates(Math.min(gesture.start.x, end.x), Math.min(gesture.start.y, end.y));
         const b = coordinates(Math.max(gesture.start.x, end.x), Math.max(gesture.start.y, end.y));
         selectNodes([...views.values()].filter(({ node, h }) => node.x <= b.x && node.x + nodeWidth >= a.x && node.y <= b.y && node.y + h >= a.y).map(view => view.node.id));
       } else if (distance(gesture.start, end) < 4) {
         if (gesture.nodeId) {
+          if (!gesture.touch) views.get(gesture.nodeId)?.el.focus({ preventScroll: true });
           selectEdge(null);
           const next = gesture.shift ? new Set(selected) : new Set();
           if (gesture.shift && next.has(gesture.nodeId)) next.delete(gesture.nodeId);
@@ -983,6 +1039,7 @@
       const rect = stage.getBoundingClientRect();
       if (event.ctrlKey || event.metaKey) zoomTo(camera.scale * Math.exp(-event.deltaY * .004), event.clientX - rect.left, event.clientY - rect.top, true);
       else {
+        cancelAnimationFrame(cameraAnimation);
         const coefficient = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
         camera.x -= coefficient * (event.shiftKey ? event.deltaY : event.deltaX);
         camera.y -= coefficient * (event.shiftKey ? 0 : event.deltaY);
@@ -1005,7 +1062,7 @@
       const view = views.get(event.target.dataset.node);
       const editable = !meta.locked && !volume;
       if (key === 'Escape' && volume) setVolume(false);
-      else if (key.toLowerCase() === 'f') fit();
+      else if (key.toLowerCase() === 'f') fit(false, true);
       else if (key === '+' || key === '=') zoomTo(camera.scale * 1.16);
       else if (key === '-' || key === '−') zoomTo(camera.scale / 1.16);
       else if (key === '0') zoomTo(1);
@@ -1017,13 +1074,14 @@
           ensureVisible(view);
           change();
         } else {
+          cancelAnimationFrame(cameraAnimation);
           camera.x -= dx * 40;
           camera.y -= dy * 40;
           localFit = false;
           applyCamera();
         }
       } else if (key === 'Enter' && view) selectNodes([view.node.id]);
-      else if (key === ' ' && !view) space = true;
+      else if (key === ' ') space = true;
       else if (['Delete', 'Backspace'].includes(key) && editable) {
         if (selectedEdge) removeConnection();
         else {
@@ -1048,6 +1106,7 @@
     restore.addEventListener('click', () => emit('restore', {}));
 
     function panFromMinimap(event) {
+      cancelAnimationFrame(cameraAnimation);
       const box = minimap.getBoundingClientRect();
       const ratio = mapScale();
       const x = bounds.left + ((event.clientX - box.left) * 160 / box.width - 6) / ratio;
@@ -1122,7 +1181,10 @@
       acceptDrop(block, clientX, clientY, position);
     });
 
-    new ResizeObserver(() => { if (localFit) fit(true); else updateMinimapWindow(); }).observe(stage);
+    new ResizeObserver(() => {
+      if (localFit || (volume && mobile.matches)) fit(true, localFit === 'overview');
+      else updateMinimapWindow();
+    }).observe(stage);
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refreshMotion(); }).observe(stage);
     document.addEventListener('visibilitychange', refreshMotion);
     const updateMotion = () => { if (graph) prepareLinks(false); };
@@ -1130,9 +1192,9 @@
     mobile.addEventListener('change', updateMotion);
 
     return {
-      render, fit, zoomBy: factor => zoomTo(camera.scale * factor),
+      render, fit, fitOverview: () => fit(false, true), zoomBy: factor => zoomTo(camera.scale * factor),
       setVolume, setList, setSelected: id => selectNodes(id ? [id] : [], false),
-      coordinates, connect
+      coordinates, connect, reconnect
     };
   };
 })();

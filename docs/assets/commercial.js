@@ -9,6 +9,19 @@
     observer.observe(hero);
   }
 
+  if (mobileBar && 'IntersectionObserver' in window) {
+    const visibleContacts = new Set();
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, intersectionRatio } of entries) {
+        if (intersectionRatio >= 0.15) visibleContacts.add(target);
+        else visibleContacts.delete(target);
+      }
+      mobileBar.classList.toggle('is-near-contact', visibleContacts.size > 0);
+    }, { threshold: 0.15 });
+    document.querySelectorAll('#contact .actions .button, body > footer')
+      .forEach(target => observer.observe(target));
+  }
+
   const filter = document.querySelector('[data-case-filter]');
   if (filter) {
     const articles = [...document.querySelectorAll('[data-case-people]')];

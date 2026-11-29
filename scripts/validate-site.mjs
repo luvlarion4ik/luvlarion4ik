@@ -193,6 +193,7 @@ function validateGrowthMap(config) {
 export async function validateSite(value) {
   const keys = ['exchange', 'legal', 'pricing', 'ready', 'caseOverrides', 'founderPhoto', 'team', 'achievements', 'referral', 'portal'];
   record(value, 'site.json', [...keys, 'sales', 'growthMap'], keys);
+  if (value.growthMap !== undefined) validateGrowthMap(value.growthMap);
   if (value.sales !== undefined) validateSales(value.sales);
   const { exchange, legal, referral } = value;
   const currencies = { BYN: 1, KZT: 100, USD: 1, EUR: 1 };
@@ -229,7 +230,6 @@ export async function validateSite(value) {
     check(value.portal.url === '' || /^https:\/\/[^\s]+$/.test(value.portal.url), 'portal.url', 'нужен адрес https://');
     check(value.portal.status !== 'open' || value.portal.url !== '', 'portal.url', 'для статуса open укажите адрес кабинета');
   }
-  if (value.growthMap !== undefined) validateGrowthMap(value.growthMap);
   record(referral, 'referral', ['percent', 'days', 'cap'], ['percent', 'days', 'cap']);
   positive(referral.percent, 'referral.percent', true);
   positive(referral.days, 'referral.days', true);

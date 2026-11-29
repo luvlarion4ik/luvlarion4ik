@@ -15,7 +15,6 @@
     solo: [.35, 600, .5, 0], team: [1, 700, 1, 0],
     mid: [3, 900, 2.2, 1], large: [9, 1100, 4, 2],
   };
-  const intakeIds = ['phone', 'dm', 'site', 'table', 'crm'];
   const string = (value, max = 120) => typeof value === 'string' ? value.trim().slice(0, max) : '';
   const present = value => Array.isArray(value) ? value.length > 0 : value != null && value !== '';
   const intersects = (a = [], b = []) => a.some(value => b.includes(value));
@@ -32,15 +31,98 @@
     return Array.isArray(value) ? unique(value.filter(item => ids.includes(item))).slice(0, max) : [];
   }
 
-  // Where the business meets its customers. Location-bound blocks (maps, walk-ins, a card terminal)
-  // only make sense when customers come in person.
-  const onlineNiches = ['online_school', 'info', 'saas', 'app', 'assets', 'eshop', 'mp', 'it', 'marketing'];
-  const mixedNiches = ['psy', 'coach', 'tutor', 'lang', 'accounting', 'legal', 'photo', 'agency', 'wholesale'];
-  function placeFor(input, category) {
-    if (['online', 'offline', 'both'].includes(input.place)) return input.place;
-    if (onlineNiches.includes(input.niche) || category.id === 'digital') return 'online';
-    if (mixedNiches.includes(input.niche) || category.id === 'other') return 'both';
-    return 'offline';
+  const locationLimits = Object.freeze({ locations: 20, campaigns: 8 });
+  const maxLocationMetric = 1000000000;
+  const locationCount = value => Number.isInteger(value) && value >= 0 && value <= maxLocationMetric ? value : null;
+  const locationMoney = value => Number.isFinite(value) && value >= 0 && value <= maxLocationMetric ? value : null;
+  const safeAmount = value => Number.isFinite(value) && value <= Number.MAX_SAFE_INTEGER ? value : null;
+  const sumKnown = values => {
+    const known = values.filter(value => value !== null);
+    return known.length ? safeAmount(known.reduce((sum, value) => sum + value, 0)) : null;
+  };
+  const campaignMetrics = ['spend', 'reach', 'leads'];
+
+  function locationRows(value, limit, defaultId, clean) {
+    if (!Array.isArray(value)) return [];
+    const used = new Set();
+    return value.slice(0, limit).filter(record).map((item, index) => {
+      const id = safeId(item.id) && !used.has(item.id) ? item.id : defaultId + (index + 1);
+      let uniqueId = id;
+      while (used.has(uniqueId)) uniqueId += '_';
+      used.add(uniqueId);
+      return clean(item, uniqueId);
+    });
+  }
+
+  function normalizeLocations(value) {
+    return locationRows(value, locationLimits.locations, 'location-', (location, id) => {
+      const visits = locationCount(location.visits);
+      const sales = locationCount(location.sales);
+      return {
+        id,
+        name: string(location.name, 100),
+        visits,
+        sales: visits !== null && sales !== null && sales > visits ? null : sales,
+        averageCheck: locationMoney(location.averageCheck),
+        campaigns: locationRows(location.campaigns, locationLimits.campaigns, 'campaign-', (campaign, campaignId) => {
+          const channel = string(campaign.channel, 40).toLowerCase();
+          return {
+            id: campaignId,
+            channel: /^[a-z][a-z0-9_-]{0,39}$/.test(channel) ? channel : '',
+            name: string(campaign.name, 100),
+            spend: locationMoney(campaign.spend),
+            reach: locationCount(campaign.reach),
+            leads: locationCount(campaign.leads),
+          };
+        }),
+      };
+    });
+  }
+
+  function locationSummary(value) {
+    const locations = normalizeLocations(value).map(location => {
+      const { visits, sales, averageCheck } = location;
+      const campaigns = location.campaigns.map(campaign => ({
+        ...campaign,
+        costPerLead: campaign.spend !== null && campaign.leads > 0 ? campaign.spend / campaign.leads : null,
+        costPerThousand: campaign.spend !== null && campaign.reach > 0 ? campaign.spend / campaign.reach * 1000 : null,
+      }));
+      const adMetrics = Object.fromEntries(campaignMetrics.map(key => [key, sumKnown(campaigns.map(campaign => campaign[key]))]));
+      const campaignsComplete = Object.fromEntries(campaignMetrics.map(key => [key, campaigns.length > 0 && campaigns.every(campaign => campaign[key] !== null)]));
+      return {
+        ...location, ...adMetrics, campaigns, campaignsComplete,
+        conversion: visits > 0 && sales !== null ? sales / visits : null,
+        revenue: sales === 0 ? 0 : sales !== null && averageCheck !== null ? safeAmount(sales * averageCheck) : null,
+        costPerLead: campaignsComplete.spend && campaignsComplete.leads && adMetrics.leads > 0 ? adMetrics.spend / adMetrics.leads : null,
+        costPerThousand: campaignsComplete.spend && campaignsComplete.reach && adMetrics.reach > 0 ? adMetrics.spend / adMetrics.reach * 1000 : null,
+      };
+    });
+    const additive = ['visits', 'sales', 'revenue', ...campaignMetrics];
+    const totals = Object.fromEntries(additive.map(key => [key, sumKnown(locations.map(location => location[key]))]));
+    const coverage = Object.fromEntries(additive.map(key => [key, locations.filter(location => location[key] !== null).length]));
+    const complete = Object.fromEntries(additive.map(key => [key, totals[key] !== null && locations.every(location =>
+      campaignMetrics.includes(key) ? location.campaignsComplete[key] : location[key] !== null)]));
+    const measured = locations.filter(location => location.revenue !== null);
+    const measuredSales = sumKnown(measured.map(location => location.sales));
+    coverage.averageCheck = locations.filter(location => location.averageCheck !== null).length;
+    totals.averageCheck = measuredSales > 0 && totals.revenue !== null ? totals.revenue / measuredSales : null;
+    complete.averageCheck = complete.revenue && complete.sales && totals.sales > 0 && totals.averageCheck !== null;
+    const measuredConversion = locations.filter(location => location.sales !== null && location.visits !== null);
+    const measuredVisits = sumKnown(measuredConversion.map(location => location.visits));
+    coverage.conversion = measuredConversion.length;
+    totals.conversion = measuredVisits > 0 ? sumKnown(measuredConversion.map(location => location.sales)) / measuredVisits : null;
+    complete.conversion = complete.visits && complete.sales && totals.conversion !== null;
+    totals.costPerLead = complete.spend && complete.leads && totals.leads > 0 ? totals.spend / totals.leads : null;
+    totals.costPerThousand = complete.spend && complete.reach && totals.reach > 0 ? totals.spend / totals.reach * 1000 : null;
+    return { locations, totals, coverage, complete };
+  }
+
+  function profileFor(brief = {}) {
+    const onsite = brief.models?.includes('in_person') || brief.intake?.includes('counter') || brief.locations?.length > 0;
+    if (brief.category === 'food' && (['coffee', 'cafe'].includes(brief.niche) || onsite)) return 'food';
+    if ((brief.category === 'beauty' && brief.niche) ||
+        (onsite && (brief.models?.includes('booking') || brief.intake?.includes('appointments')))) return 'appointments';
+    return onsite ? 'location' : '';
   }
 
   function normalizeBrief(raw = {}, catalog = api.catalog) {
@@ -60,17 +142,30 @@
     const intakeRecords = indexed(catalog.intake);
     const intake = list(
       Array.isArray(input.intake) ? input.intake.map(id => Object.hasOwn(intakeRecords, id) ? intakeRecords[id].parseAs ?? id : id) : [],
-      intakeIds,
+      catalog.intake.filter(row => !row.parseAs),
     );
     const models = list(input.models, catalog.models);
     const sources = list(input.sources, catalog.sources);
+    const locations = normalizeLocations(input.locations);
+    let locationFacts;
+    if (locations.length) {
+      const { locations: measured, totals, complete } = locationSummary(locations);
+      const estimates = complete.sales ? measured.map(location => location.revenue ?? safeAmount(location.sales * check)) : [];
+      const revenue = estimates.every(value => value !== null) ? sumKnown(estimates) : null;
+      locationFacts = {
+        visits: complete.visits ? totals.visits : null,
+        sales: complete.sales ? totals.sales : null,
+        conversion: complete.conversion ? totals.conversion : null,
+        averageCheck: complete.averageCheck ? totals.averageCheck : null,
+        revenue, measuredRevenue: complete.revenue ? totals.revenue : null,
+      };
+    }
     const brief = {
       name: string(input.name, 60),
       category: category.id,
       niche: category.niches.some(item => item.id === input.niche) ? input.niche : '',
       nicheCustom: category.id === 'other' ? string(input.nicheCustom, 100) : '',
       models: models.length ? models : [...category.models],
-      place: placeFor(input, category),
       items: Array.isArray(input.items) ? unique(input.items.map(item => string(item, 100)).filter(Boolean)).slice(0, 12) : [],
       check,
       cycle: ['day', 'week', 'month', 'long'].includes(input.cycle) ? input.cycle : category.cycle,
@@ -87,6 +182,7 @@
       wishes: list(input.wishes, catalog.wishes),
       timing: ['asap', 'soon', 'browsing'].includes(input.timing) ? input.timing : null,
       currency: /^[A-Z]{3}$/.test(input.currency) ? input.currency : 'RUB',
+      ...(locations.length ? { locations } : {}),
     };
     const filled = Object.fromEntries(Object.keys(brief).map(field => [
       field, typeof input.filled?.[field] === 'boolean' ? input.filled[field] : present(input[field]),
@@ -95,7 +191,6 @@
     filled.niche &&= !!brief.niche;
     filled.models &&= models.length > 0;
     filled.size &&= Object.hasOwn(sizeData, input.size);
-    filled.place &&= ['online', 'offline', 'both'].includes(input.place);
     filled.check &&= Number.isFinite(input.check) && input.check > 0;
     filled.leads &&= Number.isFinite(input.leads) && input.leads >= 0;
     filled.revenueBand &&= revenueBand !== null;
@@ -103,7 +198,7 @@
     const leak0 = intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
     return {
       ...brief, filled, conv, margin: category.margin, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
-      leak0, hourRate, hoursK,
+      leak0, hourRate, hoursK, ...(locationFacts ? { locationFacts } : {}),
     };
   }
 
@@ -141,7 +236,7 @@
     return { key, edited: false, nodes, edges: [] };
   }
 
-  function connect(variant, catalog, leak) {
+  function connect(variant, catalog, leak, profile = '') {
     const blocks = blocksById(catalog);
     const lanes = Object.fromEntries([...flowStages, 'insight'].map(stage => [stage, []]));
     for (const node of variant.nodes) lanes[blocks[node.block].stage].push(node);
@@ -162,14 +257,33 @@
       for (const node of lanes[stage] ?? []) {
         const block = blocks[node.block];
         if (stage === 'retain') {
-          if (block.fx.t > 0 || block.id === 'ret_referral') add(node, lanes.entry?.[0], 'loop');
+          if (block.fx.t > 0 || block.id === 'ret_referral' || (profile && block.fx.repeat > 0)) {
+            add(node, nodesByBlock.ent_counter ?? lanes.entry?.[0], 'loop');
+          }
+          continue;
+        }
+        const preferred = (block.next ?? []).map(id => nodesByBlock[id]).filter(Boolean);
+        if (profile) {
+          const location = nodesByBlock.ent_counter;
+          const publicPage = nodesByBlock.ent_point_menu ?? nodesByBlock.ent_point_profile;
+          const target = stage === 'traffic'
+            ? (block.id === 'src_offline' ? location : publicPage) ?? location
+            : preferred[0];
+          add(node, target ?? lanes[nextStage]?.[0]);
+          if (node.block === 'ent_point_menu') add(node, nodesByBlock.cap_counter_pairing);
+          if (node.block === 'cap_booking') add(node, nodesByBlock.del_remind);
+          if (node.block === 'proc_booking_schedule') add(node, nodesByBlock.del_waitlist);
+          if (node.block === 'pay_point_sbp') {
+            add(node, nodesByBlock.del_counter);
+            add(node, nodesByBlock.del_pickup);
+            add(node, nodesByBlock.del_courier_local);
+          }
           continue;
         }
         if (variant.key === 'now') {
           for (const target of lanes[nextStage] ?? []) add(node, target);
           continue;
         }
-        const preferred = (block.next ?? []).map(id => nodesByBlock[id]).filter(Boolean);
         if (stage === 'pay') {
           preferred.filter(target => blocks[target.block].stage === 'pay').forEach(target => add(node, target));
           add(node, lanes[nextStage]?.[0]);
@@ -181,8 +295,14 @@
       }
     }
     for (const node of lanes.insight ?? []) {
-      add(node, nodesByBlock.proc_crm ?? lanes.process[0], 'data');
-      add(node, lanes.pay[0], 'data');
+      const targets = profile ? (blocks[node.block].next ?? []).map(id => nodesByBlock[id]).filter(Boolean) : [];
+      if (targets.length) {
+        add(node, targets[0], 'data');
+        add(node, targets.find(target => blocks[target.block].stage === 'pay') ?? lanes.pay[0], 'data');
+      } else {
+        add(node, nodesByBlock.proc_crm ?? lanes.process[0], 'data');
+        add(node, lanes.pay[0], 'data');
+      }
     }
     return { ...variant, edges };
   }
@@ -192,11 +312,24 @@
     const intake = catalog.intake.filter(row => brief.intake.includes(row.id)).flatMap(row => row.blocks);
     const payment = catalog.payment.filter(row => brief.payment.includes(row.id)).flatMap(row => row.blocks);
     const blocks = blocksById(catalog);
+    const profile = profileFor(brief);
+    if (profile) {
+      const appointment = profile === 'appointments';
+      const capture = appointment ? 'cap_appointment_manual' : profile === 'food' ? 'cap_counter_order' : 'cap_walkin';
+      const ids = [
+        ...(brief.sources.length ? brief.sources : ['src_offline']),
+        'ent_counter', capture, 'proc_point_till',
+        ...(payment.length ? payment : ['pay_cash']),
+        appointment ? 'del_visit' : 'del_counter',
+        ...intake,
+      ];
+      return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0, profile), catalog);
+    }
     const ids = [
       ...(brief.sources.length ? brief.sources : ['src_word']),
       ...(!intake.some(block => blocks[block].stage === 'entry') ? ['ent_dm'] : []),
       ...intake,
-      ...(payment.length ? payment : [brief.place === 'online' ? 'pay_link' : 'pay_cash']),
+      ...(payment.length ? payment : [intersects(brief.models, ['digital', 'subscription']) ? 'pay_link' : 'pay_cash']),
     ];
     return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0), catalog);
   }
@@ -204,7 +337,8 @@
   function applicable(block, brief) {
     const when = block.when ?? {};
     if (block.id === 'proc_kp' && brief.category === 'repair' && brief.niche === 'furniture') return true;
-    return (!when.place || when.place.includes(brief.place)) &&
+    return (!when.profiles || when.profiles.includes(profileFor(brief))) &&
+      (!when.intake || intersects(when.intake, brief.intake)) &&
       (!when.models || intersects(when.models, brief.models)) &&
       (!when.categories || when.categories.includes(brief.category)) &&
       (!when.sizes || when.sizes.includes(brief.size)) &&
@@ -237,10 +371,10 @@
     return entry;
   }
 
-  function trimAndFill(brief, catalog, level, selected, protectedIds, candidates) {
+  function trimAndFill(brief, catalog, level, selected, protectedIds, candidates, profile = '') {
     const [min, max] = bounds[level];
     const blocks = blocksById(catalog);
-    const project = ids => connect(makeVariant(keys[level], ids, catalog), catalog, brief.leak0);
+    const project = ids => connect(makeVariant(keys[level], ids, catalog), catalog, brief.leak0, profile);
     const getProfit = ids => projection(brief, project(ids), catalog).profit;
     let ids = [...selected];
     while (ids.length > max) {
@@ -267,7 +401,71 @@
     return project(ids);
   }
 
+  const localPlans = {
+    food: [
+      ['ent_counter', 'ent_point_menu', 'cap_counter_order', 'proc_point_pos', 'pay_point_sbp', 'del_counter', 'ret_review', 'ins_point_sales'],
+      ['proc_point_stock', 'ret_point_loyalty', 'ins_point_peak', 'ret_nps'],
+      ['proc_point_shifts', 'cap_counter_pairing', 'ret_referral', 'ret_reactivate', 'ins_point_repeat', 'ins_unit'],
+    ],
+    appointments: [
+      ['ent_counter', 'ent_point_profile', 'cap_booking', 'proc_booking_schedule', 'pay_point_sbp', 'del_remind', 'del_visit', 'ret_review', 'ins_booking_attendance'],
+      ['proc_crm', 'ret_rebook', 'ret_nps', 'ins_point_peak'],
+      ['proc_point_shifts', 'del_waitlist', 'ret_referral', 'ret_reactivate', 'ins_point_repeat', 'ins_unit'],
+    ],
+    location: [
+      ['ent_counter', 'ent_point_profile', 'cap_walkin', 'proc_point_pos', 'pay_point_sbp', 'del_counter', 'ret_review', 'ins_point_sales'],
+      ['proc_point_stock', 'ret_point_loyalty', 'ins_point_peak', 'ret_nps'],
+      ['proc_point_shifts', 'ret_referral', 'ret_reactivate', 'ins_point_repeat', 'ins_unit'],
+    ],
+  };
+
+  function localPlan(brief, catalog, level, profile) {
+    const foundation = localPlans[profile][0];
+    const selected = localPlans[profile].slice(0, level).flat();
+    const sources = brief.sources.length ? brief.sources : ['src_offline'];
+    const appointment = profile === 'appointments';
+    const line = brief.pains.includes('queues') || brief.wishes.includes('counter_flow');
+    const wantsRepeat = brief.pains.includes('no_repeat') || brief.wishes.includes('loyalty');
+    const wantsTraffic = brief.pains.includes('few_walkins') || brief.wishes.includes('more_visits');
+    const channels = [];
+    if (brief.intake.includes('pickup') && !appointment) {
+      channels.push('del_pickup');
+      if (level >= 2) channels.push('cap_pickup_order');
+    }
+    if (brief.intake.includes('local_delivery') && !appointment) channels.push('del_courier_local');
+    if (appointment && level >= 2 && brief.pains.includes('no_shows')) channels.push('pay_prepay');
+    if (line && !appointment) channels.push('del_counter_ready');
+    if (wantsRepeat) channels.push(appointment ? 'ret_rebook' : 'ret_point_loyalty');
+    if (brief.wishes.includes('crm')) channels.push('proc_crm');
+    if (brief.wishes.includes('payments')) channels.push('pay_acq');
+    if (brief.wishes.includes('broadcast')) channels.push('ret_broadcast');
+    if (brief.wishes.includes('bot')) channels.push('ent_tgbot');
+    if (brief.wishes.includes('mini') && level >= 2) channels.push('ent_tgmini');
+    if (brief.wishes.includes('app') && level >= 3) channels.push('ent_app');
+    if (brief.wishes.includes('ai') && level >= 2) channels.push('cap_ai');
+    if (brief.models.includes('b2b') && brief.payment.includes('invoice')) channels.push('pay_invoice');
+    if (brief.sources.includes('src_site')) channels.push('ins_metrika');
+    const payment = catalog.payment.filter(row => brief.payment.includes(row.id)).flatMap(row => row.blocks);
+    const recommended = ['src_maps'];
+    if (wantsTraffic || level >= 2) recommended.push('src_local_partners');
+    if (wantsTraffic && level >= 2) recommended.push('src_direct');
+    if (level >= 3 && (wantsTraffic || brief.sources.includes('src_vk'))) recommended.push('src_vkads');
+    const required = unique([...sources, ...foundation, ...payment, ...channels]);
+    return { required, candidates: unique([...required, ...selected, ...recommended]) };
+  }
+
+  function assembleLocal(brief, catalog, level, previous, profile) {
+    const blocks = blocksById(catalog);
+    const { required, candidates } = localPlan(brief, catalog, level, profile);
+    const earlier = previous?.nodes.map(node => node.block) ?? [];
+    const selected = new Set([...earlier, ...candidates]);
+    const protectedIds = new Set([...earlier, ...required].slice(0, bounds[level][1]));
+    return trimAndFill(brief, catalog, level, selected, protectedIds, candidates.map(id => blocks[id]), profile);
+  }
+
   function assemble(brief, catalog, level, previous) {
+    const profile = profileFor(brief);
+    if (profile) return assembleLocal(brief, catalog, level, previous, profile);
     const blocks = blocksById(catalog);
     const set = new Set(previous?.nodes.map(node => node.block) ?? []);
     const protectedIds = new Set(set);
@@ -379,12 +577,23 @@
       repeatGain += ((fx.repeat ?? 0) + repeatBonus) * multiplier;
       saved += (fx.hours ?? 0) * multiplier;
     }
-    const leads = brief.leads * Math.min(trafficGain, trafficCeiling[level]);
-    const leak = level === 0 ? brief.leak0 : Math.max(.03, brief.leak0 * lossFactor);
-    const conv = Math.min(brief.conv * convGain, brief.conv * 2.2, .85);
-    const check = brief.check * Math.min(checkGain, 1.4);
+    const { visits = null, sales = null, conversion = null, revenue: baseline = null } = brief.locationFacts ?? {};
+    const traffic = Math.min(trafficGain, trafficCeiling[level]);
+    const leads = (visits ?? Math.max(brief.leads, sales ?? 0)) * traffic;
+    const baselineLeak = conversion === null ? brief.leak0 : Math.min(brief.leak0, 1 - conversion);
+    const leak = level === 0 ? baselineLeak : Math.max(Math.min(.03, baselineLeak), baselineLeak * lossFactor);
+    const retention = (1 - leak) / (1 - baselineLeak);
+    const conv = conversion === null ? Math.min(brief.conv * convGain, brief.conv * 2.2, .85)
+      : Math.min(1, conversion * Math.min(convGain, 2.2) * retention);
+    const ticket = Math.min(checkGain, 1.4);
+    const check = (sales > 0 && baseline !== null ? baseline / sales : brief.check) * ticket;
     const rep = Math.min(brief.repeat0 + repeatGain, .6);
-    const revenue = leads * (1 - leak) * conv * check / (1 - rep);
+    // Paid sales already contain past conversion, lost visits and repeat customers.
+    // Apply relative scenario improvements to the observed or partly estimated turnover.
+    const conversionGain = conversion === null ? (conv / brief.conv) * retention
+      : conversion > 0 ? conv / conversion : 1;
+    const revenue = baseline === null ? leads * (1 - leak) * conv * check / (1 - rep)
+      : level === 0 ? baseline : baseline * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
     const hours = saved * brief.hoursK;
     return { leads, leak, conv, check, rep, revenue, hours, profit: revenue * brief.margin + hours * brief.hourRate };
   }
@@ -436,7 +645,7 @@
   const capacityBySize = { solo: .4, team: 1, mid: 1.8, large: 2.4 };
   function capacityFor(brief) {
     const scalable = intersects(brief.models, ['goods', 'digital', 'subscription']);
-    if (scalable && brief.place !== 'offline') return Infinity;
+    if (scalable && !profileFor(brief)) return Infinity;
     return capacityBySize[brief.size] * (scalable ? 1.3 : 1);
   }
   function growthFor(brief, level, raw) {
@@ -451,7 +660,7 @@
     const level = keys.indexOf(variant.key);
     const projected = projection(brief, variant, catalog);
     const now = level === 0 ? projected : ctx.now ?? projection(brief, { key: 'now', nodes: [], edges: [] }, catalog);
-    const growth = level === 0 ? 0 : growthFor(brief, level, projected.revenue / now.revenue - 1);
+    const growth = level === 0 || now.revenue === 0 ? 0 : growthFor(brief, level, projected.revenue / now.revenue - 1);
     const revenue = level === 0 ? projected.revenue : now.revenue * (1 + growth);
     const profit = revenue * brief.margin + projected.hours * brief.hourRate;
     const extraProfit = profit - now.profit;
@@ -464,7 +673,9 @@
     return {
       key: variant.key, ...projected, revenue, profit, growth, yearProfit: extraProfit * 12, losingNow, leaking,
       lostLeads: now.leads * now.leak, projectedLostLeads: projected.leads * projected.leak,
-      price, weeks, payback, defaultsUsed: ['check', 'leads', 'repeatBand'].filter(field => !brief.filled[field]),
+      price, weeks, payback, defaultsUsed: ['check', 'leads', 'repeatBand'].filter(field =>
+        !brief.filled[field] && (field !== 'check' || brief.locationFacts?.averageCheck == null) &&
+        (field !== 'leads' || brief.locationFacts?.visits == null)),
     };
   }
 
@@ -536,13 +747,13 @@
         gapYear: money(gap * 12), hoursGap: number(Math.max(0, next.hours - first.hours)),
         top1: blockTitles[0] ?? '', top2: blockTitles[1] ?? '', top3: blockTitles[2] ?? '',
       };
-      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles);
+      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles, brief.locationFacts?.visits != null);
       return { from, to, title, text, money: value, top, values };
     });
     return { economies, differences };
   }
 
-  function differenceText(index, lang, v, gap, now, titles) {
+  function differenceText(index, lang, v, gap, now, titles, measuredVisits) {
     const keysByPair = [
       ['diff.now.title', 'diff.now.body'],
       ['diff.base.title', 'diff.base.body'],
@@ -555,6 +766,12 @@
     const title = localized?.[titleKey] ?? variant[index];
     const quote = value => lang === 'ru' ? '„' + value + '“' : '“' + value + '”';
     const names = titles.map(quote).join(', ');
+    if (index === 0 && measuredVisits) {
+      const text = lang === 'ru'
+        ? 'По модели, около ' + v.lostLeads + ' посещений в месяц могут закончиться без покупки. Оценка недополученной прибыли — ' + v.moneyLost + ' в месяц.'
+        : 'The model estimates that about ' + v.lostLeads + ' visits each month could end without a purchase, with ' + v.moneyLost + ' in potential lost profit.';
+      return { title, text };
+    }
     if (index === 2 && gap < .03 * now.revenue) {
       return { title, text: localized?.['diff.boost.small'] ?? (lang === 'ru'
         ? 'Для вашего масштаба «Ускорения» хватает с запасом. К «Автопилоту» можно вернуться, когда поток обращений вырастет.'
@@ -575,14 +792,17 @@
     return { title, text: sentence[index] + (names ? (lang === 'ru' ? ' Основные блоки: ' : ' Main blocks: ') + names + '.' : '') };
   }
 
-  const digits = '\\d+(?:[ \\u202f\\u00a0]\\d{3})*(?:[.,]\\d+)?';
+  const digits = '[−-]?(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?:(?:\\.\\d{3}){2,}|(?:\\.\\d{3})+,\\d+)|\\d+(?:[ \\u202f\\u00a0]\\d{3})*(?:[.,]\\d+)?)(?!\\d)';
   const units = 'тыс[а-я]*|т\\.р\\.?|млн|[кk]|thousand|million|m';
   const quantifier = '(?:около|примерно|порядка|about|around|approximately|~)?\\s*';
   const amount = '(' + digits + ')(?:\\s*(' + units + ')(?![a-zа-я]))?';
-  const englishDigits = /^(?:\d{1,3},)+\d{3}$/;
+  const commaGroups = /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+  const dotGroups = /^-?\d{1,3}(?:(?:\.\d{3}){2,}|(?:\.\d{3})+,\d+)$/;
   function readAmount(value, unit = '') {
-    const clean = value.replace(/\s+/g, '');
-    const numeric = Number(englishDigits.test(clean) ? clean.replace(/,/g, '') : clean.replace(',', '.'));
+    const clean = value.replace(/\s+/g, '').replace('−', '-');
+    const normalized = commaGroups.test(clean) ? clean.replaceAll(',', '')
+      : (dotGroups.test(clean) ? clean.replaceAll('.', '') : clean).replace(',', '.');
+    const numeric = Number(normalized);
     const million = /^(млн|million|m)$/.test(unit);
     return numeric * (million ? 1000000 : unit ? 1000 : 1);
   }
@@ -610,25 +830,30 @@
       subscription: /абонемент|подписк|ежемесячн|subscription|membership/,
       b2b: /(?:^|[^а-я])ооо(?:[^а-я]|$)|компани|юрлиц|тендер|\bb2b\b|corporate clients|tenders?/,
       services: /услуг|\bservices?\b/,
+      in_person: /в нашей точке|у стойки|на месте в магазине|в торговой точке|оффлайн-точк|офлайн-точк|in our store|at the counter|at our location|physical location/,
     };
     const models = Object.keys(modelPatterns).filter(model => modelPatterns[model].test(text));
     if (models.length || brief.category) brief.models = models.length ? models : [...categoriesById(catalog)[brief.category].models];
-    const online = /онлайн|удал[её]нн|по видеосвяз|в зуме|zoom|по всей росси|по всему миру|без офиса|интернет-магазин|\bonline\b|remote(?:ly)?|worldwide|no office/.test(text);
-    const offline = /салон|офис|кафе|кофейн|точк[аеуи]|зал[аеу]?\b|приход[яи]т|на мест[еу]|у нас в|адрес|walk[- ]?ins?|our (?:shop|studio|salon|office)|in person/.test(text);
-    if (online || offline) brief.place = online && offline ? 'both' : online ? 'online' : 'offline';
     const names = original.slice(0, 100).match(/«([^»]{1,60})»|“([^”]{1,60})”|"([^"]{1,60})"/);
     if (names) brief.name = names[1] ?? names[2] ?? names[3];
     const checkLabel = '(?:средн[а-я]*\\s+чек|чек|стоимост[а-я]*|average (?:order|ticket)|order value|price|jobs? start at|(?:^|\\s)от)';
-    const check = text.match(new RegExp(checkLabel + '\\s*(?:от|from)?\\s*' + quantifier + '([£$€₽₸])?\\s*' + amount, 'u'));
+    const currencies = { '£': 'GBP', '$': 'USD', '€': 'EUR', '₽': 'RUB', '₸': 'KZT' };
+    const currencyToken = '([£$€₽₸]|(?:aed|aud|byn|cad|chf|cny|eur|gbp|inr|jpy|kzt|rub|try|usd|uzs)(?![a-z]))';
+    const check = text.match(new RegExp(checkLabel + '\\s*(?:от|from)?\\s*' + quantifier +
+      currencyToken + '?\\s*' + amount + '(?:\\s*' + currencyToken + ')?', 'u'));
     if (check) {
-      brief.check = readAmount(check[2], check[3]);
-      const currencies = { '£': 'GBP', '$': 'USD', '€': 'EUR', '₽': 'RUB', '₸': 'KZT' };
-      if (check[1]) brief.currency = currencies[check[1]];
+      const price = readAmount(check[2], check[3]);
+      const currency = check[1] ?? check[4];
+      if (Number.isFinite(price) && price > 0) {
+        brief.check = price;
+        if (currency) brief.currency = currencies[currency] ?? currency.toUpperCase();
+      }
     }
     const revenue = text.match(new RegExp('(?:оборот[а-я]*|turnover|(?:monthly )?revenue)\\s*' + quantifier + amount, 'u'));
-    if (revenue) brief.revenueBand = [300000, 1000000, 5000000, 20000000, Infinity]
-      .findIndex(limit => readAmount(revenue[1], revenue[2]) < limit);
-    const flowWords = 'клиент[а-я]*|заяв[а-я]*|заказ[а-я]*|стриж[а-я]*|запис[а-я]*|обращ[а-я]*|clients?|enquir(?:y|ies)|leads?|customers?|orders?|bookings?|haircuts?|cuts?';
+    const monthlyRevenue = revenue ? readAmount(revenue[1], revenue[2]) : NaN;
+    if (Number.isFinite(monthlyRevenue) && monthlyRevenue >= 0) brief.revenueBand = [300000, 1000000, 5000000, 20000000, Infinity]
+      .findIndex(limit => monthlyRevenue < limit);
+    const flowWords = 'клиент[а-я]*|заяв[а-я]*|заказ[а-я]*|стриж[а-я]*|запис[а-я]*|обращ[а-я]*|визит[а-я]*|посещени[а-я]*|гост[а-я]*|заход[а-я]*|clients?|enquir(?:y|ies)|leads?|customers?|orders?|bookings?|haircuts?|cuts?|visits?|guests?|walk-ins?';
     const period = 'в месяц|в день|per month|a month|monthly|per day|a day|daily';
     const flow = '(?:' + flowWords + ')(?![a-zа-я])';
     const range = '(' + digits + ')(?:\\s*[-–—]\\s*(' + digits + '))?';
@@ -640,7 +865,9 @@
     if (volume) {
       const lower = readAmount(volume[1], volume[3]);
       const upper = volume[2] ? readAmount(volume[2], volume[3]) : lower;
-      brief.leads = (lower + upper) / 2 * (/день|day|daily/.test(volume[4] ?? '') ? 26 : 1);
+      if (Number.isFinite(lower) && Number.isFinite(upper) && lower >= 0 && upper >= 0) {
+        brief.leads = (lower + upper) / 2 * (/день|day|daily/.test(volume[4] ?? '') ? 26 : 1);
+      }
     }
     const employees = text.match(/(\d+)\s*(?:мастер[а-я]*|сотрудник[а-я]*|человек|менеджер[а-я]*|employees?|staff|barbers?|people|managers?)(?![a-zа-я])/u);
     if (employees) brief.size = Number(employees[1]) === 1 ? 'solo' : Number(employees[1]) <= 10 ? 'team' : Number(employees[1]) <= 50 ? 'mid' : 'large';
@@ -648,6 +875,11 @@
       const records = catalog[field].filter(row => matches(row.keywords).length);
       const values = unique(records.map(row => row.parseAs ?? row.id)).slice(0, field === 'pains' ? 3 : Infinity);
       if (values.length) brief[field] = values;
+    }
+    const profile = profileFor(brief);
+    if (profile) {
+      const defaults = profile === 'appointments' ? ['services', 'booking'] : profile === 'food' ? ['goods'] : [];
+      brief.models = unique([...(brief.models ?? []), 'in_person', ...defaults]);
     }
     if (brief.sources) brief.mainSource = brief.sources[0];
     return { brief, detected: Object.keys(brief) };
@@ -687,7 +919,8 @@
       return [key, { ...variant, nodes, edges }];
     }));
     const ai = sanitizeAi(doc.ai, catalog);
-    return { ...doc, ...(doc.version === undefined ? {} : { version: 1 }), variants, ...(ai ? { ai } : { ai: undefined }) };
+    const brief = Object.hasOwn(doc.brief, 'locations') ? { ...doc.brief, locations: normalizeLocations(doc.brief.locations) } : doc.brief;
+    return { ...doc, ...(doc.version === undefined ? {} : { version: 1 }), brief, variants, ...(ai ? { ai } : { ai: undefined }) };
   }
 
 
@@ -695,12 +928,21 @@
   // Later levels always contain earlier ones; blocks that exist only in "now" are never touched.
   function rebuild(raw, current, sets, catalog = api.catalog) {
     const blocks = blocksById(catalog);
-    const ok = id => Object.hasOwn(blocks, id) && blocks[id].tier > 0;
-    const base = unique((sets.base ?? []).filter(ok));
-    const boost = unique([...base, ...(sets.boost ?? []).filter(ok)]);
-    const auto = unique([...boost, ...(sets.auto ?? []).filter(ok)]);
+    const brief = normalizeBrief(raw, catalog);
+    const profile = profileFor(brief);
+    const idsFor = (key, level) => {
+      if (!profile) return (sets[key] ?? []).filter(id => Object.hasOwn(blocks, id) && blocks[id].tier > 0);
+      // Suggestions can extend an in-person plan, but should not erase its core or reintroduce unrelated channels.
+      const allowed = new Set(localPlan(brief, catalog, level, profile).candidates);
+      const original = current[key].nodes.map(node => node.block).filter(id => allowed.has(id));
+      return unique([...original, ...(sets[key] ?? []).filter(id => allowed.has(id))]);
+    };
+    const bounded = (ids, level) => profile ? unique(ids).slice(0, bounds[level][1]) : unique(ids);
+    const base = bounded(idsFor('base', 1), 1);
+    const boost = bounded([...base, ...idsFor('boost', 2)], 2);
+    const auto = bounded([...boost, ...idsFor('auto', 3)], 3);
     const lists = { base, boost, auto };
-    const auto3 = layout(connect(makeVariant('auto', auto, catalog), catalog), catalog);
+    const auto3 = layout(connect(makeVariant('auto', auto, catalog), catalog, brief.leak0, profile), catalog);
     const positions = new Map(auto3.nodes.map(node => [node.block, { x: node.x, y: node.y }]));
     const stageOf = node => blocks[node.block].stage;
     const align = variant => {
@@ -710,8 +952,8 @@
     };
     return {
       now: current.now,
-      base: align(connect(makeVariant('base', lists.base, catalog), catalog)),
-      boost: align(connect(makeVariant('boost', lists.boost, catalog), catalog)),
+      base: align(connect(makeVariant('base', lists.base, catalog), catalog, brief.leak0, profile)),
+      boost: align(connect(makeVariant('boost', lists.boost, catalog), catalog, brief.leak0, profile)),
       auto: auto3,
     };
   }
@@ -741,7 +983,7 @@
   });
 
   api.engine = Object.freeze({
-    normalizeBrief, buildNow, buildVariant, buildAll, economy, compare,
+    profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
     layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi,
     buildDemo: (catalog = api.catalog) => buildAll(demoBrief, catalog),
   });

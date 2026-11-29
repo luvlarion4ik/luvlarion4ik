@@ -1,13 +1,18 @@
 // Личный кабинет Devlarion: вход через Telegram, проекты клиента, сметы, счета, файлы и сообщения.
-// Без сторонних пакетов. Два HTTP-сервера на 127.0.0.1:
+// Без сторонних пакетов. HTTP-серверы на 127.0.0.1:
 //   PORTAL_PORT (4175) — кабинет клиента, nginx отдаёт его по https://devlarion.ru/account/
 //   PORTAL_ADMIN_PORT (4176) — управление, nginx отдаёт его по /account/admin/ только с паролем.
+//   PORTAL_STUDIO_PORT (4177) — вход и состояние аккаунта на домене Studio, если включены.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { basename, extname, join } from 'node:path';
+import { CaptchaError, createStudioCaptcha } from './captcha.mjs';
 import { createTelegramLogin } from './telegram-login.mjs';
+import { createStudioAccount } from './studio-account.mjs';
+import { createStudioProjectStore, studioEditorReturn } from './studio-projects.mjs';
+import { createStudioLaunch, createStudioPaymentProvider, createStudioTrialStarter, StudioLaunchError, studioLaunchRoute, studioPublicationRoute } from './studio-launch.mjs';
 import { allowPasswordAttempt, clearPasswordAttempts, makePasswordHash, passwordMatches, passwordProblem, PasswordBusy } from './password-auth.mjs';
 
 const env = process.env;
@@ -17,6 +22,9 @@ const ADMIN_PORT = Number(env.PORTAL_ADMIN_PORT || 4176);
 const BASE = env.PORTAL_BASE || '/account/';
 const ADMIN_BASE = env.PORTAL_ADMIN_BASE || BASE + 'admin/';
 const ORIGIN = env.PORTAL_ORIGIN || 'https://devlarion.ru';
+const captcha = createStudioCaptcha({ hostname: new URL(ORIGIN).hostname });
+const STUDIO_ORIGIN = env.PORTAL_STUDIO_ORIGIN;
+const STUDIO_HOME = new URL('/', STUDIO_ORIGIN || 'https://studio.devlarion.ru');
 const SITE = env.PORTAL_SITE || 'https://devlarion.ru/ru/';
 const SUPPORT = env.PORTAL_SUPPORT || 'https://t.me/LuvLarion4ik';
 const DATA_DIR = env.PORTAL_DATA || new URL('./data/', import.meta.url).pathname;
@@ -94,6 +102,16 @@ async function readStore(file, fallback) {
 let db = await readStore(dataFile, empty());
 for (const k of ['clients', 'projects', 'pending']) if (!Array.isArray(db[k])) db[k] = [];
 let sessions = await readStore(sessionsFile, {});
+const studioProjects = STUDIO_ORIGIN && createStudioProjectStore(join(DATA_DIR, 'studio-projects'));
+const studio = STUDIO_ORIGIN && createStudioAccount({
+  origin: STUDIO_ORIGIN, cabinetUrl: new URL(BASE, ORIGIN), dev: DEV, findClient: clientForSession, projectStore: studioProjects,
+});
+const studioLaunch = STUDIO_ORIGIN && createStudioLaunch({
+  directory: join(DATA_DIR, 'studio-launch'), projectStore: studioProjects, studioOrigin: STUDIO_ORIGIN,
+  cabinetUrl: new URL(BASE, ORIGIN), domain: env.PORTAL_STUDIO_PUBLIC_DOMAIN,
+  provider: createStudioPaymentProvider(env),
+  startTrial: createStudioTrialStarter(STUDIO_ORIGIN, env.PORTAL_STUDIO_RUNTIME || 'http://127.0.0.1:4178'),
+});
 
 let writing = Promise.resolve();
 function persist(file, value) {
@@ -144,13 +162,13 @@ function newSession(client, via, lifetime = SESSION_DAYS * 86400) {
   sessions[token] = { clientId: client.id, via, authVersion: client.authVersion, created: now(), expires: Date.now() + lifetime * 1000 };
   return token;
 }
-function currentClient(req) {
-  const token = cookies(req)[COOKIE];
+function clientForSession(token) {
   const s = token && sessions[token];
   if (!s || s.expires < Date.now()) return null;
   const client = db.clients.find(c => c.id === s.clientId);
   return client && s.authVersion === client.authVersion ? { client, token, session: s } : null;
 }
+const currentClient = req => clientForSession(cookies(req)[COOKIE]);
 const page = name => readFile(new URL(name, here), 'utf8');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -216,6 +234,7 @@ async function authenticate(req, res, action) {
   sameOrigin(req);
   const body = await readJson(req, 32 * 1024);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Нужны данные формы.');
+  if (captcha) await captcha.verify(req);
   if (action === 'password') {
     const identifier = str(body.identifier, 120).trim().toLowerCase()
       .replace(/^https?:\/\//, '').replace(/^(www\.)?(t\.me|telegram\.me)\//, '').replace(/^@+/, '').replace(/[\s/]+$/g, '').replace(/\s+/g, '');
@@ -300,6 +319,12 @@ function cleanProject(input, prev = {}) {
 // ---------- сервер кабинета ----------
 const CSP_CLIENT = "default-src 'self'; script-src 'self'; frame-src 'none'; style-src 'self' 'unsafe-inline' " + (DEV ? '' : ORIGIN) + "; font-src 'self' " + (DEV ? '' : ORIGIN) + "; img-src 'self' data: https://t.me https://telegram.org " + (DEV ? '' : ORIGIN) + "; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const htmlHeaders = { 'Content-Security-Policy': CSP_CLIENT, 'X-Frame-Options': 'DENY' };
+const captchaHeaders = captcha ? {
+  ...htmlHeaders,
+  'Content-Security-Policy': CSP_CLIENT
+    .replace("script-src 'self'; frame-src 'none'", "script-src 'self' https://captcha.ddos-guard.net; frame-src https://captcha.ddos-guard.net")
+    .replace("connect-src 'self'", "connect-src 'self' https://captcha.ddos-guard.net wss://captcha.ddos-guard.net"),
+} : htmlHeaders;
 const types = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 
 async function renderShell(file, vars) {
@@ -311,20 +336,36 @@ async function renderShell(file, vars) {
 async function clientHandler(req, res) {
   const u = new URL(req.url, 'http://x');
   const path = u.pathname;
+  if (studio && req.method === 'GET' && path === '/studio/authorize') {
+    return studio.authorize(res, u.searchParams.get('challenge'), currentClient(req));
+  }
   if (req.method === 'GET' && (path === '/' || path === '')) {
     const me = currentClient(req);
+    if (u.searchParams.get('studio') === '1') {
+      const target = new URL(!studio || me?.session.via === 'admin' ? STUDIO_HOME : studio.loginUrl);
+      if (studio && me?.session.via !== 'admin') {
+        target.searchParams.set('return', studioEditorReturn(u.searchParams.get('project'), u.searchParams.get('product')));
+      }
+      res.writeHead(303, { Location: target.href, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      return res.end();
+    }
     const mode = pick(u.searchParams.get('mode'), ['code', 'register', 'reset'], 'login');
+    const studioChallenge = studio?.continuation(req);
+    if (studioChallenge && me && !u.searchParams.has('mode')) return studio.authorize(res, studioChallenge, me);
     if (!me || mode === 'reset') {
       const login = mode === 'login' ? null : telegramLogin.begin(cookies(req)[challengeCookieName(mode)], u.searchParams.get('new-code') === '1', mode, sessionContext(req));
       const html = await renderShell('login.html', {
         BASE, SITE: esc(SITE), SUPPORT: esc(SUPPORT), BOT_URL: esc(login?.link ?? '#'),
         MODE: mode, BOT_HOME: esc(BOT_NAME ? 'https://t.me/' + encodeURIComponent(BOT_NAME) : SUPPORT),
-        BOT_AVAILABLE: login ? 'true' : 'false',
+        BOT_AVAILABLE: login ? 'true' : 'false', STUDIO_PENDING: studioChallenge ? '' : 'hidden',
+        CAPTCHA_SITE_KEY: esc(captcha?.siteKey ?? ''),
       });
-      const headers = login ? { ...htmlHeaders, 'Set-Cookie': loginCookie(mode, login.cookie) } : htmlHeaders;
+      const headers = login ? { ...captchaHeaders, 'Set-Cookie': loginCookie(mode, login.cookie) } : captchaHeaders;
       return send(res, 200, html, 'text/html; charset=utf-8', headers);
     }
-    return send(res, 200, await renderShell('client.html', { BASE, SITE: esc(SITE), SUPPORT: esc(SUPPORT) }), 'text/html; charset=utf-8', htmlHeaders);
+    return send(res, 200, await renderShell('client.html', {
+      BASE, SITE: esc(SITE), SUPPORT: esc(SUPPORT), STUDIO_URL: esc(BASE + '?studio=1'),
+    }), 'text/html; charset=utf-8', htmlHeaders);
   }
   if (req.method === 'GET' && path === '/auth') {
     res.writeHead(303, { Location: BASE, 'Cache-Control': 'no-store' });
@@ -383,6 +424,25 @@ async function clientHandler(req, res) {
   if (path.startsWith('/static/') && req.method === 'GET') return serveStatic(res, path.slice(8));
   // дальше — только для вошедших клиентов
   const me = currentClient(req);
+  const launch = path.match(studioLaunchRoute);
+  if (launch) {
+    if (!me) throw new HttpError(401, 'Войдите в кабинет.');
+    if (me.session.via === 'admin') throw new HttpError(403, 'В режиме просмотра запуск проектов недоступен.');
+    if (!studioLaunch) throw new HttpError(503, 'Запуск Studio временно недоступен.');
+    const action = launch[2];
+    if (req.method !== (action ? 'POST' : 'GET')) throw new HttpError(405, 'Этот способ запроса не поддерживается.');
+    if (action) sameOrigin(req);
+    if (action && Number(req.headers['content-length']) > 4096) throw new HttpError(413, 'Слишком большой запрос.');
+    const body = action ? await readJson(req, 4096) : null;
+    const result = await studioLaunch.access(me.client.id, launch[1], action, body,
+      () => currentClient(req)?.token === me.token);
+    return send(res, 200, result);
+  }
+  if (path === '/api/studio/projects' && req.method === 'GET') {
+    if (!me) throw new HttpError(401, 'Войдите в кабинет.');
+    if (me.session.via === 'admin') throw new HttpError(403, 'В режиме просмотра проекты Studio недоступны.');
+    return send(res, 200, { projects: studioProjects ? await studioProjects.list(me.client.id) : [] });
+  }
   if (path === '/api/me' && req.method === 'GET') {
     if (!me) throw new HttpError(401, 'Войдите в кабинет.');
     const projects = db.projects.filter(p => p.clientId === me.client.id).map(projectView);
@@ -539,6 +599,11 @@ async function adminHandler(req, res) {
   const path = u.pathname;
   if (req.method === 'GET' && path === '/') return send(res, 200, await renderShell('admin.html', { BASE, ADMIN_BASE }), 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP_ADMIN, 'X-Frame-Options': 'DENY' });
   if (req.method === 'GET' && path.startsWith('/static/')) return serveStatic(res, path.slice(8));
+  if (req.method === 'GET' && path === '/api/studio-launches') {
+    const records = studioLaunch ? await studioLaunch.listForAdmin() : [];
+    const launches = records.map(({ clientId, ...record }) => ({ ...record, customer: db.clients.find(client => client.id === clientId)?.name || 'Клиент Studio' }));
+    return send(res, 200, { launches });
+  }
   if (req.method === 'GET' && path === '/api/state') {
     const clients = db.clients.map(({ id, name, company, tgId, tgUsername, note, created, lastLogin }) =>
       ({ id, name, company, tgId, tgUsername, note, created, lastLogin }));
@@ -653,16 +718,20 @@ function wrap(handler) {
     try {
       // nginx срезает префикс сам; при прямом обращении (разработка) срезаем его здесь
       const pre = [ADMIN_BASE, BASE].find(x => req.url.startsWith(x));
-      if (pre && (handler === adminHandler) === (pre === ADMIN_BASE)) req.url = '/' + req.url.slice(pre.length);
+      if (pre && (handler === clientHandler && pre === BASE || handler === adminHandler && pre === ADMIN_BASE)) {
+        req.url = '/' + req.url.slice(pre.length);
+      }
       await handler(req, res);
     }
     catch (e) {
       req.resume();
+      if (e instanceof CaptchaError && !res.headersSent) return send(res, e.status, e.body);
       if (e instanceof PasswordBusy) e = new HttpError(503, 'Сейчас выполняется несколько входов. Попробуйте через несколько секунд.');
-      if (!(e instanceof HttpError)) console.error(e);
-      const status = e instanceof HttpError ? e.status : 500;
+      const expected = e instanceof HttpError || e instanceof StudioLaunchError;
+      if (!expected) console.error(e);
+      const status = expected ? e.status : 500;
       if (res.headersSent) return res.end();
-      send(res, status, { error: e instanceof HttpError ? e.message : 'Ошибка сервера. Попробуйте позже.' });
+      send(res, status, { error: expected ? e.message : 'Ошибка сервера. Попробуйте позже.' });
     }
   };
 }
@@ -675,4 +744,18 @@ setInterval(() => {
 
 createServer(wrap(clientHandler)).listen(PORT, '127.0.0.1', () => console.log('Кабинет: http://127.0.0.1:' + PORT + ' → ' + ORIGIN + BASE));
 createServer(wrap(adminHandler)).listen(ADMIN_PORT, '127.0.0.1', () => console.log('Управление: http://127.0.0.1:' + ADMIN_PORT + ' → ' + ORIGIN + ADMIN_BASE));
+if (studio) {
+  const studioPort = Number(env.PORTAL_STUDIO_PORT || 4177);
+  const studioHandler = wrap(async (req, res) => {
+    const path = (req.url || '').split('?')[0];
+    const published = path.match(studioPublicationRoute);
+    if (req.method === 'GET' && published && req.headers.host === `127.0.0.1:${studioPort}`) {
+      const entry = await studioLaunch.readPublic(published[1]);
+      return entry ? send(res, 200, entry) : send(res, 404, { error: 'Публикация не найдена.' });
+    }
+    return studio.studioHandler(req, res);
+  });
+  createServer(studioHandler).listen(studioPort, '127.0.0.1', () => console.log('Аккаунт Studio: http://127.0.0.1:' + studioPort + ' → ' + STUDIO_ORIGIN));
+  setInterval(studio.prune, 60_000).unref();
+}
 void telegramLogin.startPolling();

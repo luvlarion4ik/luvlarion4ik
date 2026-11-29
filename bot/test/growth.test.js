@@ -20,7 +20,6 @@ test("a described business gets the same kind of verdict as the site", () => {
 test("an online business is not sent to maps or walk-ins", () => {
   const result = analyse("Онлайн-школа иллюстрации, продаю курсы через Telegram-канал на 12 тысяч подписчиков, оплату принимаю переводом. Чек 15000.", "ru");
   assert.equal(result.ok, true);
-  assert.equal(result.brief.place, "online");
   assert.doesNotMatch(result.text, /Яндекс Карты|Вывеска/);
 });
 

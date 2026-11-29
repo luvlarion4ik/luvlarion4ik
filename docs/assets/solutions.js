@@ -219,7 +219,7 @@ if (servicesMenu) {
   servicesMenu.addEventListener('focusout', event => {
     if (event.relatedTarget && !servicesMenu.contains(event.relatedTarget)) servicesMenu.open = false;
   });
-  servicesMenu.addEventListener('keydown', event => {
+  document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && servicesMenu.open) {
       servicesMenu.open = false;
       servicesMenu.querySelector('summary').focus();

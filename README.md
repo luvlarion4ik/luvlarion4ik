@@ -2,9 +2,9 @@
 
 Devlarion development studio · Ilia Larionov
 
-I help businesses take enquiries and cut manual work. I build catalogue websites, booking bots and tools that connect the systems your team uses.
+I help businesses take enquiries and cut manual work. I build catalogue websites, booking bots and CRM integrations.
 
-[View our work](https://devlarion.com/#work) · [Estimate a project](https://devlarion.com/#quiz) · [Growth Map](https://devlarion.com/growth-map/) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
+[View our work](https://devlarion.com/#work) · [Estimate a project](https://devlarion.com/#quiz) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
 
 ## Who we work with
 
@@ -18,7 +18,7 @@ I help businesses take enquiries and cut manual work. I build catalogue websites
 - [SEO](https://devlarion.com/seo/)
 - [GEO (AI search)](https://devlarion.com/geo/)
 - [Support](https://devlarion.com/support/)
-- [Why a bundle is better](https://devlarion.com/bundle/)
+- [Service bundles](https://devlarion.com/bundle/)
 
 ## Project pricing
 
@@ -37,9 +37,9 @@ For companies of any size, we tailor the terms and discuss any applicable discou
 
 ## Devlarion products
 
-- [AuraWatch](https://devlarion.com/aurawatch/) — An assistant for iPhone and Apple Watch, currently in closed beta. Silent Prompter displays a suggestion on the dimmed watch face.
+- [AuraWatch](https://devlarion.com/aurawatch/) — Voice answers on Apple Watch, prompts during conversations and meeting summaries on iPhone. We’re preparing for private beta.
 - **City Technologies** — We are integrating a commercial service into a public-sector platform to simplify access for users. Project details are covered by a confidentiality agreement.
-- **Larion Keyway** — A keyboard-driven macOS app based on Magerko’s open-source Copilot. We are preparing a licensed commercial release.
+- **Larion Keyway** — A keyboard-driven macOS app based on Magerko’s open-source Copilot. A commercial release is in preparation.
 - **Cognivue** — A tool for teams exploring how an audience might respond to an interface or advertising creative before launch.
 - **Axenta** — An AI tutor that assesses a learner’s level and helps explain assignments using notes and photos of their work.
 
