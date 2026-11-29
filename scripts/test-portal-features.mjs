@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,22 +32,47 @@ async function until(check, description) {
   assert.fail('Timed out waiting for ' + description);
 }
 
+const checksum = bytes => createHash('sha256').update(bytes).digest('hex');
+
 test('portal profile login, requests and Telegram menu', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'devlarion-features-'));
-  const updates = [], messages = [];
+  const updates = [], messages = [], commandSets = [];
   let updateId = 0;
   const bot = createServer(async (req, res) => {
-    let raw = '';
-    for await (const chunk of req) raw += chunk;
-    const body = /multipart/.test(req.headers['content-type'] || '') ? { multipart: true } : JSON.parse(raw || '{}');
     const method = req.url.split('/').at(-1);
-    let result;
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks);
+    const body = method === 'sendPhoto' ? null : JSON.parse(raw.toString() || '{}');
+    let result, rejected;
     if (method === 'getMe') result = { username: 'fixture_bot' };
     if (method === 'getWebhookInfo') result = { url: '' };
     if (method === 'getUpdates') { await delay(20); result = updates.splice(0); }
-    if (method === 'sendMessage' || method === 'editMessageText') { messages.push({ ...body, method }); result = { message_id: messages.length }; }
+    if (method === 'sendMessage' || method === 'editMessageText') {
+      messages.push({ ...body, method });
+      const icons = body.reply_markup?.inline_keyboard?.flat().some(button => button.icon_custom_emoji_id);
+      if (body.chat_id === 4297 && icons) rejected = 'Bad Request: BUTTON_ICON_INVALID';
+      if (body.chat_id === 4298 && body.text.includes('<tg-emoji')) rejected = 'Bad Request: cannot parse entities: invalid tg-emoji';
+      if (body.chat_id === 4299) return res.destroy();
+      result = { message_id: messages.length };
+    }
     if (method === 'answerCallbackQuery' || method === 'setMyCommands') result = true;
-    if (method === 'sendPhoto') { messages.push({ method, photo: true }); result = { message_id: messages.length }; }
+    if (method === 'setMyCommands') commandSets.push(body);
+    if (method === 'sendPhoto') {
+      const form = await new Response(raw, { headers: { 'Content-Type': req.headers['content-type'] } }).formData();
+      const photo = form.get('photo');
+      const chatId = Number(form.get('chat_id'));
+      messages.push({
+        method, chat_id: chatId, caption: form.get('caption'),
+        photo: checksum(Buffer.from(await photo.arrayBuffer())),
+      });
+      if (chatId !== 4243) result = { message_id: messages.length };
+      if (chatId === 4296 && String(form.get('caption')).includes('<tg-emoji')) rejected = 'Bad Request: cannot parse entities: invalid tg-emoji';
+    }
+    if (rejected) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error_code: 400, description: rejected }));
+    }
     res.writeHead(result ? 200 : 400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: Boolean(result), result }));
   });
@@ -74,11 +100,11 @@ test('portal profile login, requests and Telegram menu', async t => {
     pending: [{ tgId: '1001', username: 'new_client' }],
   };
   await writeFile(join(dir, 'data.json'), JSON.stringify(fixture));
-  const start = async () => {
+  const start = async (emoji = {}) => {
     processHandle = spawn(process.execPath, [fileURLToPath(new URL('../portal/server.mjs', import.meta.url))], {
       env: { ...process.env, PORTAL_OWNER_TG: '999', PORTAL_DATA: dir, PORTAL_PORT: String(clientPort), PORTAL_ADMIN_PORT: String(adminPort),
         PORTAL_DEV: '1', PORTAL_ORIGIN: origin, TELEGRAM_BOT_TOKEN: '10:fixture', TELEGRAM_BOT_USERNAME: 'fixture_bot',
-        TELEGRAM_API_BASE: 'http://127.0.0.1:' + botPort },
+        TELEGRAM_API_BASE: 'http://127.0.0.1:' + botPort, PORTAL_TG_EMOJI: JSON.stringify(emoji) },
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     let log = '';
@@ -105,18 +131,31 @@ test('portal profile login, requests and Telegram menu', async t => {
     assert.match(cookie, /HttpOnly; SameSite=Strict/);
     return { cookie: cookie.split(';')[0], payload };
   }
-  function message(user, text, username) {
+  function message(user, text, username, language_code, extra = {}) {
     updates.push({ update_id: ++updateId, message: { chat: { id: user, type: 'private' },
-      from: { id: user, first_name: 'Fixture', username }, text } });
+      from: { id: user, first_name: 'Fixture', username, language_code }, text, ...extra } });
   }
-  async function code(ch, user, username) {
+  function callback(user, data, language_code, chat = { id: user, type: 'private' }) {
+    updates.push({ update_id: ++updateId, callback_query: { id: 'q' + updateId,
+      from: { id: user, first_name: 'Fixture', language_code }, data, message: { message_id: 7, chat },
+    } });
+  }
+  const buttons = item => item.reply_markup?.inline_keyboard?.flat() ?? [];
+  const since = (before, user, match, description) => until(() => messages.slice(before)
+    .find(message => message.chat_id === user && match(message)), description);
+  async function code(ch, user, username, language, kind) {
     const before = messages.length;
-    message(user, '/start ' + ch.payload, username);
+    message(user, '/start ' + ch.payload, username, language);
     const notification = await until(() => messages.slice(before).find(msg =>
       msg.chat_id === user && msg.reply_markup?.inline_keyboard[0][0].copy_text), 'one-time code');
     const digits = notification.reply_markup.inline_keyboard[0][0].copy_text.text;
     assert.match(digits, /^\d{8}$/);
     for (const label of ['<code>' + digits + '</code>', 'iPhone', 'Safari', '<code>' + user + '</code>']) assert.ok(notification.text.includes(label));
+    if (kind) {
+      assert.ok(notification.text.includes(kind));
+      assert.match(notification.text, /Device · iPhone/);
+      assert.equal(buttons(notification)[0].text.replace(/^🔑 /u, ''), 'Copy code');
+    }
     return digits;
   }
 
@@ -201,6 +240,7 @@ test('portal profile login, requests and Telegram menu', async t => {
   message(1001, '/menu', 'new_client');
   const menu = await until(() => messages.slice(before).find(m => m.chat_id === 1001 && m.reply_markup?.inline_keyboard?.flat().some(b => b.callback_data === 'projects')), 'bot menu');
   assert.ok(menu.text.includes('anna_sever'));
+  assert.ok(!messages.slice(before).some(m => m.chat_id === 1001 && m.method === 'sendPhoto'));
   updates.push({ update_id: ++updateId, callback_query: { id: 'q1', from: { id: 1001, first_name: 'Fixture' }, data: 'projects', message: { message_id: 7, chat: { id: 1001, type: 'private' } } } });
   const list = await until(() => messages.find(m => m.method === 'editMessageText' && m.text.includes('Заявка: Сайт')), 'projects callback');
   assert.equal(list.message_id, 7);
@@ -215,6 +255,178 @@ test('portal profile login, requests and Telegram menu', async t => {
   // Незарегистрированный пользователь получает кнопку регистрации.
   const stranger = messages.length;
   message(4242, '/start', 'stranger');
-  const welcome = await until(() => messages.slice(stranger).find(m => m.chat_id === 4242), 'stranger menu');
+  const welcome = await until(() => messages.slice(stranger).find(m => m.chat_id === 4242 && m.method === 'sendMessage'), 'stranger menu');
   assert.ok(welcome.reply_markup.inline_keyboard.flat().some(b => b.url?.includes('mode=register')));
+  assert.ok(buttons(welcome).some(button => button.callback_data === 'language'));
+  const welcomeBanner = messages.slice(stranger).find(m => m.chat_id === 4242 && m.method === 'sendPhoto');
+  assert.equal(welcomeBanner?.caption, '<b>Devlarion</b> · сайты, боты и корпоративный ИИ');
+  assert.equal(welcomeBanner.photo, checksum(await readFile(new URL('../portal/banner.jpg', import.meta.url))));
+
+  const client = messages.length;
+  message(1001, '/start', 'new_client');
+  const clientMenu = await until(() => messages.slice(client).find(m => m.chat_id === 1001 && m.method === 'sendMessage'), 'client start menu');
+  assert.deepEqual(clientMenu.reply_markup, menu.reply_markup);
+  const clientBanner = messages.slice(client).find(m => m.chat_id === 1001 && m.method === 'sendPhoto');
+  assert.equal(clientBanner?.caption, '<b>Личный кабинет Devlarion</b>');
+  assert.equal(clientBanner.photo, checksum(await readFile(new URL('../portal/banner-account.jpg', import.meta.url))));
+  assert.notEqual(clientBanner.photo, welcomeBanner.photo);
+
+  const rejected = messages.length;
+  message(4243, '/start', 'photo_rejected');
+  const fallback = await until(() => messages.slice(rejected).find(m => m.chat_id === 4243 && m.method === 'sendMessage'), 'text menu after photo rejection');
+  assert.equal(messages.slice(rejected).filter(m => m.chat_id === 4243 && m.method === 'sendPhoto').length, 1);
+  assert.deepEqual(fallback.reply_markup, welcome.reply_markup);
+
+  // Default from the Telegram profile and manual override on a guest.
+  const enLinked = messages.length;
+  message(1002, '/start', 'old_handle', 'en-US');
+  const enMenu = await since(enLinked, 1002, item => item.text?.includes('Sign-in name'), 'English client menu');
+  assert.equal(messages.slice(enLinked).find(item => item.method === 'sendPhoto')?.photo,
+    checksum(await readFile(new URL('../portal/banner-account-en.jpg', import.meta.url))));
+  assert.equal(buttons(enMenu).find(item => item.url?.includes('/shop/')).url, 'https://devlarion.com/shop/');
+  assert.equal(buttons(enMenu).find(item => item.text === 'About the account').url, 'https://devlarion.com/cabinet/');
+  assert.ok(buttons(enMenu).some(item => item.url === account));
+  assert.ok(commandSets.some(set => set.language_code === 'en' && set.scope.type === 'all_private_chats'));
+
+  const guest = 4244;
+  const chooseLang = messages.length;
+  message(guest, '/language', 'guest', 'ru-RU');
+  await since(chooseLang, guest, item => buttons(item).some(button => button.callback_data === 'language_en'), 'guest language picker');
+  callback(guest, 'language_en', 'ru-RU');
+  const enGuest = await since(chooseLang, guest, item => item.text?.includes('Create an account to get started'), 'explicit English guest menu');
+  assert.equal(messages.slice(chooseLang).find(item => item.method === 'sendPhoto')?.photo,
+    checksum(await readFile(new URL('../portal/banner-en.jpg', import.meta.url))));
+  assert.ok(buttons(enGuest).some(item => item.url === account + '?mode=register'));
+  assert.ok(commandSets.some(set => set.scope.type === 'chat' && set.scope.chat_id === guest && set.commands.some(command => command.description === 'Choose a language')));
+
+  const settings = messages.length;
+  message(guest, '/start settings', 'guest', 'ru-RU');
+  await since(settings, guest, item => item.text?.includes('Create an account to manage project notifications'), 'guest settings');
+  callback(guest, 'banner_off', 'ru-RU');
+  await since(settings, guest, item => buttons(item).some(button => button.callback_data === 'banner_on'), 'welcome banner disabled');
+  const noBanner = messages.length;
+  message(guest, '/start', 'guest', 'ru-RU');
+  await since(noBanner, guest, item => item.text?.includes('Hello'), 'guest start without a banner');
+  assert.ok(!messages.slice(noBanner).some(item => item.method === 'sendPhoto'));
+
+  const growth = messages.length;
+  message(guest, '/start map_ru', 'guest', 'ru-RU');
+  await since(growth, guest, item => item.text?.startsWith('Опишите бизнес одним сообщением'), 'explicit Russian Growth Map');
+  callback(guest, 'map', 'ru-RU');
+  const englishPrompt = await since(growth, guest, item => item.text?.startsWith('Describe the business in one message'), 'English Growth Map callback');
+  message(guest, 'Coffee shop. Average ticket 600, about 400 orders per month. Customers use Google Maps.', 'guest', 'ru-RU',
+    { reply_to_message: { text: englishPrompt.text, from: { is_bot: true } } });
+  const englishResult = await since(growth, guest, item => item.text?.startsWith('Growth Map'), 'English Growth Map result');
+  assert.ok(buttons(englishResult).some(button => button.web_app?.url.startsWith('https://devlarion.com/growth-map/')));
+  message(4245, '/start map_en', 'map_visitor', 'ru-RU');
+  await since(growth, 4245, item => item.text?.startsWith('Describe the business in one message'), 'explicit English Growth Map');
+
+  const localizeClient = messages.length;
+  callback(1001, 'language_en', 'ru-RU');
+  await since(localizeClient, 1001, item => item.text?.includes('Sign-in name'), 'client language switch');
+  message(1001, '/invoices', 'new_client', 'ru-RU');
+  await since(localizeClient, 1001, item => item.text?.includes('No. 7') && item.text.includes('awaiting payment'), 'localized invoices');
+  message(1001, '/projects', 'new_client', 'ru-RU');
+  await since(localizeClient, 1001, item => item.text?.includes('Your projects') && item.text.includes('Design'), 'localized project status');
+  const relogged = session(await post('password', { identifier: 'anna_sever', password }));
+  await since(localizeClient, 1001, item => item.text?.includes('Signed in to your account'), 'security notification in chosen language');
+  callback(1001, 'notify_off', 'ru-RU');
+  await since(localizeClient, 1001, item => buttons(item).some(button => button.callback_data === 'notify_on'), 'notification disabled in bot');
+  assert.equal((await (await me(relogged)).json()).client.notify, false);
+  const mutedOffset = messages.length;
+  await fetch(admin + 'api/projects/' + proj.id + '/messages', { method: 'POST', headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'Synthetic muted reply' }),
+  }).then(response => assert.equal(response.status, 200));
+  message(1001, '/settings', 'new_client', 'ru-RU');
+  await since(mutedOffset, 1001, item => buttons(item).some(button => button.callback_data === 'notify_on'), 'settings after muted reply');
+  assert.ok(!messages.slice(mutedOffset).some(item => item.text?.includes('Synthetic muted reply')));
+
+  callback(1001, 'notify_on', 'ru-RU');
+  await since(localizeClient, 1001, item => buttons(item).some(button => button.callback_data === 'notify_off'), 'notification enabled in bot');
+  assert.equal((await (await me(relogged)).json()).client.notify, true);
+  const enNoticeOffset = messages.length;
+  await fetch(admin + 'api/projects/' + proj.id + '/messages', { method: 'POST', headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'Synthetic reply' }),
+  }).then(response => assert.equal(response.status, 200));
+  await since(enNoticeOffset, 1001, item => item.text?.includes('new reply from the team') && item.text.includes('Synthetic reply'), 'localized project notification');
+
+  const beforeRestart = once(processHandle, 'exit');
+  processHandle.kill();
+  await beforeRestart;
+  const verifiedShield = '4958900559139570572';
+  const verifiedCheck = '5219899949281453881';
+  await start({ hello: verifiedCheck, folder: verifiedShield, globe: verifiedShield, accountBanner: verifiedShield, banner: verifiedCheck, certificate: verifiedCheck });
+  const afterRestart = messages.length;
+  message(guest, '/start', 'guest', 'ru-RU');
+  await since(afterRestart, guest, item => item.text?.includes('Create an account to get started'), 'guest explicit locale after restart');
+  assert.ok(!messages.slice(afterRestart).some(item => item.method === 'sendPhoto'));
+  const rich = messages.length;
+  message(1001, '/start', 'new_client', 'ru-RU');
+  const richMenu = await since(rich, 1001, item => item.text?.includes('Sign-in name'), 'rich English account menu');
+  assert.ok(richMenu.text.includes(`<tg-emoji emoji-id="${verifiedCheck}">`));
+  assert.ok(buttons(richMenu).some(button => button.icon_custom_emoji_id === verifiedShield && button.text === 'Your projects'));
+  assert.ok(messages.slice(rich).some(item => item.caption?.includes(`<tg-emoji emoji-id="${verifiedShield}">`) && item.caption.includes('Devlarion client account')));
+
+  const alerts = messages.length;
+  const signin = await challenge('code');
+  const signinCode = await code(signin, 1002, 'old_handle', 'en-US', 'Sign-in code');
+  assert.equal((await post('verify', { code: signinCode }, signin.cookie)).status, 200);
+  const newEnglishClient = await challenge('register');
+  const newEnglishCode = await code(newEnglishClient, 4246, 'english_signup', 'en-US', 'Registration code');
+  assert.equal((await post('register', { code: newEnglishCode, password: 'Synthetic registration' }, newEnglishClient.cookie)).status, 200);
+  await since(alerts, 4246, item => item.text?.includes('Registration complete'), 'localized registration notification');
+  const reset = await challenge('reset');
+  const resetCode = await code(reset, 1001, 'new_client', 'ru-RU', 'Password reset code');
+  assert.equal((await post('reset', { code: resetCode, password: 'New portal pass' }, reset.cookie)).status, 200);
+  await since(alerts, 1001, item => item.text?.includes('Password changed') && item.text.includes('Device'), 'localized reset notification');
+
+  const certId = 'abcdefghijklmnop';
+  await mkdir(join(dir, 'certs'), { recursive: true });
+  await writeFile(join(dir, 'certs', certId + '.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVfsAAAAASUVORK5CYII=', 'base64'));
+  await writeFile(join(dir, 'certs', certId + '.png.json'), JSON.stringify({ name: 'Fixture & Test', code: 'DEMO-CODE' }));
+  const cert = messages.length;
+  message(guest, '/start cert_' + certId, 'guest', 'ru-RU');
+  await since(cert, guest, item => item.caption?.includes('Devlarion Explorer Certificate') && item.caption.includes('Fixture &amp; Test')
+    && item.caption.includes('DEMO-CODE'), 'localized certificate caption');
+
+  for (const [user, missing] of [[4297, 'button'], [4298, 'text']]) {
+    const offset = messages.length;
+    message(user, '/menu', 'premium_test', 'en');
+    const attempts = await until(() => {
+      const sent = messages.slice(offset).filter(item => item.chat_id === user && item.method === 'sendMessage');
+      return sent.length === 2 ? sent : null;
+    }, missing + ' rejected then retried');
+    assert.ok(attempts[0].text.includes('<tg-emoji'));
+    assert.ok(buttons(attempts[0]).some(button => button.icon_custom_emoji_id));
+    assert.equal(attempts[1].text.includes('<tg-emoji'), missing !== 'text');
+    assert.equal(buttons(attempts[1]).some(button => button.icon_custom_emoji_id), missing !== 'button');
+  }
+
+  const photoRetry = messages.length;
+  message(4296, '/start', 'photo_test', 'en');
+  await since(photoRetry, 4296, item => item.text?.includes('Create an account to get started'), 'photo caption fallback menu');
+  const photos = messages.slice(photoRetry).filter(item => item.chat_id === 4296 && item.method === 'sendPhoto');
+  assert.equal(photos.length, 2);
+  assert.match(photos[0].caption, /tg-emoji/);
+  assert.doesNotMatch(photos[1].caption, /tg-emoji/);
+
+  const ordinary = messages.length;
+  callback(1001, 'emoji_off', 'ru-RU');
+  const plainSettings = await since(ordinary, 1001, item => buttons(item).some(button => button.callback_data === 'emoji_on'), 'standard emoji setting');
+  assert.doesNotMatch(plainSettings.text, /tg-emoji/);
+  assert.ok(!buttons(plainSettings).some(button => button.icon_custom_emoji_id));
+
+  const privateOnly = messages.length;
+  message(4299, '/menu', 'transport_uncertain', 'en');
+  message(7001, '/menu', 'group_member', 'en', { chat: { id: -5000, type: 'group' } });
+  callback(7001, 'language_en', 'en', { id: 7001, type: 'group' });
+  message(7002, '/emoji', 'visitor', 'en', {
+    reply_to_message: { entities: [{ type: 'custom_emoji', custom_emoji_id: verifiedShield }] },
+  });
+  message(999, '/emoji', 'owner', 'en', {
+    reply_to_message: { entities: [{ type: 'custom_emoji', custom_emoji_id: verifiedShield }] },
+  });
+  await since(privateOnly, 999, item => item.text?.includes(verifiedShield), 'owner-only custom emoji ID lookup');
+  assert.equal(messages.slice(privateOnly).filter(item => item.chat_id === 4299).length, 1);
+  assert.ok(!messages.slice(privateOnly).some(item => [7001, 7002, -5000].includes(item.chat_id)));
 });
