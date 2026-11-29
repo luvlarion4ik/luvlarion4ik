@@ -532,14 +532,14 @@
         return;
       }
       const current = state.comparison.economies.now;
-      const identity = JSON.stringify([row.key, row.revenue, row.growth, row.losingNow, row.price, row.payback,
+      const identity = JSON.stringify([row.key, row.revenue, row.growth, current.leaking, row.price, row.payback,
         region().currency, region().rate, economyOpen]);
       if (identity === economyKey) return;
       const old = [lastRevenue, lastGrowth, lastLoss];
-      const latest = [row.revenue, row.growth, row.losingNow];
+      const latest = [row.revenue, row.growth, current.leaking];
       lastRevenue = row.revenue;
       lastGrowth = row.growth;
-      lastLoss = row.losingNow;
+      lastLoss = current.leaking;
       economyKey = identity;
       const canGrow = current.key !== row.key;
       const summary = text(row.payback && !row.price.quote ? 'eco.preview' : 'eco.preview.noPayback', {
@@ -551,8 +551,8 @@
       const stats = '<dl class="gm-economy-stats"><div><dt>' + text('eco.revenue') + '</dt><dd><span data-gm-p-count="0">' +
         amountText(row.revenue) + '</span>' + was + '</dd></div><div class="gm-growth"><dt>' + text('eco.growth') +
         '</dt><dd data-gm-p-count="1">' + formatPct(row.growth) + '</dd></div><div class="gm-loss"><dt>' +
-        text(row.key === 'now' ? 'eco.leaking' : 'eco.losing') + '</dt><dd data-gm-p-count="2">' +
-        amountText(row.losingNow) + '</dd></div><div><dt>' + text('eco.payback') + '</dt><dd>' +
+        text('eco.losing') + '</dt><dd data-gm-p-count="2">' +
+        amountText(current.leaking) + '</dd></div><div><dt>' + text('eco.payback') + '</dt><dd>' +
         (canGrow ? paybackLabel(row) : text('cmp.noValue')) + '</dd></div><div><dt>' + text('eco.build') +
         '</dt><dd>' + (canGrow ? priceLabel(row) : text('cmp.noValue')) + '</dd></div></dl>';
       const body = '<div class="gm-economy-content" data-open="' + economyOpen + '">' + stats +

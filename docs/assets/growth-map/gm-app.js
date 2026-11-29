@@ -237,6 +237,42 @@
   const displayName = record => record?.brief?.name || t('act.nameFallback');
   const readOnly = () => example || volume;
 
+  // Verdict: the answer to "where am I losing money" comes before the map. Numbers are the engine's.
+  const verdictBox = root.querySelector('[data-gm-verdict]');
+  const blockById = Object.fromEntries((Array.isArray(catalog.blocks) ? catalog.blocks : Object.values(catalog.blocks)).map(block => [block.id, block]));
+  function renderVerdict() {
+    if (!verdictBox) return;
+    const on = phase === 'map' && !!doc && !!comparison;
+    verdictBox.hidden = !on;
+    if (!on) return;
+    const e = comparison.economies, now = e.now;
+    const count = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+    const esc = value => String(value).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    const nowVariant = doc.variants.now;
+    const leakFrom = [...new Set(nowVariant.edges.filter(edge => edge.leak).map(edge => edge.from))]
+      .map(id => nowVariant.nodes.find(node => node.id === id)).filter(Boolean)
+      .map(node => blockById[node.block]?.title?.[lang]).filter(Boolean);
+    const where = [...new Set(leakFrom)].slice(0, 4);
+    const pct = value => (value > 0 ? '+' : '') + count.format(Math.round(value * 100)) + '%';
+    const price = row => row.price.quote || !row.price.max ? t('cmp.quote')
+      : row.price.min === row.price.max ? money(row.price.min) : t('eco.range', { min: money(row.price.min), max: money(row.price.max).replace(/^≈\s*/, '') });
+    const cards = ['base', 'boost', 'auto'].map(key => {
+      const row = e[key];
+      const payback = row.payback && !row.price.quote ? t('verdict.payback', { n: t('cmp.months', { n: count.format(row.payback) }).replace(/^≈\s*/, '') }) : t('verdict.noPayback');
+      return '<button type="button" class="gm-path" data-gm-variant="' + key + '" aria-pressed="' + (doc.active === key) + '">' +
+        '<span class="gm-path-name">' + esc(t('v.' + key)) + (key === 'boost' ? ' <small>' + esc(t('v.recommended')) + '</small>' : '') + '</span>' +
+        '<strong>' + pct(row.growth) + '</strong>' +
+        '<span>' + esc(payback) + '</span><span>' + esc(t('verdict.price', { price: price(row) })) + '</span></button>';
+    }).join('');
+    verdictBox.innerHTML = '<div class="gm-verdict-main"><p class="gm-verdict-label">' + esc(t('verdict.label')) + '</p>' +
+      '<p class="gm-verdict-sum"><span>' + esc(money(Math.max(0, now.leaking))) + '</span> <small>' + esc(t('verdict.unit')) + '</small></p>' +
+      '<p class="gm-verdict-text">' + esc(t('verdict.text')) + '</p>' +
+      '<p class="gm-verdict-meta">' + esc(t('verdict.leads', { n: count.format(Math.round(now.lostLeads)), year: money(Math.max(0, now.leaking) * 12).replace(/^≈\s*/, '') })) + '</p>' +
+      (example ? '<p class="gm-verdict-meta">' + esc(t('verdict.example')) + '</p>' : '') + '</div>' +
+      (where.length ? '<div class="gm-verdict-where"><p class="gm-verdict-label">' + esc(t('verdict.where')) + '</p><ul>' + where.map(name => '<li>' + esc(name) + '</li>').join('') + '</ul></div>' : '') +
+      '<div class="gm-verdict-paths"><p class="gm-verdict-label">' + esc(t('verdict.paths')) + '</p><div>' + cards + '</div></div>';
+  }
+
   function refreshPanel() {
     const variant = doc?.variants[doc.active];
     panel.render({
@@ -246,6 +282,7 @@
       example, shared, resumeName: displayName(pending), scanIndex, ai: phase === 'map' ? doc?.ai : undefined,
       aiOn, aiConsent, aiTextConsent, aiPending,
     });
+    renderVerdict();
   }
 
   function render({ animate = false, fit = false, canvasOnly = false } = {}) {

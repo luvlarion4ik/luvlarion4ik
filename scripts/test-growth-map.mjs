@@ -203,3 +203,15 @@ test('an orphan block contributes half the effect and repeat nodes contribute th
   }, catalog, { pricing: estimator });
   assert.ok(Math.abs(duplicate.hours - regular.hours - hours * .3) < .00001);
 });
+
+test('"losing now" means one number everywhere: the monthly leak of the current setup', () => {
+  for (const lang of ['ru', 'en']) {
+    for (const key of ['verdict.label', 'verdict.unit', 'verdict.text', 'verdict.leads', 'verdict.where', 'verdict.paths', 'verdict.payback', 'verdict.noPayback', 'verdict.price', 'verdict.example']) {
+      assert.ok(copy[lang][key], `${lang}: ${key} is missing`);
+    }
+  }
+  const panel = readFileSync(new URL('gm-panel.js', files), 'utf8');
+  assert.doesNotMatch(panel, /losingNow/, 'the economy panel must not label the gap to Autopilot as a loss');
+  const app = readFileSync(new URL('gm-app.js', files), 'utf8');
+  assert.match(app, /now\.leaking/, 'the verdict shows the leak of the current setup');
+});

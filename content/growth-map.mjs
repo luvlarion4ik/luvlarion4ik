@@ -55,15 +55,13 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
       <p class="eyebrow">${t('intro.eyebrow')}</p>
       <h1>${t('intro.h1')}</h1>
       <p class="intro">${t('intro.lead')}</p>
-      <ol class="gm-intro-steps">
-        ${[1, 2, 3].map(index => `<li>${t('intro.step' + index)}</li>`).join('')}
-      </ol>
       <ul class="gm-trust">
         <li>${gi('check')}${t('trust.free')}</li><li>${gi('lock')}${t('trust.noreg')}</li>
         <li>${gi('shield')}${t('trust.local')}</li><li>${gi('clock')}${t('trust.time')}</li>
       </ul>
     </div>
     <div class="wrap gm-app ym-hide-content" data-gm-app data-telegram="${esc(tg)}" data-portal="${home}cabinet/" data-phase="choose" hidden>
+      <section class="gm-verdict" data-gm-verdict hidden aria-live="polite"></section>
       <div class="gm-workbench">
         <div class="gm-main">
           <div class="gm-toolbar" data-gm-toolbar>
