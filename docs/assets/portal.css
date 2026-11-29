@@ -221,7 +221,7 @@
 .pt-themes button { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .7rem; border: 1px solid var(--rule); border-radius: 999px; font-size: .82rem; }
 .pt-themes button[aria-pressed="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); font-weight: 600; }
 .sw { width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid var(--rule); background: conic-gradient(#c8a27a 50%, #1b1f26 0); }
-.sw--copper { background: #b87333; } .sw--midnight { background: #1b2433; } .sw--sage { background: #7d9a85; }
+.sw--copper { background: #b87333; } .sw--midnight { background: #1b2433; } .sw--sky { background: #2b6cb0; }
 .pt-sessions { list-style: none; margin: 0; padding: 0; } .pt-sessions li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .6rem 0; border-top: 1px solid var(--rule); } .pt-sessions li:first-child { border-top: 0; }
 .pt-sessions strong { display: block; } .pt-sessions span:not(.pt-chip) { color: var(--sub); font-size: .82rem; }
 .pt-btn--danger { color: #b3392f; }

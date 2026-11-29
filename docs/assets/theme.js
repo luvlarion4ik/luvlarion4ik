@@ -1,7 +1,7 @@
 (() => {
   const system = matchMedia('(prefers-color-scheme: dark)');
   const key = 'devlarion-theme';
-  const themes = ['auto', 'copper', 'midnight', 'sage'];
+  const themes = ['auto', 'copper', 'sky', 'midnight'];
   let choice = 'auto';
   try {
     const saved = localStorage.getItem(key);
@@ -46,19 +46,6 @@
     });
     document.addEventListener('pointerdown', event => {
       if (!picker.contains(event.target) && !options.hidden) toggle(false);
-    });
-
-    let clicks = 0;
-    document.querySelector('footer .wordmark')?.addEventListener('click', event => {
-      if (!event.detail || location.href !== event.currentTarget.href) return;
-      if (++clicks <= 5) event.preventDefault();
-      if (clicks === 5) {
-        choice = 'bordeaux';
-        const selected = picker.querySelector('input:checked');
-        if (selected) selected.checked = false;
-        apply();
-        clicks = 0;
-      }
     });
   });
 })();

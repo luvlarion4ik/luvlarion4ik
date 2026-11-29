@@ -4,7 +4,8 @@ export const identity = {
   github: "https://github.com/luvlarion4ik",
   telegram: "https://t.me/LuvLarion4ik",
   threads: "https://www.threads.com/@luvlarion4ik",
-  portfolio: "https://luvlarion4ik.github.io/luvlarion4ik/"
+  portfolio: "https://luvlarion4ik.github.io/luvlarion4ik/",
+  domains: {ru: "https://devlarion.ru/", en: "https://devlarion.com/"}
 };
 export function siteBase(value = process.env.DEVLARION_SITE_URL ?? identity.portfolio) {
   const url = new URL(value);
@@ -13,6 +14,13 @@ export function siteBase(value = process.env.DEVLARION_SITE_URL ?? identity.port
   }
   if (!url.pathname.endsWith('/')) url.pathname += '/';
   return url.href;
+}
+
+// One public origin per language: devlarion.ru serves Russian, devlarion.com serves English.
+// Override for local preview, e.g. DEVLARION_RU_URL=http://localhost:8080/ DEVLARION_EN_URL=http://localhost:8081/
+export function languageBases() {
+  const pick = (value, lang) => siteBase(value || identity.domains[lang]);
+  return {ru: pick(process.env.DEVLARION_RU_URL, 'ru'), en: pick(process.env.DEVLARION_EN_URL, 'en')};
 }
 
 export const copy = {

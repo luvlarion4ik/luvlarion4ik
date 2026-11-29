@@ -4,13 +4,13 @@ Devlarion development studio · Ilia Larionov
 
 I help businesses take enquiries and cut manual work. I build catalogue websites, booking bots and tools that connect the systems your team uses.
 
-[View our work](https://luvlarion4ik.github.io/luvlarion4ik/#work) · [Estimate a project](https://luvlarion4ik.github.io/luvlarion4ik/#quiz) · [Growth Map](https://luvlarion4ik.github.io/luvlarion4ik/growth-map/) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
+[View our work](https://devlarion.com/#work) · [Estimate a project](https://devlarion.com/#quiz) · [Growth Map](https://devlarion.com/growth-map/) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
 
 ## Project pricing
 
-- [Enquiry website](https://luvlarion4ik.github.io/luvlarion4ik/#small-business) — from ≈ $305
-- [Telegram or MAX bot](https://luvlarion4ik.github.io/luvlarion4ik/#small-business) — from ≈ $244
-- [Catalogue mini app](https://luvlarion4ik.github.io/luvlarion4ik/#small-business) — from ≈ $671
+- [Enquiry website](https://devlarion.com/#small-business) — from ≈ $305
+- [Telegram or MAX bot](https://devlarion.com/#small-business) — from ≈ $244
+- [Catalogue mini app](https://devlarion.com/#small-business) — from ≈ $671
 
 For companies of any size, we tailor the terms and discuss any applicable discount. We send the final quote after our call.
 
@@ -23,7 +23,7 @@ For companies of any size, we tailor the terms and discuss any applicable discou
 
 ## Devlarion products
 
-- [AuraWatch](https://luvlarion4ik.github.io/luvlarion4ik/aurawatch/) — An assistant for iPhone and Apple Watch, currently in closed beta. Silent Prompter displays a suggestion on the dimmed watch face.
+- [AuraWatch](https://devlarion.com/aurawatch/) — An assistant for iPhone and Apple Watch, currently in closed beta. Silent Prompter displays a suggestion on the dimmed watch face.
 - **City Technologies** — We are integrating a commercial service into a public-sector platform to simplify access for users. Project details are covered by a confidentiality agreement.
 - **Larion Keyway** — A keyboard-driven macOS app based on Magerko’s open-source Copilot. We are preparing a licensed commercial release.
 - **Cognivue** — A tool for teams exploring how an audience might respond to an interface or advertising creative before launch.

@@ -3,3 +3,4 @@
 /.devlarion-referrals.json*
 /server/growth-map/.env
 /server/growth-map/.wrangler/
+/dist/

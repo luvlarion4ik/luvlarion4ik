@@ -76,7 +76,7 @@ const art = {
     <g class="spin spin--3"><circle class="sat" cx="22" cy="200" r="5"/><circle class="sat sat--hollow" cx="378" cy="200" r="4"/></g></svg>`,
 };
 
-export function renderPortalPage(lang, { home, tg, icons, portal, referral }) {
+export function renderPortalPage(lang, { home, tg, icons, portal, referral, alternate: alt }) {
   const ru = lang === 'ru';
   const l = (a, b) => ru ? a : b;
   const { open } = portalState(portal);
@@ -119,8 +119,8 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral }) {
       <td><label class="pt-switch"><input type="checkbox" ${i < 3 ? 'checked' : ''} aria-label="${name}: ${l('почта', 'email')}"><span></span></label></td>
       <td><label class="pt-switch"><input type="checkbox" ${i < 2 ? 'checked' : ''} aria-label="${name}: Telegram"><span></span></label></td></tr>`).join('');
 
-  const themes = [['auto', l('Авто', 'Auto')], ['copper', l('Медь', 'Copper')], ['midnight', l('Тёмная', 'Midnight')], ['sage', l('Шалфей', 'Sage')]];
-  const alternate = ru ? home.replace(/ru\/$/, '') + 'cabinet/' : home + 'ru/cabinet/';
+  const themes = [['auto', l('Авто', 'Auto')], ['copper', l('Медь', 'Copper')], ['sky', l('Небо', 'Sky')], ['midnight', l('Тёмная', 'Midnight')]];
+  const alternate = alt ?? (ru ? home.replace(/ru\/$/, '') + 'cabinet/' : home + 'ru/cabinet/');
   const thumb = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9h3Zm0 0 4-7c1.7 0 2.5 1.2 2.2 3L12.8 10H19a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17.9 20H7"/></svg>';
   const thumbDown = thumb.replace('aria-hidden="true"', 'aria-hidden="true" style="transform:scaleY(-1)"');
 
