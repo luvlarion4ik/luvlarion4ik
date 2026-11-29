@@ -32,6 +32,17 @@
     return Array.isArray(value) ? unique(value.filter(item => ids.includes(item))).slice(0, max) : [];
   }
 
+  // Where the business meets its customers. Location-bound blocks (maps, walk-ins, a card terminal)
+  // only make sense when customers come in person.
+  const onlineNiches = ['online_school', 'info', 'saas', 'app', 'assets', 'eshop', 'mp', 'it', 'marketing'];
+  const mixedNiches = ['psy', 'coach', 'tutor', 'lang', 'accounting', 'legal', 'photo', 'agency', 'wholesale'];
+  function placeFor(input, category) {
+    if (['online', 'offline', 'both'].includes(input.place)) return input.place;
+    if (onlineNiches.includes(input.niche) || category.id === 'digital') return 'online';
+    if (mixedNiches.includes(input.niche) || category.id === 'other') return 'both';
+    return 'offline';
+  }
+
   function normalizeBrief(raw = {}, catalog = api.catalog) {
     const input = record(raw) ? raw : {};
     const categories = categoriesById(catalog);
@@ -59,6 +70,7 @@
       niche: category.niches.some(item => item.id === input.niche) ? input.niche : '',
       nicheCustom: category.id === 'other' ? string(input.nicheCustom, 100) : '',
       models: models.length ? models : [...category.models],
+      place: placeFor(input, category),
       items: Array.isArray(input.items) ? unique(input.items.map(item => string(item, 100)).filter(Boolean)).slice(0, 12) : [],
       check,
       cycle: ['day', 'week', 'month', 'long'].includes(input.cycle) ? input.cycle : category.cycle,
@@ -83,6 +95,7 @@
     filled.niche &&= !!brief.niche;
     filled.models &&= models.length > 0;
     filled.size &&= Object.hasOwn(sizeData, input.size);
+    filled.place &&= ['online', 'offline', 'both'].includes(input.place);
     filled.check &&= Number.isFinite(input.check) && input.check > 0;
     filled.leads &&= Number.isFinite(input.leads) && input.leads >= 0;
     filled.revenueBand &&= revenueBand !== null;
@@ -183,7 +196,7 @@
       ...(brief.sources.length ? brief.sources : ['src_word']),
       ...(!intake.some(block => blocks[block].stage === 'entry') ? ['ent_dm'] : []),
       ...intake,
-      ...(payment.length ? payment : ['pay_cash']),
+      ...(payment.length ? payment : [brief.place === 'online' ? 'pay_link' : 'pay_cash']),
     ];
     return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0), catalog);
   }
@@ -191,7 +204,8 @@
   function applicable(block, brief) {
     const when = block.when ?? {};
     if (block.id === 'proc_kp' && brief.category === 'repair' && brief.niche === 'furniture') return true;
-    return (!when.models || intersects(when.models, brief.models)) &&
+    return (!when.place || when.place.includes(brief.place)) &&
+      (!when.models || intersects(when.models, brief.models)) &&
       (!when.categories || when.categories.includes(brief.category)) &&
       (!when.sizes || when.sizes.includes(brief.size)) &&
       (!when.cycle || when.cycle.includes(brief.cycle)) &&
@@ -583,6 +597,9 @@
     };
     const models = Object.keys(modelPatterns).filter(model => modelPatterns[model].test(text));
     if (models.length || brief.category) brief.models = models.length ? models : [...categoriesById(catalog)[brief.category].models];
+    const online = /онлайн|удал[её]нн|по видеосвяз|в зуме|zoom|по всей росси|по всему миру|без офиса|интернет-магазин|\bonline\b|remote(?:ly)?|worldwide|no office/.test(text);
+    const offline = /салон|офис|кафе|кофейн|точк[аеуи]|зал[аеу]?\b|приход[яи]т|на мест[еу]|у нас в|адрес|walk[- ]?ins?|our (?:shop|studio|salon|office)|in person/.test(text);
+    if (online || offline) brief.place = online && offline ? 'both' : online ? 'online' : 'offline';
     const names = original.slice(0, 100).match(/«([^»]{1,60})»|“([^”]{1,60})”|"([^"]{1,60})"/);
     if (names) brief.name = names[1] ?? names[2] ?? names[3];
     const checkLabel = '(?:средн[а-я]*\\s+чек|чек|стоимост[а-я]*|average (?:order|ticket)|order value|price|jobs? start at|(?:^|\\s)от)';

@@ -190,7 +190,8 @@
           : category?.niches.length ? field('niche', chips('niche', category.niches)) : '';
         return field('name', input('name', { maxLength: 60, placeholder: t('brief.name.ph') }), { forInput: true }) +
           field('category', categories, { forInput: true }) + niches +
-          field('models', chips('models', catalog.models, { multiple: true }), { name: 'model' });
+          field('models', chips('models', catalog.models, { multiple: true }), { name: 'model' }) +
+          field('place', chips('place', ['online', 'offline', 'both'].map(id => choice(id, 'brief.place.' + id))));
       }
       if (step === 2) {
         const current = data.filled?.check === false ? '' : data.check;
