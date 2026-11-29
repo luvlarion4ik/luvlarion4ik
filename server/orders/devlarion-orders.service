@@ -1,0 +1,18 @@
+[Unit]
+Description=Devlarion orders (/api/order)
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/devlarion/site
+ExecStart=/usr/bin/node server/orders/server.mjs
+EnvironmentFile=-/opt/devlarion/site/server/orders/.env
+Environment=ORDERS_DATA_DIR=/var/lib/devlarion-orders
+Restart=on-failure
+User=devlarion
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/devlarion-orders
+StateDirectory=devlarion-orders
+
+[Install]
+WantedBy=multi-user.target

@@ -97,5 +97,7 @@ export function renderHome(ctx) {
 
   const audience = segmentPicker ? `<section id="audience" class="section wrap">${head(audienceLabel || l("Для кого", "Who it’s for"), l("Выберите, что ближе: цены и состав работ на каждой странице свои.", "Pick what fits: each page has its own prices and scope."))}${segmentPicker}</section>` : "";
 
-  return [hero, mani, audience, workSec, services, renderOffers(lang, icons, site.ready), sys, process, renderGrowthMapTeaser(lang, home), feature, products, about, team, faq, quiz, book].join("\n");
+  const startStrip = `<section class="section"><div class="st-strip reveal"><div><h2>${l("Сайт и Telegram-бот за 12 990 ₽", "A website and Telegram bot for 12,990 ₽")}</h2><p>${l("Готовый дизайн, заявки в Telegram, запуск за 1–3 дня. Оплата онлайн.", "Ready design, enquiries in Telegram, live in 1–3 days. Pay online.")}</p></div><a class="button" href="${home}start/" data-goal="start_home">${l("Собрать заказ", "Build my order")}</a></div></section>`;
+
+  return [hero, startStrip, mani, audience, workSec, services, renderOffers(lang, icons, site.ready), sys, process, renderGrowthMapTeaser(lang, home), feature, products, about, team, faq, quiz, book].join("\n");
 }

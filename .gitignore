@@ -4,3 +4,4 @@
 /server/growth-map/.env
 /server/growth-map/.wrangler/
 /dist/
+/server/orders/.env
