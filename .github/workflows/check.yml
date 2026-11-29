@@ -13,3 +13,6 @@ jobs:
       - run: node scripts/build.mjs --check
       - run: node --test scripts/test-growth-map.mjs
       - run: node --test scripts/test-growth-map-server.mjs
+      - run: node --test scripts/test-orders.mjs scripts/test-portal-auth.mjs scripts/test-portal-features.mjs
+      - run: node --test
+        working-directory: bot

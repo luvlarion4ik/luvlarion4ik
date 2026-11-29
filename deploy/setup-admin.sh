@@ -20,10 +20,12 @@ ssh "$HOST" bash -s <<'REMOTE'
 set -euo pipefail
 chown -R devlarion:devlarion /opt/devlarion/classic
 cd /opt/devlarion/classic
-sudo -u devlarion env DEVLARION_SITE_URL=https://devlarion.ru/ DEVLARION_MOTION_URL=https://motion.devlarion.ru/ \
+sudo -u devlarion env DEVLARION_RU_URL=https://devlarion.ru/ DEVLARION_EN_URL=https://devlarion.com/ \
   DEVLARION_STUDIO_URL=https://studio.devlarion.ru/ /usr/local/bin/node scripts/build.mjs >/dev/null
 chmod o+rx /opt/devlarion /opt/devlarion/classic
-if [ ! -L /var/www/devlarion/classic ]; then rm -rf /var/www/devlarion/classic; ln -s /opt/devlarion/classic/docs /var/www/devlarion/classic; fi
+# Сборка пишет русский сайт в dist/ru (devlarion.ru) и английский в dist/en (devlarion.com).
+ln -sfn /opt/devlarion/classic/dist/ru /var/www/devlarion/classic
+ln -sfn /opt/devlarion/classic/dist/en /var/www/devlarion/com
 
 if [ ! -f /etc/nginx/devlarion-admin.htpasswd ]; then
   pass="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"

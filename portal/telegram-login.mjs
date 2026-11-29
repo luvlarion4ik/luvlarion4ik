@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import * as growth from './bot-growth.mjs';
 
 const START_WINDOW = 10 * 60_000;
 const CODE_WINDOW = 5 * 60_000;
@@ -7,7 +8,7 @@ const ATTEMPTS = 5;
 const SESSION_LIMIT = 5_000;
 const DELIVERY_INTERVAL = 10_000;
 const HINT_INTERVAL = 5_000;
-const COMMAND = /^\/(start|change|menu|projects|help)(?:@([a-zA-Z0-9_]+))?(?: ([A-Za-z0-9_-]{1,64}))?$/;
+const COMMAND = /^\/(start|change|menu|projects|help|map)(?:@([a-zA-Z0-9_]+))?(?: ([A-Za-z0-9_-]{1,64}))?$/;
 const LOGIN_PAYLOAD = /^dl_([A-Za-z0-9_-]{32})$/;
 const CODE_LABELS = {
   code: 'Код для входа',
@@ -206,6 +207,7 @@ export function createTelegramLogin({ token, username, apiBase, accountUrl, shop
     }
     const acc = account(from.id);
     const buttons = acc ? menuButtons() : [[{ text: '✨ Зарегистрироваться', url: accountUrl + '?mode=register' }], [{ text: '🔐 Войти', url: accountUrl }], ...(shopUrl ? [[{ text: '🛍 Магазин услуг', url: shopUrl }]] : [])];
+    buttons.push([{ text: '🗺 Где бизнес теряет деньги', callback_data: 'map' }]);
     await sendMessage(from.id, ICON.hello, menuText(from), buttons, editId);
   }
 
@@ -241,6 +243,7 @@ export function createTelegramLogin({ token, username, apiBase, accountUrl, shop
     if (!from || from.is_bot || !query.message || query.message.chat?.id !== from.id) return;
     await telegram('answerCallbackQuery', { callback_query_id: query.id }).catch(() => {});
     const editId = query.message.message_id;
+    if (query.data === 'map') return telegram('sendMessage', { chat_id: from.id, ...growth.promptMessage('ru') });
     if (query.data === 'projects') return showProjects(from, editId);
     if (query.data === 'invoices') return showInvoices(from, editId);
     if (query.data === 'password') return sendMessage(from.id, ICON.key, '<b>Смена пароля</b>\n\nОткройте восстановление, запросите код — он придёт сюда — и задайте новый пароль.', [[{ text: '🔑 Восстановить пароль', url: accountUrl + '?mode=reset' }], ...back], editId);
@@ -260,10 +263,22 @@ export function createTelegramLogin({ token, username, apiBase, accountUrl, shop
   async function handleMessage(message) {
     const from = message?.from;
     if (message?.chat?.type !== 'private' || from?.is_bot || !Number.isSafeInteger(from?.id) || from.id < 1 || from.id !== message.chat.id) return;
+    // Growth Map: a reply to the bot's "describe your business" prompt gets the same verdict as the site.
+    if (growth.isMapAnswer(message)) {
+      const lang = growth.mapLanguage(message);
+      const result = growth.analyse(message.text.slice(0, 2000), lang);
+      await telegram('sendMessage', { chat_id: from.id, text: result.text, link_preview_options: { is_disabled: true },
+        ...(result.ok ? { reply_markup: growth.resultMarkup(result, lang, supportUrl || accountUrl) } : {}) });
+      return;
+    }
     const match = COMMAND.exec(message.text || '');
     if (!match) return;
     const [, command, target, payload] = match;
     if (target && target.toLowerCase() !== username.toLowerCase()) return;
+    if (command === 'map' || (command === 'start' && /^map(?:_(?:ru|en))?$/.test(payload || ''))) {
+      await telegram('sendMessage', { chat_id: from.id, ...growth.promptMessage(growth.mapLanguage(message)) });
+      return;
+    }
     if ((command === 'change' && !payload) || (command === 'start' && payload === 'change')) {
       await sendMessage(from.id, SHIELD,
         '<b>Смена пароля Devlarion</b>\n\nОткройте кабинет и запросите код. Вставьте код и задайте новый пароль на сайте.',
@@ -397,6 +412,7 @@ export function createTelegramLogin({ token, username, apiBase, accountUrl, shop
           ready = true;
           await telegram('setMyCommands', { commands: [
             { command: 'menu', description: 'Меню кабинета' },
+            { command: 'map', description: 'Где бизнес теряет деньги' },
             { command: 'projects', description: 'Мои проекты' },
             { command: 'change', description: 'Сменить пароль' },
           ] }).catch(() => {});

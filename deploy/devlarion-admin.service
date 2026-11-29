@@ -6,7 +6,8 @@ After=network.target
 User=devlarion
 Group=devlarion
 WorkingDirectory=/opt/devlarion/classic
-Environment=DEVLARION_SITE_URL=https://devlarion.ru/
+Environment=DEVLARION_RU_URL=https://devlarion.ru/
+Environment=DEVLARION_EN_URL=https://devlarion.com/
 Environment=DEVLARION_MOTION_URL=https://motion.devlarion.ru/
 Environment=DEVLARION_STUDIO_URL=https://studio.devlarion.ru/
 Environment=DEVLARION_ADMIN_ORIGIN=https://devlarion.ru

@@ -6,6 +6,7 @@
 //   YOOKASSA_SHOP_ID, YOOKASSA_SECRET_KEY      (without them orders still arrive, just without a payment link)
 //   YOOKASSA_RECEIPT=on                        (send a 54-FZ receipt; needs online cash register in YooKassa)
 //   TELEGRAM_BOT_TOKEN, OWNER_CHAT_ID          (owner notifications)
+//   TELEGRAM_API_BASE=http://127.0.0.1:8088    (the server in Russia reaches Telegram through the Riga bridge)
 import { quote, plans, addons, hosting, designs } from '../../content/start.mjs';
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
@@ -25,7 +26,7 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
   async function notify(env, message) {
     if (!env.TELEGRAM_BOT_TOKEN || !env.OWNER_CHAT_ID) return;
     try {
-      await http('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
+      await http(String(env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '') + '/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ chat_id: env.OWNER_CHAT_ID, text: message, link_preview_options: { is_disabled: true } }),
       });

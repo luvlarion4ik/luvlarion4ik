@@ -10,6 +10,10 @@
     "test:gm": "node --test scripts/test-growth-map.mjs",
     "test:gm-server": "node --test scripts/test-growth-map-server.mjs",
     "ai": "node server/growth-map/server.mjs",
-    "ai:check": "node server/growth-map/server.mjs --check"
+    "ai:check": "node server/growth-map/server.mjs --check",
+    "test": "node --test scripts/test-growth-map.mjs scripts/test-growth-map-server.mjs scripts/test-orders.mjs scripts/test-portal-auth.mjs scripts/test-portal-features.mjs && cd bot && node --test",
+    "test:orders": "node --test scripts/test-orders.mjs",
+    "orders": "node server/orders/server.mjs",
+    "preview": "DEVLARION_RU_URL=http://localhost:8080/ DEVLARION_EN_URL=http://localhost:8081/ node scripts/build.mjs && (cd dist/ru && python3 -m http.server 8080 & cd dist/en && python3 -m http.server 8081)"
   }
 }

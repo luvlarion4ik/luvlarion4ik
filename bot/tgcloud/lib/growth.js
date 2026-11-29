@@ -103,9 +103,10 @@ export function promptMessage(lang) {
   return { text: w.prompt, reply_markup: { force_reply: true, input_field_placeholder: w.placeholder } };
 }
 
-export function resultMarkup(result, lang) {
+export function resultMarkup(result, lang, contactUrl = "") {
   const w = words[lang] ?? words.ru;
-  return { inline_keyboard: [[{ text: w.open, web_app: { url: result.url } }], [{ text: w.talk, callback_data: "contact_" + lang }]] };
+  const talk = contactUrl ? { text: w.talk, url: contactUrl } : { text: w.talk, callback_data: "contact_" + lang };
+  return { inline_keyboard: [[{ text: w.open, web_app: { url: result.url } }], [talk]] };
 }
 
 export function isMapRequest(message) {
