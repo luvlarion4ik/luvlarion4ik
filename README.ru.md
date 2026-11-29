@@ -4,27 +4,27 @@
 
 Помогаю бизнесу принимать заявки и сокращать ручную работу. Разрабатываю сайты с каталогом, ботов для записи и сервисы, которые связывают данные компании.
 
-[Смотреть кейсы](https://devlarion.ru/#work) · [Рассчитать проект](https://devlarion.ru/#quiz) · [Карта роста](https://devlarion.ru/growth-map/) · [Обсудить проект](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [English](README.md)
+[Смотреть кейсы](http://localhost:8080/#work) · [Рассчитать проект](http://localhost:8080/#quiz) · [Карта роста](http://localhost:8080/growth-map/) · [Обсудить проект](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [English](README.md)
 
 ## Для кого
 
-- [Самозанятым и ИП](https://devlarion.ru/self-employed/)
-- [Малому и среднему бизнесу](https://devlarion.ru/business/)
-- [Крупным компаниям](https://devlarion.ru/enterprise/)
+- [Самозанятым и ИП](http://localhost:8080/self-employed/)
+- [Малому и среднему бизнесу](http://localhost:8080/business/)
+- [Крупным компаниям](http://localhost:8080/enterprise/)
 
 ## Рост
 
-- [Зачем бизнесу сайт](https://devlarion.ru/why-website/)
-- [SEO](https://devlarion.ru/seo/)
-- [GEO (ИИ-поиск)](https://devlarion.ru/geo/)
-- [Сопровождение](https://devlarion.ru/support/)
-- [Пакетом выгоднее](https://devlarion.ru/bundle/)
+- [Зачем бизнесу сайт](http://localhost:8080/why-website/)
+- [SEO](http://localhost:8080/seo/)
+- [GEO (ИИ-поиск)](http://localhost:8080/geo/)
+- [Сопровождение](http://localhost:8080/support/)
+- [Пакетом выгоднее](http://localhost:8080/bundle/)
 
 ## Стоимость разработки
 
-- [Сайт для заявок](https://devlarion.ru/#small-business) — от 25 000 ₽
-- [Telegram-бот или MAX-бот](https://devlarion.ru/#small-business) — от 20 000 ₽
-- [Мини-приложение с каталогом](https://devlarion.ru/#small-business) — от 55 000 ₽
+- [Сайт для заявок](http://localhost:8080/#small-business) — от 25 000 ₽
+- [Telegram-бот или MAX-бот](http://localhost:8080/#small-business) — от 20 000 ₽
+- [Мини-приложение с каталогом](http://localhost:8080/#small-business) — от 55 000 ₽
 
 Для компаний любого размера подбираем условия и возможную скидку индивидуально. Итоговую стоимость сообщим после созвона.
 
@@ -37,7 +37,7 @@
 
 ## Продукты Devlarion
 
-- [AuraWatch](https://devlarion.ru/aurawatch/) — Ассистент для iPhone и Apple Watch в закрытом бета-тестировании. В режиме «Тихий суфлёр» подсказка появляется на затемнённом экране часов.
+- [AuraWatch](http://localhost:8080/aurawatch/) — Ассистент для iPhone и Apple Watch в закрытом бета-тестировании. В режиме «Тихий суфлёр» подсказка появляется на затемнённом экране часов.
 - **Технологии города** — Интегрируем коммерческий сервис в государственный, чтобы пользователю было проще получить услугу. Подробности проекта защищены соглашением о конфиденциальности.
 - **Larion Keyway** — Приложение для macOS с управлением с клавиатуры, созданное на основе открытого Copilot от Magerko. Готовим коммерческий выпуск по лицензии.
 - **Cognivue** — Инструмент для команд, которые хотят оценить реакцию аудитории на интерфейс или рекламный материал до запуска.
