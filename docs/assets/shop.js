@@ -6,6 +6,7 @@
   const tg = shop.dataset.tg;
   const key = 'devlarion-cart-v2';
   const configKey = 'devlarion-shop-config';
+  const browseKey = 'devlarion-shop-browse';
   const items = [...shop.querySelectorAll('.shop-item')];
   const byId = Object.fromEntries(items.map(el => [el.dataset.id, el]));
   const grids = [...shop.querySelectorAll('[data-grid]')];
@@ -13,15 +14,36 @@
   const $ = s => document.querySelector(s);
   const fab = $('[data-shop-open]'), count = $('[data-shop-count]'), cart = $('#shop-cart');
   const list = $('[data-shop-list]'), total = $('[data-shop-total]'), send = $('[data-shop-send]'), none = shop.querySelector('[data-none]');
+  const clear = $('[data-shop-clear]'), copy = $('[data-shop-copy]'), draft = $('[data-shop-draft]');
+  const saveBtn = $('[data-shop-save]'), status = $('[data-shop-status]');
+  const filterState = shop.querySelector('[data-shop-filter-state]');
+  const resultCount = shop.querySelector('[data-shop-results]');
   const search = shop.querySelector('[data-search]'), sort = shop.querySelector('[data-sort]');
   const serviceFilter = shop.querySelector('[data-service-filter]');
   const serviceControl = shop.querySelector('[data-service-control]');
+  const displayFilter = shop.querySelector('[data-display-filter]');
+  const displayControl = shop.querySelector('[data-display-control]');
   const priceFilter = shop.querySelector('[data-price-filter]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const locale = t.lang === 'ru' ? 'ru-RU' : 'en-GB';
-  const fmt = rub => new Intl.NumberFormat(locale, { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(rub);
+  const fmt = rub => {
+    const region = window.devlarionRegion;
+    const convert = region?.currency && region.currency !== 'RUB' && Number.isFinite(region.rate) && region.rate > 0;
+    return (convert ? '≈ ' : '') + new Intl.NumberFormat(locale, {
+      style: 'currency', currency: convert ? region.currency : 'RUB', maximumFractionDigits: 0,
+    }).format(rub * (convert ? region.rate : 1));
+  };
+  const priceOnRequest = () => window.devlarionRegion?.code === 'other';
+  const normalize = text => text.normalize('NFKC').toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const searchIndex = new Map(items.map(el => {
+    const title = el.closest('[data-group]').querySelector('h3').textContent;
+    const fields = [...el.querySelectorAll('h3, .shop-vendor, .shop-text, .shop-specs, .shop-config, .shop-more dl')].map(field => field.textContent);
+    return [el, normalize([el.dataset.id, el.dataset.searchAlias || '', title, ...fields].join(' '))];
+  }));
   let filter = 'all';
   let state = {};
+  let busy = false;
+  let storageAvailable = true;
   // Позиции с конфигурациями (Mac mini, Mac Studio) лежат в корзине под ключом «id:конфигурация».
   const cfgsOf = el => el._cfgs ??= JSON.parse(el.dataset.configs || 'null');
   const keyOf = el => el.dataset.cfg ? el.dataset.id + ':' + el.dataset.cfg : el.dataset.id;
@@ -29,11 +51,12 @@
   const optsOf = el => el._opts ??= JSON.parse(el.dataset.opts);
   const optTitle = (el, sel) => {
     const o = optsOf(el);
+    if (sel.length !== o.groups.length) return null;
     const allowed = o.allow[sel[0]] || {};
     const labels = o.groups.map((g, i) =>
       (!allowed[g.id] || allowed[g.id].includes(sel[i])) && g.values.find(v => v.v === sel[i])?.label
-    ).filter(Boolean);
-    return labels.length === o.groups.length ? o.base + ' · ' + labels.join(' · ') : null;
+    );
+    return labels.every(Boolean) ? [o.base, ...labels.filter((_, i) => o.groups[i].id !== 'screen')].join(' · ') : null;
   };
   function pickOpt(el, group, value, refresh = true) {
     const o = optsOf(el);
@@ -52,32 +75,63 @@
     el.dataset.title = optTitle(el, sel);
     const note = el.querySelector('[data-chip-note]');
     if (note && o.notes) note.textContent = o.notes[sel[0]] || '';
+    const displaySize = el.querySelector('[data-display-size]');
+    if (displaySize) displaySize.textContent = o.groups[1].values.find(size => size.v === sel[1]).label;
     if (refresh) render();
   }
+  function migrateLine(line) {
+    const [id, k] = line.split(':');
+    return (id === 'macbook-pro' && k?.split('|')[2] === 'proled') ? line.replace('macbook-pro:', 'macbook-pro-touch:') : line;
+  }
+  function legacyMacBookTitle(el, sel) {
+    const [chip, size, screen, mem, ssd] = sel;
+    const oldStorage = { M6: ['512'], 'M5 Pro': ['512', '8t'], 'M5 Max': ['1t'] };
+    if (sel.length !== 5 || !['macbook-pro', 'macbook-pro-touch'].includes(el.dataset.id) ||
+        !Object.hasOwn(oldStorage, chip) || !oldStorage[chip].includes(ssd)) return null;
+    const replacement = chip === 'M5 Max' ? '2t' : '1t';
+    // Keep old requested hardware visible without implying Apple offers that combination.
+    const title = optTitle(el, [chip, size, screen, mem, replacement]);
+    const oldSsd = ssd === '512' ? '512 ' + t.gb : optsOf(el).groups[4].values.find(opt => opt.v === ssd).label;
+    return title ? title.slice(0, title.lastIndexOf(' · ') + 3) + oldSsd + ' (' + t.verifyConfig + ')' : null;
+  }
   function info(line) {
-    const [id, k] = line.split(':'), el = Object.hasOwn(byId, id) ? byId[id] : null;
+    const [id, k, extra] = line.split(':'), el = Object.hasOwn(byId, id) ? byId[id] : null;
+    if (extra !== undefined || k === '') return null;
     if (!el) return null;
     if (el.dataset.opts) {
-      const title = k && optTitle(el, k.split('|'));
+      const sel = k?.split('|');
+      const title = sel && (optTitle(el, sel) || legacyMacBookTitle(el, sel));
       return title ? { title, rub: 0, unit: el.dataset.unit } : null;
     }
     if (!k) return el.dataset.configs ? null : { title: el.dataset.title, rub: +el.dataset.rub || 0, unit: el.dataset.unit };
     const c = cfgsOf(el)?.find(x => x.k === k);
     return c ? { title: c.title, rub: c.rub, unit: el.dataset.unit } : null;
   }
-  try {
-    const stored = JSON.parse(localStorage.getItem(key) || '{}');
-    if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
-      state = Object.fromEntries(Object.entries(stored).flatMap(([id, value]) => {
-        const quantity = Number(value);
-        return info(id) && Number.isSafeInteger(quantity) && quantity > 0 ? [[id, Math.min(99, quantity)]] : [];
-      }));
-    }
-  } catch { /* A damaged draft starts with an empty basket. */ }
+  function readBasket() {
+    if (!storageAvailable) return state;
+    let source;
+    try { source = localStorage.getItem(key); }
+    catch { storageAvailable = false; return state; }
+    try {
+      const stored = JSON.parse(source || '{}');
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+      const basket = {};
+      for (const [oldId, value] of Object.entries(stored)) {
+        const id = migrateLine(oldId);
+        const quantity = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value)) ? Number(value) : 0;
+        if (info(id) && Number.isSafeInteger(quantity) && quantity > 0) basket[id] = Math.min(99, (basket[id] || 0) + quantity);
+      }
+      return basket;
+    } catch { return {}; }
+  }
+  state = readBasket();
   const selections = Object.create(null);
   try {
-    for (const [id, choice] of Object.entries(JSON.parse(localStorage.getItem(configKey) || '{}') || {})) {
-      if (typeof choice === 'string' && info(id + ':' + choice)) selections[id] = choice;
+    for (const [oldId, choice] of Object.entries(JSON.parse(localStorage.getItem(configKey) || '{}') || {})) {
+      if (typeof choice !== 'string') continue;
+      const id = migrateLine(oldId + ':' + choice).split(':')[0];
+      const el = Object.hasOwn(byId, id) && byId[id];
+      if (el && (el.dataset.opts ? optTitle(el, choice.split('|')) : info(id + ':' + choice))) selections[id] = choice;
     }
   } catch { /* Compatible defaults remain available. */ }
 
@@ -86,54 +140,100 @@
     try { localStorage.setItem(configKey, JSON.stringify(selections)); } catch {}
   }
 
-  const save = () => { try { localStorage.setItem(key, JSON.stringify(state)); } catch {} };
   const qty = () => Object.values(state).reduce((a, b) => a + b, 0);
   const unitText = u => u === 'hour' ? ' ' + t.hour : u === 'month' ? ' ' + t.month : '';
+  const lines = () => Object.keys(state).map(id => '• ' + info(id).title + (state[id] > 1 ? ' × ' + state[id] : ''));
+  const draftText = () => [t.greeting, ...lines()].join('\n');
+
+  async function mutateBasket(update) {
+    const write = () => {
+      state = readBasket();
+      update();
+      if (storageAvailable) {
+        try { localStorage.setItem(key, JSON.stringify(state)); }
+        catch { storageAvailable = false; }
+      }
+      render();
+    };
+    if (!navigator.locks) { write(); return; }
+    let acquired = false;
+    try {
+      await navigator.locks.request(key, () => { acquired = true; write(); });
+    } catch (error) {
+      if (acquired) throw error;
+      write();
+    }
+  }
+
+  addEventListener('storage', event => {
+    if (event.key !== key && event.key !== null) return;
+    state = readBasket();
+    render();
+  });
 
   function render() {
     const n = qty();
     count.textContent = n;
     fab.toggleAttribute('data-has', n > 0);
+    const active = document.activeElement;
+    const activeCard = active?.closest('.shop-item');
     for (const el of items) {
       const q = state[keyOf(el)] || 0;
       el.toggleAttribute('data-in-cart', q > 0);
       el.querySelector('[data-qty]').hidden = !q;
       el.querySelector('[data-count]').textContent = q;
       el.querySelector('[data-add]').hidden = q > 0;
+      el.querySelector('[data-inc]').disabled = q >= 99;
+      if (activeCard !== el) continue;
+      if (q > 0 && active.matches('[data-add]')) el.querySelector('[data-inc]').focus({ preventScroll: true });
+      if (!q && active.closest('[data-qty]')) el.querySelector('[data-add]').focus({ preventScroll: true });
+      if (q >= 99 && active.matches('[data-inc]')) el.querySelector('[data-dec]').focus({ preventScroll: true });
     }
     const ids = Object.keys(state);
-    const focused = document.activeElement?.closest('[data-qty-action]');
+    const focused = active?.closest('[data-qty-action]');
+    const previousIndex = focused ? [...list.children].indexOf(focused.closest('li')) : -1;
+    const requestOnly = priceOnRequest();
     list.replaceChildren(...ids.map(id => {
       const it = info(id), q = state[id], rub = it.rub;
       const li = document.createElement('li');
       li.dataset.line = id;
       const name = document.createElement('strong'); name.textContent = it.title;
       const price = document.createElement('small');
-      price.textContent = rub ? t.from + ' ' + fmt(rub * q) + unitText(it.unit) + (q > 1 ? ' · ' + q + ' × ' + fmt(rub) : '') : t.request;
+      price.textContent = rub && !requestOnly ? t.from + ' ' + fmt(rub * q) + unitText(it.unit) + (q > 1 ? ' · ' + q + ' × ' + fmt(rub) : '') : t.request;
       const ctrl = document.createElement('div'); ctrl.className = 'shop-line-qty';
-      const mk = (txt, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.dataset.qtyAction = txt; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
+      const mk = (txt, label, fn, disabled = false) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.dataset.qtyAction = txt; b.disabled = disabled; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
       const out = document.createElement('output'); out.textContent = q;
-      ctrl.append(mk('−', '−1', () => change(id, -1)), out, mk('+', '+1', () => change(id, 1)), mk('×', t.remove, () => change(id, -q)));
+      ctrl.append(mk('−', t.less, () => change(id, -1)), out, mk('+', t.more, () => change(id, 1), q >= 99), mk('×', t.remove, () => change(id)));
       li.append(name, price, ctrl);
       return li;
     }));
     if (focused) {
       const replacement = [...list.querySelectorAll('[data-qty-action]')].find(button =>
-        button.dataset.qtyAction === focused.dataset.qtyAction &&
+        !button.disabled && button.dataset.qtyAction === focused.dataset.qtyAction &&
         button.closest('li').dataset.line === focused.closest('li').dataset.line
       );
-      (replacement || cart.querySelector('[data-shop-close]')).focus({ preventScroll: true });
+      const adjacent = list.children[Math.min(previousIndex, ids.length - 1)]?.querySelector('[data-qty-action]:enabled');
+      (replacement || adjacent || cart.querySelector('[data-shop-close]')).focus({ preventScroll: true });
     }
     if (!ids.length) { const li = document.createElement('li'); li.className = 'shop-empty'; li.textContent = t.empty; list.append(li); }
     const sums = { once: 0, month: 0, hour: 0 };
     let request = false;
-    for (const id of ids) { const it = info(id), rub = it.rub; if (!rub) { request = true; continue; } sums[it.unit === 'hour' ? 'hour' : it.unit === 'month' ? 'month' : 'once'] += rub * state[id]; }
+    for (const id of ids) { const it = info(id), rub = it.rub; if (!rub || requestOnly) { request = true; continue; } sums[it.unit === 'hour' ? 'hour' : it.unit === 'month' ? 'month' : 'once'] += rub * state[id]; }
     total.replaceChildren(...[[t.total, sums.once, ''], [t.monthly, sums.month, ' ' + t.month], [t.hourly, sums.hour, ' ' + t.hour]].filter(([, v]) => v).map(([label, v, u]) => { const p = document.createElement('p'); p.innerHTML = '<span></span><b></b>'; p.firstChild.textContent = label; p.lastChild.textContent = fmt(v) + u; return p; }));
     if (request) { const p = document.createElement('p'); p.className = 'shop-total-note'; p.textContent = t.onRequest; total.append(p); }
-    const text = t.greeting + '\n' + ids.map(id => '• ' + info(id).title + (state[id] > 1 ? ' × ' + state[id] : '')).join('\n');
-    send.href = tg + (tg.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
+    const telegram = new URL(tg);
+    telegram.searchParams.set('text', draftText());
+    send.href = telegram.href;
     send.setAttribute('aria-disabled', String(!ids.length));
     send.toggleAttribute('inert', !ids.length);
+    for (const button of [clear, copy]) button.disabled = !ids.length;
+    if (saveBtn) saveBtn.disabled = busy || !ids.length;
+    if (!draft.hidden) draft.value = ids.length ? draftText() : '';
+    if (!ids.length) {
+      draft.hidden = true;
+      if ([clear, copy, saveBtn, draft].includes(active)) cart.querySelector('[data-shop-close]').focus({ preventScroll: true });
+    }
+    shop.dispatchEvent(new Event('shop:basketchange'));
   }
 
   function fly(from) {
@@ -156,11 +256,35 @@
   }
 
   function change(id, d, source) {
-    const before = state[id] || 0;
-    const next = Math.max(0, Math.min(99, before + d));
-    if (next) state[id] = next; else delete state[id];
-    if (!before && next) fly(source);
-    save(); render();
+    return mutateBasket(() => {
+      const before = state[id] || 0;
+      const next = d === undefined ? 0 : Math.max(0, Math.min(99, before + d));
+      if (next) state[id] = next; else delete state[id];
+      if (!before && next) fly(source);
+      if (!busy) status.textContent = '';
+    });
+  }
+
+  function updatePrice(el) {
+    const row = el.querySelector('.shop-foot .audience-price');
+    const market = el.querySelector('.shop-market');
+    const rub = Number(el.dataset.rub);
+    const quote = !rub || priceOnRequest();
+    if (market) market.hidden = quote || !market.textContent;
+    row.hidden = false;
+    if (quote) {
+      row.textContent = t.request.charAt(0).toUpperCase() + t.request.slice(1);
+      row.removeAttribute('data-region-price-row');
+      return;
+    }
+    let span = row.querySelector('[data-region-price]');
+    if (!span) {
+      span = document.createElement('span');
+      row.replaceChildren(t.from + ' ', span, unitText(el.dataset.unit));
+    }
+    row.setAttribute('data-region-price-row', '');
+    span.dataset.regionPrice = rub;
+    span.textContent = fmt(rub);
   }
 
   function select(el, k, refresh = true) {
@@ -176,28 +300,8 @@
     const note = el.querySelector('[data-chip-note]');
     if (note) note.textContent = JSON.parse(el.dataset.chips)[c.chip];
     const market = el.querySelector('.shop-market');
-    if (market) { market.textContent = c.market || ''; market.hidden = !c.market; }
-    const row = el.querySelector('.shop-foot .audience-price');
-    if (row) {
-      // Конфигурации без цены (1–2 ТБ и т. п.) показываем «по запросу», остальные — «от …».
-      if (c.rub == null) {
-        row.textContent = t.request.charAt(0).toUpperCase() + t.request.slice(1);
-        row.removeAttribute('data-region-price-row');
-        delete el.dataset.rub;
-      } else {
-        let span = row.querySelector('[data-region-price]');
-        if (!span) {
-          span = document.createElement('span');
-          row.replaceChildren(t.from + ' ', span, unitText(el.dataset.unit));
-        }
-        row.setAttribute('data-region-price-row', '');
-        span.dataset.regionPrice = c.rub;
-        const r = window.devlarionRegion;
-        span.textContent = r && r.currency && r.rate && r.currency !== 'RUB'
-          ? '≈ ' + new Intl.NumberFormat(t.lang === 'ru' ? 'ru-RU' : 'en-US', { style: 'currency', currency: r.currency, maximumFractionDigits: 0 }).format(c.rub * r.rate)
-          : fmt(c.rub);
-      }
-    }
+    if (market) market.textContent = c.market || '';
+    updatePrice(el);
     if (refresh) {
       render();
       if (sort.value !== 'default') apply();
@@ -205,7 +309,8 @@
   }
 
   function apply() {
-    const q = search.value.trim().toLowerCase();
+    const terms = normalize(search.value).split(' ').filter(Boolean);
+    const activeElement = document.activeElement;
     let shown = 0;
     for (const el of items) {
       const group = el.closest('[data-grid]').dataset.grid;
@@ -213,9 +318,10 @@
       if (filter === 'hw') okCat = el.dataset.cat.startsWith('hw-') && el.dataset.cat !== 'hw-rent';
       if (filter === 'order') okCat = group === 'svc-order';
       if (filter === 'svc' && serviceFilter?.value) okCat = group === serviceFilter.value;
-      const okText = !q || el.textContent.toLowerCase().includes(q);
+      const okText = terms.every(term => searchIndex.get(el).includes(term));
       const okPrice = !priceFilter?.value || el.dataset.pricing.split(' ').includes(priceFilter.value);
-      el.hidden = !(okCat && okText && okPrice);
+      const okDisplay = !displayFilter.value || el.dataset.touch === displayFilter.value;
+      el.hidden = !(okCat && okText && okPrice && okDisplay);
       if (!el.hidden) shown++;
     }
     for (const g of grids) {
@@ -234,8 +340,48 @@
       shop.querySelector(`[data-group="${g.dataset.grid}"]`).hidden = !any;
     }
     for (const sec of shop.querySelectorAll('[data-section]')) sec.hidden = ![...sec.querySelectorAll('[data-grid]')].some(g => !g.hidden);
+    if (activeElement !== document.activeElement && shop.contains(activeElement) && !activeElement.closest('[hidden]')) {
+      activeElement.focus({ preventScroll: true });
+    }
     none.hidden = shown > 0;
     none.querySelector('p').textContent = shown ? '' : t.none;
+    const active = filter !== 'all' || search.value || sort.value !== 'default' || priceFilter?.value;
+    filterState.hidden = !active || !shown;
+    resultCount.textContent = filterState.hidden ? '' : t.found + ': ' + shown;
+    try {
+      sessionStorage.setItem(browseKey, JSON.stringify({
+        filter, search: search.value, sort: sort.value, price: priceFilter?.value, service: serviceFilter?.value, display: displayFilter.value,
+      }));
+    } catch {}
+  }
+
+  const filters = [...shop.querySelectorAll('[data-filter]')];
+  function setFilter(next) {
+    filter = filters.some(button => button.dataset.filter === next) ? next : 'all';
+    if (serviceControl) serviceControl.hidden = filter !== 'svc';
+    if (serviceFilter && filter !== 'svc') serviceFilter.value = '';
+    displayControl.hidden = filter !== 'hw-apple';
+    if (displayControl.hidden) displayFilter.value = '';
+    for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  }
+
+  function restoreBrowse() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(browseKey) || '{}') || {};
+      setFilter(saved.filter);
+      search.value = typeof saved.search === 'string' ? saved.search.slice(0, search.maxLength) : '';
+      for (const [input, value] of [[sort, saved.sort], [priceFilter, saved.price], [serviceFilter, filter === 'svc' ? saved.service : ''], [displayFilter, filter === 'hw-apple' ? saved.display : '']]) {
+        if (input && [...input.options].some(option => option.value === value)) input.value = value;
+      }
+    } catch {}
+  }
+
+  function resetBrowse() {
+    search.value = '';
+    sort.value = 'default';
+    if (priceFilter) priceFilter.value = '';
+    setFilter('all');
+    apply();
   }
 
   shop.addEventListener('click', event => {
@@ -262,24 +408,22 @@
     }
     const f = event.target.closest('[data-filter]');
     if (f) {
-      filter = f.dataset.filter;
-      if (serviceControl) serviceControl.hidden = filter !== 'svc';
-      if (serviceFilter && filter !== 'svc') serviceFilter.value = '';
-      for (const b of shop.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', String(b === f));
+      setFilter(f.dataset.filter);
       apply();
+    }
+    if (event.target.closest('[data-reset-filters], [data-reset-catalog]')) {
+      resetBrowse();
+      search.focus();
     }
   });
   search.addEventListener('input', apply);
   sort.addEventListener('change', apply);
   serviceFilter?.addEventListener('change', apply);
+  displayFilter.addEventListener('change', apply);
   priceFilter?.addEventListener('change', apply);
-
-  shop.querySelector('[data-reset-filters]').addEventListener('click', () => {
-    search.value = '';
-    sort.value = 'default';
-    if (priceFilter) priceFilter.value = '';
-    shop.querySelector('[data-filter="all"]').click();
-    search.focus();
+  document.addEventListener('devlarion:regionchange', () => {
+    items.forEach(updatePrice);
+    render();
   });
 
   fab.addEventListener('click', () => {
@@ -300,25 +444,63 @@
         event.clientY < bounds.top || event.clientY > bounds.bottom) cart.close();
   });
   $('[data-shop-close]').addEventListener('click', () => cart.close());
-  $('[data-shop-clear]').addEventListener('click', () => { state = {}; save(); render(); });
+  clear.addEventListener('click', () => mutateBasket(() => {
+    state = {};
+    if (!busy) status.textContent = '';
+  }));
   send.addEventListener('click', e => { if (!qty()) e.preventDefault(); });
-  const saveBtn = $('[data-shop-save]'), status = $('[data-shop-status]');
+  copy.addEventListener('click', async () => {
+    if (!qty()) return;
+    const text = draftText();
+    try {
+      await navigator.clipboard.writeText(text);
+      draft.hidden = true;
+      status.textContent = t.copied;
+    } catch {
+      draft.hidden = false;
+      draft.value = text;
+      draft.focus();
+      draft.select();
+      status.textContent = t.manualCopy;
+    }
+  });
   saveBtn?.addEventListener('click', async () => {
+    if (busy) return;
+    state = readBasket();
     if (!qty()) { status.textContent = t.empty; return; }
-    const lines = Object.keys(state).map(id => '• ' + info(id).title + (state[id] > 1 ? ' × ' + state[id] : '')).join('\n');
-    const text = 'Позиции для расчёта:\n' + lines;
+    const submitted = { ...state };
+    const text = ['Позиции для расчёта:', ...lines()].join('\n');
     if (text.length > 3000) {
       status.textContent = t.lang === 'ru' ? 'Подборка слишком длинная. Уберите часть позиций перед отправкой.' : 'This list is too long. Remove a few items before sending it.';
       return;
     }
-    saveBtn.disabled = true; status.textContent = '';
+    busy = true;
+    saveBtn.disabled = true;
+    status.textContent = t.lang === 'ru' ? 'Отправляем заявку…' : 'Sending the enquiry…';
     try {
-      const r = await fetch(saveBtn.dataset.shopSave, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Смета по подборке из каталога', text }) });
-      if (r.status === 401) { status.innerHTML = ''; const a = document.createElement('a'); a.href = shop.dataset.account; a.textContent = t.open; status.append(t.login + ' ', a); return; }
+      const r = await fetch(saveBtn.dataset.shopSave, {
+        method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout(15000),
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Смета по подборке из каталога', text }),
+      });
+      if (r.status === 401) { const a = document.createElement('a'); a.href = shop.dataset.account; a.textContent = t.open; status.replaceChildren(t.login + ' ', a); return; }
       const data = await r.json().catch(() => ({}));
-      if (!r.ok || typeof data.project?.id !== 'string') throw new Error(data.error || '');
-      status.textContent = t.saved; state = {}; save(); render();
-    } catch (err) { status.textContent = err.message || t.login; } finally { saveBtn.disabled = false; }
+      if (!r.ok || typeof data.project?.id !== 'string') {
+        status.textContent = typeof data.error === 'string' && data.error ? data.error : t.attemptFailed;
+        return;
+      }
+      let changed = false;
+      await mutateBasket(() => {
+        changed = Object.keys(state).length !== Object.keys(submitted).length
+          || Object.entries(submitted).some(([id, quantity]) => state[id] !== quantity);
+        if (!changed) state = {};
+      });
+      status.textContent = changed ? t.savedChanged : t.saved;
+    } catch {
+      status.textContent = t.attemptFailed;
+    } finally {
+      busy = false;
+      saveBtn.disabled = !qty();
+    }
   });
 
   let highlighted;
@@ -329,13 +511,14 @@
     if (!target) return;
     highlighted?.classList.remove('shop-focus');
     highlighted = target;
-    if (target.hidden) shop.querySelector('[data-reset-filters]').click();
+    if (target.hidden) resetBrowse();
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'center' });
     target.classList.add('shop-focus');
     setTimeout(() => target.classList.remove('shop-focus'), 2400);
   }
   addEventListener('hashchange', highlightItem);
-  highlightItem();
   for (const el of items) {
     const id = el.dataset.id;
     const legacy = Object.keys(state).findLast(key => key.startsWith(id + ':'));
@@ -347,8 +530,11 @@
       select(el, choice, false);
     }
   }
+  restoreBrowse();
+  items.forEach(updatePrice);
   render();
   apply();
+  highlightItem();
 })();
 
 // Сторителлинг: кадры меняются, пока листаете шаги.
@@ -558,6 +744,7 @@
       syncConfig();
     });
     document.addEventListener('devlarion:regionchange', () => { if (dlg.open) syncConfig(); });
+    shop.addEventListener('shop:basketchange', () => { if (dlg.open) syncBasket(); });
   }
   function show(i) {
     if (!items.length) return;
@@ -570,6 +757,18 @@
     dlg.querySelector('.pd-credit').textContent = manufacturer ? (ru ? 'Фото: ' : 'Photo: ') + manufacturer : (ru ? 'Иллюстрация' : 'Illustration');
     dlg.querySelectorAll('.pd-thumbs button').forEach((b, n) => b.setAttribute('aria-current', String(n === idx)));
   }
+  function syncBasket() {
+    const count = Number(current.querySelector('[data-count]').textContent);
+    const add = dlg.querySelector('[data-pd-add]');
+    const limit = count >= 99;
+    add.setAttribute('aria-disabled', String(limit));
+    add.textContent = limit ? (ru ? 'Достигнут лимит' : 'Quantity limit reached')
+      : count ? (ru ? 'Добавить ещё' : 'Add another') : (ru ? 'В корзину' : 'Add to basket');
+    const status = dlg.querySelector('.pd-status');
+    status.hidden = !count;
+    status.textContent = count ? (ru ? 'В корзине: ' : 'In basket: ') + count : '';
+  }
+
   function syncConfig() {
     dlg.querySelector('.pd-title').textContent = current.dataset.title;
     dlg.querySelector('.pd-main img').alt = current.dataset.title;
@@ -580,15 +779,11 @@
     });
     const note = dlg.querySelector('.pd-config [data-chip-note]');
     if (note) note.textContent = current.querySelector('.shop-config [data-chip-note]').textContent;
-    const price = [...current.querySelectorAll('.shop-foot .audience-price, .shop-foot .shop-market:not([hidden])')];
+    const displaySize = dlg.querySelector('.pd-config [data-display-size]');
+    if (displaySize) displaySize.textContent = current.querySelector('[data-display-size]').textContent;
+    const price = [...current.querySelectorAll('.shop-foot .audience-price:not([hidden]), .shop-foot .shop-market:not([hidden])')];
     dlg.querySelector('.pd-price').replaceChildren(...price.map(el => el.cloneNode(true)));
-    const count = current.querySelector('[data-count]').textContent;
-    const add = dlg.querySelector('[data-pd-add]');
-    const inBasket = current.hasAttribute('data-in-cart');
-    add.textContent = inBasket ? (ru ? 'Добавить ещё' : 'Add another') : (ru ? 'В корзину' : 'Add to basket');
-    const status = dlg.querySelector('.pd-status');
-    status.hidden = !inBasket;
-    status.textContent = inBasket ? (ru ? 'В корзине: ' : 'In basket: ') + count : '';
+    syncBasket();
   }
 
   function open(card) {
@@ -606,8 +801,8 @@
     actions.replaceChildren();
     const add = document.createElement('button'); add.type = 'button'; add.className = 'button'; add.dataset.pdAdd = '';
     add.onclick = () => {
+      if (add.getAttribute('aria-disabled') === 'true') return;
       card.querySelector(card.hasAttribute('data-in-cart') ? '[data-inc]' : '[data-add]')?.click();
-      syncConfig();
     };
     actions.append(add);
     const m3d = card.querySelector('[data-open3d]');
@@ -627,6 +822,7 @@
     }));
     dlg.querySelectorAll('.pd-nav').forEach(b => { b.hidden = items.length < 2; });
     dlg.showModal();
+    dlg.scrollTop = 0;
     show(0);
     syncConfig();
   }

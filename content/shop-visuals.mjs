@@ -1,30 +1,31 @@
-const imagesByDevice = {
-  'dgx-spark': 'edge',
-  'gb10-oem': 'edge',
-  'spark-cluster': 'cluster',
-  'park-s': 'cluster',
-  'park-m': 'server',
-  'park-l': 'rack',
-  'rtx-pro-ws': 'tower',
-  'rtx5090-ws': 'tower',
-  'rtx-pro-server': 'server',
-  'hgx-h200': 'server',
-  'dgx-b200': 'rack',
-  'oem-servers': 'server',
-  'amd-mi300x': 'server',
-  'mac-mini': 'desktop',
-  'mac-studio': 'desktop',
-  'macbook-air': 'laptop',
-  'macbook-pro': 'laptop',
-  'nas-ds925': 'storage',
-  'switch-crs312': 'network',
-  'rent-h100': 'server',
-  'rent-h200': 'server',
-  'rent-8h200': 'rack',
-  'month-h100': 'server',
-  'month-h200': 'server',
-  'month-8h200': 'rack',
-  'provider-pick': 'rack',
+const hardwareVisuals = {
+  'dgx-spark': ['dgx-spark'],
+  'gb10-oem': ['asus-ascent-gx10', 'На примере ASUS Ascent GX10', 'ASUS Ascent GX10 shown'],
+  'spark-cluster': ['spark-cluster'],
+  'park-s': ['park-s'],
+  'park-m': ['park-m', 'Пример серверной сборки', 'Example server build'],
+  'park-l': ['rack-example', 'Пример размещения в ЦОД', 'Example data centre installation'],
+  'rtx-pro-ws': ['rtx-pro-6000', 'Видеокарта из конфигурации', 'GPU in this configuration'],
+  'rtx5090-ws': ['rtx-5090', 'На примере Founders Edition', 'Founders Edition shown'],
+  'rtx-pro-server': ['rtx-pro-6000-server', 'Ускоритель Server Edition', 'Server Edition accelerator'],
+  'hgx-h200': ['hgx-h200', 'Платформа HGX H200', 'HGX H200 platform'],
+  'dgx-b200': ['dgx-b200'],
+  'oem-servers': ['oem-server', 'Пример OEM-сервера', 'Example OEM server'],
+  'amd-mi300x': ['mi300x', 'Платформа AMD Instinct', 'AMD Instinct platform'],
+  'mac-mini': ['mac-mini'],
+  'mac-studio': ['mac-studio'],
+  'macbook-air': ['macbook-air'],
+  'macbook-pro': ['macbook-pro'],
+  'macbook-pro-touch': ['macbook-pro-touch'],
+  'nas-ds925': ['nas-ds925'],
+  'switch-crs312': ['switch-crs312'],
+  'rent-h100': ['h100', 'Ускоритель NVIDIA H100', 'NVIDIA H100 accelerator'],
+  'rent-h200': ['h200', 'На примере H200 NVL', 'H200 NVL shown'],
+  'rent-8h200': ['hgx-h200', 'Пример платформы HGX', 'Example HGX platform'],
+  'month-h100': ['h100', 'Ускоритель NVIDIA H100', 'NVIDIA H100 accelerator'],
+  'month-h200': ['h200', 'На примере H200 NVL', 'H200 NVL shown'],
+  'month-8h200': ['hgx-h200', 'Пример платформы HGX', 'Example HGX platform'],
+  'provider-pick': ['rack-example', 'Пример инфраструктуры', 'Example infrastructure'],
 };
 
 const serviceIcons = new Set(['sites', 'bots', 'ai', 'search', 'security', 'order', 'care']);
@@ -33,22 +34,16 @@ function themeImage(stem, className, width, height) {
   return `<img class="${className}" src="${stem}-copper.webp" data-theme-image="${stem}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="">`;
 }
 
-// Per-product cut-outs without a background (docs/assets/shop/items/<id>.webp). The card behind them
-// takes its colour from the theme, so one file works for copper, sky and midnight.
-import { existsSync } from 'node:fs';
-const itemImageFor = { 'rent-h100': 'rent-gpu', 'rent-h200': 'rent-gpu', 'month-h100': 'rent-gpu', 'month-h200': 'rent-gpu', 'rent-8h200': 'rent-8gpu', 'month-8h200': 'rent-8gpu', 'provider-pick': 'rent-provider' };
-export function shopItemCutout(item, lang, assets, title = '') {
-  const stem = itemImageFor[item.id] ?? item.id;
-  if (!existsSync(new URL('../docs/assets/shop/items/' + stem + '.webp', import.meta.url))) return '';
-  const alt = title ? title.replace(/"/g, '&quot;') : '';
-  return `<img class="shop-product-cutout" src="${assets}shop/items/${stem}.webp" width="1024" height="768" loading="lazy" decoding="async" alt="${alt}">`;
+export function shopProductImage(item, lang, assets) {
+  const visual = hardwareVisuals[item.id];
+  if (!visual) return '';
+  const label = lang === 'ru' ? (visual[1] || 'Рендер модели') : (visual[2] || 'Product render');
+  return `<img class="shop-product-image" src="${assets}${shopModelPath(item.id)}" width="768" height="512" loading="lazy" decoding="async" alt=""><span class="shop-illustration-label">${label}</span>`;
 }
 
-export function shopProductImage(item, lang, assets) {
-  const image = imagesByDevice[item.id];
-  if (!image) return '';
-  const label = lang === 'ru' ? 'Иллюстрация' : 'Illustration';
-  return `${themeImage(assets + 'shop/hardware/' + image, 'shop-product-image', 512, 341)}<span class="shop-illustration-label">${label}</span>`;
+export function shopModelPath(id) {
+  const name = hardwareVisuals[id]?.[0];
+  return name ? `shop/models/${name}.webp` : '';
 }
 
 export function shopServiceImage(category, assets) {

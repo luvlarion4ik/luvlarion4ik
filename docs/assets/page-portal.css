@@ -1609,8 +1609,16 @@ html:has([data-shop]) {scroll-padding-top:8rem}
   height:auto;
   aspect-ratio:3/2;
   padding:0;
-  object-fit:cover;
+  object-fit:contain;
 }
+:root { --shop-stage-top:#f9f3eb; --shop-stage-bottom:#ece0d3; }
+:root[data-theme=sky] { --shop-stage-top:#f1f7fb; --shop-stage-bottom:#dbe9f4; }
+:root[data-theme=midnight] { --shop-stage-top:#2b3036; --shop-stage-bottom:#1a1d21; }
+.shop .shop-art:has(.shop-product-image), .capacity-page .hw-pick-img:has(.shop-product-image), .pd-main:has(img[src*="/shop/models/"]) {
+  background: radial-gradient(ellipse at 52% 28%, var(--shop-stage-top), var(--shop-stage-bottom));
+}
+.capacity-page .hw-pick-img .shop-product-image, .pd-main img[src*="/shop/models/"] { object-fit:contain; }
+.shop-product-image, .pd-main img[src*="/shop/models/"] { filter:drop-shadow(0 .45rem .48rem rgb(0 0 0 / .25)); }
 .shop .shop-illustration-label {
   position:absolute;
   inset:auto .65rem .6rem auto;
@@ -1641,6 +1649,41 @@ html:has([data-shop]) {scroll-padding-top:8rem}
   max-width:none;
 }
 .shop .shop-tools select { text-overflow:ellipsis; }
+.shop-filter-state:not([hidden]) {
+  display:flex;
+  flex:1 1 100%;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:.4rem 1rem;
+  font-size:.9rem;
+  color:var(--sub);
+}
+.shop-filter-state p { margin:0; }
+.shop-filter-state button { min-height:44px; color:var(--accent); font:inherit; font-weight:650; }
+.shop .shop-tools [hidden] { display:none; }
+.shop-draft {
+  width:100%;
+  padding:.7rem;
+  border:1px solid var(--rule-strong);
+  border-radius:.7rem;
+  background:var(--surface);
+  color:var(--ink);
+  font:inherit;
+  resize:vertical;
+}
+.shop-display {
+  margin:0;
+  padding:.6rem .75rem;
+  border-inline-start:2px solid var(--accent);
+  border-radius:0 .55rem .55rem 0;
+  background:var(--surface);
+  color:var(--sub);
+  font-size:.86rem;
+  line-height:1.45;
+}
+.shop-display strong { color:var(--ink); }
+.shop-display a { color:var(--accent); text-underline-offset:.15em; }
 .pd { max-height:calc(100dvh - 1.5rem); overscroll-behavior:contain; }
 .pd > .pd-close {
   position:sticky;

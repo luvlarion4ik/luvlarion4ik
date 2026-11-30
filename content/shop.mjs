@@ -4,7 +4,7 @@ import { esc, site } from './site.mjs';
 import { siteBase } from './profile.mjs';
 import { packageStartingPrice } from './pricing.mjs';
 import { parts } from './segments.mjs';
-import { shopProductImage, shopServiceImage, shopItemCutout } from './shop-visuals.mjs';
+import { shopModelPath, shopProductImage, shopServiceImage } from './shop-visuals.mjs';
 
 const { priceMarkup, pick } = parts;
 
@@ -53,6 +53,30 @@ const services = [
 
 // ---------- Железо ----------
 // market — диапазон цен российских поставщиков (ноябрь 2026), rub — наша цена с настройкой.
+const macBookProOptions = touch => ({
+  groups: [
+    ['chip', ['Чип', 'Chip'], [...(touch ? [] : [['M6', 'M6', 'M6']]), ['M5 Pro', 'M5 Pro', 'M5 Pro'], ['M5 Max', 'M5 Max', 'M5 Max']]],
+    ['size', ['Диагональ', 'Screen size'], [['14', '14,2″', '14.2″'], touch ? ['16', '16,3″', '16.3″'] : ['16', '16,2″', '16.2″']]],
+    ['screen', ['Экран', 'Display'], [touch ? ['proled', 'PROLED XDR', 'PROLED XDR'] : ['xdr', 'Liquid Retina XDR', 'Liquid Retina XDR']]],
+    ['mem', ['Память', 'Memory'], [['16', '16 ГБ', '16 GB'], ['24', '24 ГБ', '24 GB'], ['32', '32 ГБ', '32 GB'], ['36', '36 ГБ', '36 GB'], ['48', '48 ГБ', '48 GB'], ['64', '64 ГБ', '64 GB'], ['128', '128 ГБ', '128 GB']]],
+    ['ssd', ['SSD', 'SSD'], [['1t', '1 ТБ', '1 TB'], ['2t', '2 ТБ', '2 TB'], ['4t', '4 ТБ', '4 TB'], ['8t', '8 ТБ', '8 TB'], ...(touch ? [['16t', '16 ТБ', '16 TB']] : [])]],
+  ],
+  allow: {
+    ...(touch ? {} : { M6: { size: ['14'], mem: ['16', '24', '32'], ssd: ['1t', '2t', '4t'] } }),
+    'M5 Pro': { mem: ['24', '48', '64'], ssd: ['1t', '2t', '4t'] },
+    'M5 Max': { mem: ['36', '48', '64', '128'], ssd: ['2t', '4t', '8t', ...(touch ? ['16t'] : [])] },
+  },
+  notes: {
+    ...(touch ? {} : { M6: { ru: 'M6 доступен с экраном 14,2″ и памятью до 32 ГБ.', en: 'M6 comes with a 14.2″ display and up to 32 GB of memory.' } }),
+    'M5 Pro': { ru: 'До 64 ГБ памяти, Thunderbolt 5 и до трёх внешних мониторов.', en: 'Up to 64 GB of memory, Thunderbolt 5 and up to three external displays.' },
+    'M5 Max': { ru: 'До 128 ГБ памяти и четырёх внешних мониторов. Версия с 36 ГБ оснащена 32-ядерным GPU, остальные — 40-ядерным.', en: 'Up to 128 GB of memory and four external displays. The 36 GB configuration has a 32-core GPU. The others have a 40-core GPU.' },
+  },
+});
+const macBookProSpecs = {
+  xdr: 'https://www.apple.com/macbook-pro/liquid-retina-xdr-display/specs/',
+  touch: 'https://www.apple.com/macbook-pro/proled-xdr-display/specs/',
+};
+
 export const hardware = [
   { id: 'dgx-spark', mode: 'buy', art: 'spark', rub: 939000, market: [710000, 950000],
     more: { ru: [['Для кого', 'Разработчик, аналитик или небольшой отдел, которому нужен свой ИИ без облака.'], ['Подходящие модели', 'Llama, Qwen, DeepSeek до ~200 млрд параметров в формате FP4; дообучение моделей до ~70 млрд.'], ['Размер и питание', '150 × 150 × 50,5 мм, 1,2 кг, до 240 Вт — работает от обычной розетки.'], ['Что входит', 'Поставка, настройка DGX OS, развёртывание модели и API, подключение к вашим системам, гарантия на нашу работу.']], en: [['Who it is for', 'A developer, analyst or small team that wants its own AI without the cloud.'], ['Suitable models', 'Llama, Qwen, DeepSeek up to ~200B parameters in FP4; fine-tuning up to ~70B.'], ['Size and power', '150 × 150 × 50.5 mm, 1.2 kg, up to 240 W from a normal socket.'], ['What’s included', 'Supply, DGX OS set-up, model and API deployment, integration, warranty on our work.']] },
@@ -134,8 +158,8 @@ export const hardware = [
       { k: 'ultra-512-4t', chip: 'M5 Ultra', ru: '512 ГБ · SSD 4 ТБ · 36/80 ядер', en: '512 GB · 4 TB SSD · 36/80 cores', rub: null },
     ],
     more: { ru: [['Для кого', 'Отдел, которому мало Mac mini: модели на десятки миллиардов параметров, несколько пользователей, генерация изображений.'], ['Подходящие модели', 'M5 Max со 128 ГБ — модели до ~120 млрд параметров в 4 бит; M5 Ultra — крупнее и быстрее, особенно на длинном контексте.'], ['Связка', 'Несколько Mac Studio объединяются в кластер через Thunderbolt 5 с RDMA — так делают для самых больших открытых моделей.'], ['Что входит', 'Поставка, настройка, развёртывание модели и API, подключение к RAG и вашим системам, мониторинг, гарантия на нашу работу.']], en: [['Who it is for', 'A team that outgrows a Mac mini: tens-of-billions-parameter models, several users, image generation.'], ['Suitable models', 'M5 Max with 128 GB: models up to ~120B in 4-bit; M5 Ultra: bigger and faster, especially with long context.'], ['Linking', 'Several Mac Studios can be clustered over Thunderbolt 5 with RDMA for the largest open models.'], ['What’s included', 'Supply, set-up, model and API deployment, RAG and system integration, monitoring, warranty on our work.']] },
-    ru: ['Apple Mac Studio', 'Настольная станция с большой единой памятью: крупные открытые модели локально, тихо и без серверной.', ['Чип M5 Max или M5 Ultra', 'Единая память 36–128 ГБ и больше', 'Thunderbolt 5, Wi‑Fi 7', 'Модель и API настроены']],
-    en: ['Apple Mac Studio', 'A desktop station with large unified memory: big open models locally, quietly and without a server room.', ['M5 Max or M5 Ultra chip', '36–128 GB unified memory and more', 'Thunderbolt 5, Wi‑Fi 7', 'Model and API set up']] },
+    ru: ['Apple Mac Studio', 'Настольная станция с большой единой памятью: крупные открытые модели локально, тихо и без серверной.', ['Чип M5 Max или M5 Ultra', 'До 128 ГБ на M5 Max, до 512 ГБ на M5 Ultra', 'Thunderbolt 5, Wi‑Fi 7', 'Модель и API настроены']],
+    en: ['Apple Mac Studio', 'A desktop station with large unified memory: big open models locally, quietly and without a server room.', ['M5 Max or M5 Ultra chip', 'Up to 128 GB on M5 Max, up to 512 GB on M5 Ultra', 'Thunderbolt 5, Wi‑Fi 7', 'Model and API set up']] },
   { id: 'rtx-pro-ws', mode: 'buy', art: 'workstation', rub: 3150000, market: [2500000, 3200000],
     more: { ru: [['Для кого', 'Компания, которой нужна быстрая модель для RAG, генерации и дообучения у себя в офисе.'], ['Подходящие модели', 'До ~70 млрд параметров в 8 бит на одной карте с 96 ГБ; быстрая генерация изображений и видео.'], ['Охлаждение и шум', 'Подбираем корпус и охлаждение под офис, а не под серверную.'], ['Что входит', 'Сборка, тест под нагрузкой, драйверы, vLLM, API, гарантия на сборку и работу.']], en: [['Who it is for', 'A company that needs a fast model for RAG, generation and fine-tuning on site.'], ['Suitable models', 'Up to ~70B parameters in 8-bit on one 96 GB card; fast image and video generation.'], ['Cooling and noise', 'Case and cooling chosen for an office, not a server room.'], ['What’s included', 'Build, load test, drivers, vLLM, API, warranty on the build and our work.']] },
     ru: ['Рабочая станция с RTX PRO 6000 Blackwell', '96 ГБ видеопамяти на одной карте RTX PRO 6000.', ['RTX PRO 6000 96 ГБ GDDR7', 'Процессор и ОЗУ под задачу', 'Тихое охлаждение', 'Для RAG, дообучения и генерации']],
@@ -152,8 +176,8 @@ export const hardware = [
     ru: ['Сервер HGX 8× H200', '1,1 ТБ памяти HBM3e для обучения моделей и работы под высокой нагрузкой.', ['8× H200 SXM 141 ГБ', 'NVLink между GPU', '2× AMD EPYC или Intel Xeon', 'Сеть 400G по запросу']],
     en: ['HGX 8× H200 server', '1.1 TB of HBM3e for model training and high-volume inference.', ['8× H200 SXM 141 GB', 'NVLink between GPUs', '2× AMD EPYC or Intel Xeon', '400G networking on request']] },
   { id: 'dgx-b200', mode: 'buy', art: 'hgx', rub: null, market: null,
-    ru: ['NVIDIA DGX B200', 'Система Blackwell для работы с крупными моделями. Поставка и цена по запросу.', ['8× B200', '1,4 ТБ памяти HBM3e', 'NVLink 5', 'Для крупных компаний и ЦОД']],
-    en: ['NVIDIA DGX B200', 'Blackwell system for large models. Supply and price on request.', ['8× B200', '1.4 TB HBM3e', 'NVLink 5', 'For large companies and data centres']] },
+    ru: ['NVIDIA DGX B200', 'Система Blackwell для работы с крупными моделями. Поставка и цена по запросу.', ['8× B200', '1 440 ГБ HBM3e суммарно', 'NVLink 5', 'Стойка 19″, 10U']],
+    en: ['NVIDIA DGX B200', 'Blackwell system for large models. Supply and price on request.', ['8× B200', '1,440 GB HBM3e in total', 'NVLink 5', '19″ rack, 10U']] },
   { id: 'park-s', mode: 'buy', art: 'spark-duo', rub: 3890000, market: null,
     more: { ru: [['Состав', '4× DGX Spark, коммутатор 200 Гбит/с, стеллаж, ИБП.'], ['Для кого', 'Отдел до 30–50 человек: несколько моделей до ~200 млрд параметров одновременно.'], ['Что входит', 'Сборка, сеть, распределение моделей по узлам, единый API, мониторинг.']], en: [['Contents', '4× DGX Spark, a 200 Gb/s switch, shelf, UPS.'], ['Who it is for', 'A team of up to 30–50 people: several models up to ~200B parameters at once.'], ['What’s included', 'Assembly, networking, model placement, one API, monitoring.']] },
     ru: ['DGX-парк S: 4× DGX Spark', 'Компактный кластер для запуска моделей в офисе без серверной.', ['4× GB10, 512 ГБ памяти', 'Коммутатор и ИБП', 'Единый API', 'Монтаж и настройка']],
@@ -173,11 +197,9 @@ export const hardware = [
     ru: ['Сервер 8× AMD Instinct MI300X', 'Сервер для запуска крупных моделей с 192 ГБ памяти на ускоритель.', ['8× MI300X 192 ГБ', '1,5 ТБ HBM3 суммарно', 'ROCm и vLLM', 'Поставка и цена по запросу']],
     en: ['8× AMD Instinct MI300X server', 'A server for running large models with 192 GB of memory per accelerator.', ['8× MI300X 192 GB', '1.5 TB HBM3 in total', 'ROCm and vLLM', 'Supply and price on request']] },
   // Инфраструктура рядом с ИИ-железом: хранилище и сеть. Цены собраны 22.11.2026.
-  // MacBook — «под запрос»: цену не показываем, только конфигурацию. Линейка на 23.11.2026:
-  // Air — M5, 13,6" и 15,3" (newsroom 03.03.2026, SSD от 512 ГБ до 4 ТБ);
-  // Pro — 14" на M6 (Liquid Retina XDR), 14"/16" на M5 Pro и M5 Max (Liquid Retina XDR или PROLED XDR с Touch, newsroom 28.10.2026).
   { id: 'macbook-air', mode: 'buy', art: 'spark-dark', rub: null, market: null,
-    sources: { date: '2026-11-23', urls: ['https://www.apple.com/newsroom/2026/03/apple-introduces-the-new-macbook-air-with-m5/'] },
+    sources: { date: '2026-11-30', urls: ['https://www.apple.com/macbook-air/specs/'] },
+    display: { touch: false, name: 'Liquid Retina', url: 'https://www.apple.com/macbook-air/specs/' },
     opts: {
       groups: [
         ['chip', ['Чип', 'Chip'], [['M5', 'M5', 'M5']]],
@@ -192,29 +214,17 @@ export const hardware = [
     ru: ['Apple MacBook Air', 'Лёгкий и бесшумный ноутбук для работы и ИИ-помощника. Соберём конфигурацию и назовём цену под запрос.', ['Чип M5', 'Экран 13,6″ или 15,3″', 'Память 16–32 ГБ', 'SSD до 4 ТБ']],
     en: ['Apple MacBook Air', 'A light, silent laptop for work and an AI assistant. We put the configuration together and quote on request.', ['M5 chip', '13.6″ or 15.3″ screen', '16–32 GB memory', 'Up to 4 TB SSD']] },
   { id: 'macbook-pro', mode: 'buy', art: 'spark-dark', rub: null, market: null,
-    sources: { date: '2026-11-23', urls: ['https://www.apple.com/newsroom/2026/10/apple-unveils-groundbreaking-macbook-pro-with-proled-xdr-display/', 'https://support.apple.com/en-us/126319'] },
-    opts: {
-      groups: [
-        ['chip', ['Чип', 'Chip'], [['M6', 'M6', 'M6'], ['M5 Pro', 'M5 Pro', 'M5 Pro'], ['M5 Max', 'M5 Max', 'M5 Max']]],
-        ['size', ['Диагональ', 'Screen'], [['14', '14,2″', '14.2″'], ['16', '16,2″', '16.2″']]],
-        ['screen', ['Экран', 'Display'], [['xdr', 'Liquid Retina XDR', 'Liquid Retina XDR'], ['proled', 'PROLED XDR, сенсорный', 'PROLED XDR, touch']]],
-        ['mem', ['Память', 'Memory'], [['16', '16 ГБ', '16 GB'], ['24', '24 ГБ', '24 GB'], ['32', '32 ГБ', '32 GB'], ['36', '36 ГБ', '36 GB'], ['48', '48 ГБ', '48 GB'], ['64', '64 ГБ', '64 GB'], ['128', '128 ГБ', '128 GB']]],
-        ['ssd', ['SSD', 'SSD'], [['512', '512 ГБ', '512 GB'], ['1t', '1 ТБ', '1 TB'], ['2t', '2 ТБ', '2 TB'], ['4t', '4 ТБ', '4 TB'], ['8t', '8 ТБ', '8 TB']]],
-      ],
-      allow: {
-        M6: { size: ['14'], screen: ['xdr'], mem: ['16', '24', '32'], ssd: ['512', '1t', '2t', '4t'] },
-        'M5 Pro': { mem: ['24', '48', '64'], ssd: ['512', '1t', '2t', '4t', '8t'] },
-        'M5 Max': { mem: ['36', '48', '64', '128'], ssd: ['1t', '2t', '4t', '8t'] },
-      },
-      notes: {
-        M6: { ru: 'M6: только 14″ с Liquid Retina XDR. Для офисной работы, разработки и моделей до ~14 млрд параметров.', en: 'M6: 14″ with Liquid Retina XDR only. For office work, development and models up to ~14B parameters.' },
-        'M5 Pro': { ru: 'M5 Pro: до 64 ГБ памяти, Thunderbolt 5, до трёх внешних мониторов. Модели уровня 30–70 млрд в 4 бит.', en: 'M5 Pro: up to 64 GB, Thunderbolt 5, up to three external displays. 30–70B models in 4-bit.' },
-        'M5 Max': { ru: 'M5 Max: до 128 ГБ памяти и до четырёх мониторов. Локальные модели до ~120 млрд параметров прямо на ноутбуке.', en: 'M5 Max: up to 128 GB and four displays. Local models up to ~120B parameters right on the laptop.' },
-      },
-    },
-    more: { ru: [['Для кого', 'Разработчики, дизайнеры, аналитики данных и те, кто запускает ИИ-модели локально.'], ['Экран', 'Liquid Retina XDR — проверенный mini-LED. PROLED XDR (с октября 2026) — тандемный OLED с поддержкой касаний, только с M5 Pro и M5 Max.'], ['Что входит', 'Поставка, настройка под компанию, MLX/Ollama и локальная модель с API, подключение к вашим системам.']], en: [['Who it is for', 'Developers, designers, data analysts and anyone running AI models locally.'], ['Display', 'Liquid Retina XDR is the proven mini-LED. PROLED XDR (since October 2026) is tandem OLED with Touch, M5 Pro and M5 Max only.'], ['What’s included', 'Supply, company set-up, MLX/Ollama and a local model with an API, integration with your systems.']] },
-    ru: ['Apple MacBook Pro', 'Ноутбук для разработки, дизайна и локальных ИИ-моделей. Соберём конфигурацию и назовём цену под запрос.', ['Чип M6, M5 Pro или M5 Max', 'Экран 14,2″ или 16,2″', 'Память до 128 ГБ', 'SSD до 8 ТБ']],
-    en: ['Apple MacBook Pro', 'A laptop for development, design and local AI models. We put the configuration together and quote on request.', ['M6, M5 Pro or M5 Max chip', '14.2″ or 16.2″ screen', 'Up to 128 GB memory', 'Up to 8 TB SSD']] },
+    sources: { date: '2026-11-30', urls: [macBookProSpecs.xdr, 'https://support.apple.com/en-us/148300'] },
+    display: { touch: false, name: 'Liquid Retina XDR', url: macBookProSpecs.xdr },
+    opts: macBookProOptions(false),
+    ru: ['Apple MacBook Pro · Liquid Retina XDR', 'Модель с mini-LED для разработки, дизайна и локального ИИ. Выберите конфигурацию для расчёта цены.', ['M6, M5 Pro или M5 Max', '14,2″ или 16,2″', 'До 128 ГБ памяти', 'SSD до 8 ТБ']],
+    en: ['Apple MacBook Pro · Liquid Retina XDR', 'A mini-LED model for development, design and local AI. Choose a configuration to request a quote.', ['M6, M5 Pro or M5 Max', '14.2″ or 16.2″', 'Up to 128 GB of memory', 'Up to 8 TB SSD']] },
+  { id: 'macbook-pro-touch', mode: 'buy', art: 'spark-dark', rub: null, market: null,
+    sources: { date: '2026-11-30', urls: [macBookProSpecs.touch, 'https://support.apple.com/en-us/148301', 'https://support.apple.com/en-us/148302'] },
+    display: { touch: true, name: 'PROLED XDR', url: macBookProSpecs.touch },
+    opts: macBookProOptions(true),
+    ru: ['Apple MacBook Pro · PROLED XDR', 'Модель с тандемным OLED и Multi-Touch. Выберите конфигурацию для расчёта цены.', ['M5 Pro или M5 Max', '14,2″ или 16,3″', 'До 128 ГБ памяти', 'SSD до 16 ТБ']],
+    en: ['Apple MacBook Pro · PROLED XDR', 'A tandem OLED model with Multi-Touch. Choose a configuration to request a quote.', ['M5 Pro or M5 Max', '14.2″ or 16.3″', 'Up to 128 GB of memory', 'Up to 16 TB SSD']] },
   { id: 'nas-ds925', mode: 'buy', art: 'rack4', rub: 87900, market: [79799, 88410],
     sources: { date: '2026-11-22', urls: [
       'https://www.dns-shop.ru/product/1d7423547737d9cb/setevoe-hranilise-nas-synology-diskstation-ds925/ — 79 799 ₽',
@@ -278,31 +288,22 @@ const mesh = (x, y, w, h, gold) => {
 const MODEL3D = { 'park-s': 'spark', 'park-m': 'rack', 'park-l': 'rack', 'dgx-spark': 'spark', 'gb10-oem': 'spark', 'spark-cluster': 'spark', 'rtx5090-ws': 'workstation', 'rtx-pro-ws': 'workstation', 'rtx-pro-server': 'gpu-server', 'hgx-h200': 'hgx', 'dgx-b200': 'hgx', 'amd-mi300x': 'hgx', 'oem-servers': 'gpu-server' };
 const G = n => 'gallery/' + n + '.jpg';
 const GALLERY = {
-  'dgx-spark': [G('spark-1'), G('spark-2'), G('spark-3'), 'nvidia-dgx-spark-desk.jpg'],
-  'gb10-oem': [G('gb10-1'), G('gb10-2'), G('gb10-3'), 'partners/asus-ascent-gx10.jpg'],
-  'spark-cluster': ['pages/cluster-2spark.jpg', G('spark-1'), G('spark-2')],
-  'park-s': ['pages/park-s.jpg', G('park-s-2'), G('spark-3')],
-  'park-m': ['pages/park-m.jpg', G('park-m-2'), G('hgx-2')],
-  'park-l': ['pages/park-l.jpg', G('rack-1'), G('rack-2'), 'nvidia-gb200-nvl72.jpg'],
-  'rtx5090-ws': [G('ws-1'), G('ws-2')], 'rtx-pro-ws': [G('ws-1'), G('ws-2')],
-  'rtx-pro-server': [G('srv4-1'), G('srv4-2')],
-  'hgx-h200': [G('hgx-1'), G('hgx-2'), 'frame-2-server.jpg'], 'dgx-b200': [G('rack-1'), G('hgx-2'), 'nvidia-gb200-nvl72.jpg'], 'amd-mi300x': [G('hgx-1'), G('hgx-2')], 'oem-servers': [G('srv4-1'), G('srv4-2'), G('hgx-1')],
-  'rent-h100': ['pages/rent-gpu.jpg', G('rack-2')], 'rent-h200': ['pages/rent-gpu.jpg', G('rack-2')], 'rent-8h200': ['pages/rent-server.jpg', G('hgx-2')],
-  'mac-mini': ['pages/mac-mini-cover.jpg', G('mac-mini-4'), G('mac-mini-5'), G('mac-mini-1'), G('mac-mini-2'), G('mac-mini-3')],
-  'macbook-air': ['pages/macbook-air-cover.jpg', G('macbook-air-gen'), G('macbook-air-1'), G('macbook-air-2'), G('macbook-air-3')],
-  'macbook-pro': ['pages/macbook-pro-cover.jpg', G('macbook-pro-gen'), G('macbook-pro-1'), G('macbook-pro-2'), G('macbook-pro-3')],
-  'mac-studio': ['pages/mac-studio-cover.jpg', G('mac-studio-gen'), G('mac-studio-4'), G('mac-studio-1'), G('mac-studio-2'), G('mac-studio-3')],
-  'nas-ds925': ['pages/ds925-cover.jpg', G('ds925-4'), G('ds925-1'), G('ds925-2'), G('ds925-3')],
-  'switch-crs312': ['pages/crs312-cover.jpg', G('crs312-gen'), G('crs312-1')],
-  'month-h100': ['pages/rent-gpu.jpg', G('rack-2')], 'month-h200': ['pages/rent-gpu.jpg', G('rack-2')], 'month-8h200': ['pages/rent-server.jpg', G('hgx-2')], 'provider-pick': ['pages/rent-cloud.jpg', G('rack-2')],
+  'dgx-spark': ['nvidia-dgx-spark-desk.jpg'],
+  'gb10-oem': ['partners/asus-ascent-gx10.jpg'],
+  'mac-mini': [G('mac-mini-1'), G('mac-mini-2'), G('mac-mini-3')],
+  'mac-studio': [G('mac-studio-1'), G('mac-studio-2'), G('mac-studio-3')],
+  'macbook-air': [G('macbook-air-1'), G('macbook-air-2'), G('macbook-air-3')],
+  'macbook-pro': [G('macbook-pro-xdr-front'), G('macbook-pro-xdr-ports')],
+  'macbook-pro-touch': [G('macbook-pro-1'), G('macbook-pro-2'), G('macbook-pro-3')],
+  'nas-ds925': [G('ds925-1'), G('ds925-2'), G('ds925-3')],
+  'switch-crs312': [G('crs312-1')],
 };
-// Подписи к официальным фото производителей. Источники — docs/assets/photos/gallery/sources.json.
-const CREDIT = { 'nvidia-dgx-spark-desk.jpg': 'NVIDIA', 'nvidia-gb200-nvl72.jpg': 'NVIDIA', 'partners/asus-ascent-gx10.jpg': 'ASUS',
-  ...Object.fromEntries(['mac-mini-1', 'mac-mini-2', 'mac-mini-3', 'mac-studio-1', 'mac-studio-2', 'mac-studio-3'].map(n => [G(n), 'Apple'])),
-  ...Object.fromEntries(['macbook-air-1', 'macbook-air-2', 'macbook-air-3', 'macbook-pro-1', 'macbook-pro-2', 'macbook-pro-3'].map(n => [G(n), 'Apple'])),
-  ...Object.fromEntries(['ds925-1', 'ds925-2', 'ds925-3'].map(n => [G(n), 'Synology'])), [G('crs312-1')]: 'MikroTik',
-  'pages/mac-mini.jpg': 'Apple', 'pages/mac-studio.jpg': 'Apple', 'pages/ds925.jpg': 'Synology', 'pages/crs312.jpg': 'MikroTik' };
-export const PHOTO = { 'dgx-spark': 'cut-spark.png', 'gb10-oem': 'gallery/gb10-1.jpg', 'spark-cluster': 'pages/cluster-2spark.jpg', 'park-s': 'pages/park-s.jpg', 'park-m': 'pages/park-m.jpg', 'park-l': 'pages/park-l.jpg', 'rtx5090-ws': 'cut-workstation.png', 'rtx-pro-ws': 'cut-workstation.png', 'rtx-pro-server': 'cut-hgx.png', 'hgx-h200': 'cut-hgx.png', 'dgx-b200': 'cut-rack.png', 'oem-servers': 'cut-hgx.png', 'amd-mi300x': 'cut-hgx.png', 'rent-h100': 'pages/rent-gpu.jpg', 'rent-h200': 'pages/rent-gpu.jpg', 'rent-8h200': 'pages/rent-server.jpg', 'month-h100': 'pages/rent-gpu.jpg', 'month-h200': 'pages/rent-gpu.jpg', 'month-8h200': 'pages/rent-server.jpg', 'provider-pick': 'pages/rent-cloud.jpg', 'mac-mini': 'pages/mac-mini-cover.jpg', 'macbook-air': 'pages/macbook-air-cover.jpg', 'macbook-pro': 'pages/macbook-pro-cover.jpg', 'mac-studio': 'pages/mac-studio-cover.jpg', 'nas-ds925': 'pages/ds925-cover.jpg', 'switch-crs312': 'pages/crs312-cover.jpg' };
+// Ссылки на официальные фотографии проверены в источниках галереи.
+const CREDIT = {
+  'nvidia-dgx-spark-desk.jpg': 'NVIDIA', 'partners/asus-ascent-gx10.jpg': 'ASUS',
+  ...Object.fromEntries(Object.entries(GALLERY).filter(([id]) => id.startsWith('mac')).flatMap(([, files]) => files.map(file => [file, 'Apple']))),
+  ...Object.fromEntries(GALLERY['nas-ds925'].map(file => [file, 'Synology'])), [G('crs312-1')]: 'MikroTik',
+};
 
 export function deviceArt(kind) {
   const box = inner => `<svg class="hw-art" viewBox="0 0 240 150" aria-hidden="true">${inner}</svg>`;
@@ -326,6 +327,21 @@ export function renderShop(lang, ctx) {
   const account = new URL(siteBase(process.env.DEVLARION_PORTAL_URL || site.portal.url));
   const canSendFromAccount = ctx.home && new URL(ctx.home).origin === account.origin;
   const accountRequest = new URL('api/requests', account).pathname;
+  const searchAliases = {
+    'mac-mini': 'мак мини макмини macmini',
+    'mac-studio': 'мак студио макстудио macstudio',
+    'macbook-air': 'макбук эйр мак бук air macbookair',
+    'macbook-pro': 'макбук про мак бук pro macbookpro',
+    'macbook-pro-touch': 'макбук про мак бук pro macbookpro тачскрин касания touchscreen touch screen',
+    'dgx-spark': 'нвидиа спарк dgxspark',
+    'nas-ds925': 'нас схд дискстейшн хранилище synology',
+    'switch-crs312': 'свитч коммутатор микротик switch mikrotik',
+    bot: 'телеграм telegram макс max чатбот chatbot',
+    mini: 'мини апп miniapp mini app',
+    shop: 'ecommerce e-commerce интернет магазин',
+    seo: 'сео seo поисковое продвижение',
+    geo: 'гео geo ии поиск ai search',
+  };
   const priceOf = p => typeof p === 'number' ? p : p ? packageStartingPrice(p, ctx.pricing) : null;
   const unitLabel = u => u === 'hour' ? pick(lang, ' / час', ' / hour') : u === 'month' ? pick(lang, ' / мес.', ' / month') : '';
   const num = n => n.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB');
@@ -339,7 +355,7 @@ export function renderShop(lang, ctx) {
       <div class="shop-seg" role="group" aria-label="${pick(lang, 'Память и SSD', 'Memory and SSD')}">${configs.map((c, j) => `<button type="button" data-pick-cfg="${c.k}" aria-pressed="${j ? 'false' : 'true'}"${c.chip === configs[0].chip ? '' : ' hidden'}>${esc(c[lang])}${c.rub == null ? ` <small>${pick(lang, 'по запросу', 'on request')}</small>` : ''}</button>`).join('')}</div>
       ${chips ? `<p class="shop-chip-note" data-chip-note>${esc(chips[configs[0].chip][lang])}</p>` : ''}</div>`;
   };
-  const card = ({ id, cat, title, text, rub, unit, art, specs, market, kind, more, model, gallery, configs, chips, opts, vendor }) => {
+  const card = ({ id, cat, title, text, rub, unit, art, specs, market, kind, more, model, gallery, configs, chips, opts, vendor, display }) => {
     const cfgTitle = c => `${title} ${c.chip} · ${c[lang]}`;
     if (configs) ({ rub, market } = configs[0]);
     const cfgData = configs ? esc(JSON.stringify(configs.map(c => ({ k: c.k, chip: c.chip, title: cfgTitle(c), rub: c.rub, market: c.market ? marketText(c.market, unit) : '' })))) : '';
@@ -352,14 +368,17 @@ export function renderShop(lang, ctx) {
     const compatible = opts ? opts.allow[opts.groups[0][2][0][0]] || {} : {};
     const optDefaults = opts ? opts.groups.map(([gid, , vals]) => compatible[gid]?.[0] ?? vals[0][0]) : [];
     const optSel = optDefaults.join('|');
-    const optPicker = opts ? `<div class="shop-config">${opts.groups.map(([gid, names, vals], gi) => `<p class="shop-config-label">${esc(names[lang === 'ru' ? 0 : 1])}</p>
+    const screenSize = opts?.groups.find(([gid]) => gid === 'size')?.[2][0][L];
+    const displayText = display?.touch ? pick(lang, 'Сенсорный экран', 'Touchscreen') : pick(lang, 'Без сенсорного управления', 'Non-touch display');
+    const displaySummary = display ? `<p class="shop-display"><strong>${displayText}</strong> <span data-display-size>${esc(screenSize)}</span> · ${esc(display.name)} · <a href="${esc(display.url)}">${pick(lang, 'Характеристики Apple', 'Apple technical specs')}</a></p>` : '';
+    const optPicker = opts ? `<div class="shop-config">${displaySummary}${opts.groups.map(([gid, names, vals], gi) => gid === 'screen' && display ? '' : `<p class="shop-config-label">${esc(names[lang === 'ru' ? 0 : 1])}</p>
       <div class="shop-seg" role="group" aria-label="${esc(names[lang === 'ru' ? 0 : 1])}">${vals.map(v => `<button type="button" data-opt="${gi}" data-val="${esc(v[0])}" aria-pressed="${v[0] === optDefaults[gi]}"${!compatible[gid] || compatible[gid].includes(v[0]) ? '' : ' hidden'}>${esc(v[L])}</button>`).join('')}</div>`).join('')}
       ${opts.notes ? `<p class="shop-chip-note" data-chip-note>${esc(Object.values(opts.notes)[0][lang])}</p>` : ''}</div>` : '';
-    const gal = gallery ? esc(JSON.stringify(gallery.map(f => [ctx.asset + 'photos/' + f, CREDIT[f] || '']))) : '';
+    const gal = gallery ? esc(JSON.stringify(gallery.map(([file, credit]) => [ctx.asset + file, credit]))) : '';
     const pricing = [...new Set((configs?.map(c => c.rub) ?? [rub]).map(r => r == null ? 'quote' : 'estimate'))].join(' ');
-    return `<article class="shop-item${kind === 'hw' ? ' shop-hw' : ' shop-row'}" id="${id}" data-cat="${cat}" data-id="${id}" data-title="${esc(configs ? cfgTitle(configs[0]) : title)}" data-rub="${rub ?? ''}" data-unit="${unit ?? ''}" data-pricing="${pricing}"${gal ? ` data-gallery="${gal}"` : ''}${configs ? ` data-cfg="${configs[0].k}" data-configs="${cfgData}"` : ''}${opts ? ` data-cfg="${esc(optSel)}" data-opts="${esc(JSON.stringify(optDef))}"` : ''}${chips ? ` data-chips="${chipData}"` : ''}>
+    return `<article class="shop-item${kind === 'hw' ? ' shop-hw' : ' shop-row'}" id="${id}" aria-labelledby="shop-name-${id}" data-cat="${cat}" data-id="${id}"${display ? ` data-touch="${display.touch ? 'yes' : 'no'}"` : ''}${searchAliases[id] ? ` data-search-alias="${esc(searchAliases[id])}"` : ''} data-title="${esc(configs ? cfgTitle(configs[0]) : title)}" data-rub="${rub ?? ''}" data-unit="${unit ?? ''}" data-pricing="${pricing}"${gal ? ` data-gallery="${gal}"` : ''}${configs ? ` data-cfg="${configs[0].k}" data-configs="${cfgData}"` : ''}${opts ? ` data-cfg="${esc(optSel)}" data-opts="${esc(JSON.stringify(optDef))}"` : ''}${chips ? ` data-chips="${chipData}"` : ''}>
       ${art}
-      <div class="shop-body">${vendor ? `<p class="shop-vendor">${esc(vendor)}</p>` : ''}<h3>${gallery ? `<button type="button" class="shop-open" data-open-product>${esc(title)}</button>` : esc(title)}</h3>${model ? `<button type="button" class="shop-3d" data-open3d="${model}" data-title="${esc(title)}">${pick(lang, 'Посмотреть в 3D', 'View in 3D')}</button>` : ''}<p class="shop-text">${esc(text)}</p>
+      <div class="shop-body">${vendor ? `<p class="shop-vendor">${esc(vendor)}</p>` : ''}<h3 id="shop-name-${id}">${gallery ? `<button type="button" class="shop-open" data-open-product>${esc(title)}</button>` : esc(title)}</h3>${model ? `<button type="button" class="shop-3d" data-open3d="${model}" data-title="${esc(title)}">${pick(lang, 'Схема в 3D', '3D schematic')}</button>` : ''}<p class="shop-text">${esc(text)}</p>
       ${specs ? `<ul class="shop-specs">${specs.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
       ${configs ? configPicker(title, configs, chips) : ''}${optPicker}
       ${more ? `<details class="shop-more"><summary>${pick(lang, 'Подробнее', 'Details')}</summary><dl>${more.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>` : ''}
@@ -372,22 +391,24 @@ export function renderShop(lang, ctx) {
     const art = shopServiceImage(cat, ctx.asset) || (iconMarkup ? `<span class="service-mark shop-icon shop-service-art" aria-hidden="true">${iconMarkup}</span>` : '');
     return card({ id, cat: 'svc', title: title[i], text: text[i], rub: priceOf(p), unit, art });
   }).join(''));
-  const FAM = { apple: ['mac-mini', 'macbook-air', 'macbook-pro', 'mac-studio'], nvidia: ['dgx-spark', 'gb10-oem', 'spark-cluster', 'park-s', 'park-m', 'park-l', 'hgx-h200', 'dgx-b200'], servers: ['rtx-pro-ws', 'rtx5090-ws', 'rtx-pro-server', 'oem-servers', 'amd-mi300x'], net: ['nas-ds925', 'switch-crs312'] };
+  const FAM = { apple: ['mac-mini', 'macbook-air', 'macbook-pro', 'macbook-pro-touch', 'mac-studio'], nvidia: ['dgx-spark', 'gb10-oem', 'spark-cluster', 'park-s', 'park-m', 'park-l', 'hgx-h200', 'dgx-b200'], servers: ['rtx-pro-ws', 'rtx5090-ws', 'rtx-pro-server', 'oem-servers', 'amd-mi300x'], net: ['nas-ds925', 'switch-crs312'] };
   const famOf = h => h.mode === 'rent' ? 'rent' : Object.keys(FAM).find(f => FAM[f].includes(h.id)) || 'servers';
   const VENDOR = { apple: 'Apple', nvidia: 'NVIDIA', 'nas-ds925': 'Synology', 'switch-crs312': 'MikroTik', 'amd-mi300x': 'AMD', 'oem-servers': 'Dell · Supermicro · Lenovo · HPE' };
   const gridOf = h => h.mode === 'rent' && h.unit ? 'rent-' + h.unit : famOf(h);
   const byFam = f => hardware.filter(h => gridOf(h) === f).sort((a, b) => (FAM[f]?.indexOf(a.id) ?? 0) - (FAM[f]?.indexOf(b.id) ?? 0));
   const hwCard = h => {
-    const cutout = shopItemCutout(h, lang, ctx.asset, h[lang][0]);
-    const photo = cutout ? null : PHOTO[h.id];
-    const image = cutout || photo ? '' : shopProductImage(h, lang, ctx.asset);
-    const original = photo ? `<img src="${ctx.asset}photos/${photo}" alt="${esc(h[lang][0])}" width="1200" height="900" loading="lazy"${photo.endsWith('.png') ? '' : ' class="is-full"'}>${CREDIT[photo] ? `<span class="shop-credit">${pick(lang, 'Фото: ', 'Photo: ')}${CREDIT[photo]}</span>` : ''}` : deviceArt(h.art);
+    const image = shopProductImage(h, lang, ctx.asset);
+    const modelPath = shopModelPath(h.id);
+    const gallery = [
+      ...(modelPath ? [[modelPath, '']] : []),
+      ...(GALLERY[h.id] || []).map(file => ['photos/' + file, CREDIT[file] || '']),
+    ];
     const tag = h.mode === 'rent' ? pick(lang, 'Аренда', 'Rental') : pick(lang, 'Под заказ', 'To order');
     return card({
       id: h.id, cat: 'hw-' + famOf(h), vendor: VENDOR[h.id] || (famOf(h) === 'rent' ? pick(lang, 'Аренда GPU', 'GPU rental') : VENDOR[famOf(h)] || 'NVIDIA'),
-      kind: 'hw', title: h[lang][0], text: h[lang][1], specs: h[lang][2], rub: h.rub, unit: h.unit,
-      market: h.market, configs: h.configs, chips: h.chips, opts: h.opts, more: h.more?.[lang], model: MODEL3D[h.id], gallery: GALLERY[h.id],
-      art: `<div class="shop-art${cutout ? ' shop-art-cutout' : image || photo ? ' shop-art-photo' : ''}">${cutout || image || original}<span class="shop-tag">${tag}</span></div>`,
+      kind: 'hw', title: h[lang][0], text: h[lang][1], specs: h[lang][2], rub: h.rub, unit: h.unit, display: h.display,
+      market: h.market, configs: h.configs, chips: h.chips, opts: h.opts, more: h.more?.[lang], model: MODEL3D[h.id], gallery: gallery.length ? gallery : null,
+      art: `<div class="shop-art${image ? ' shop-art-photo' : ''}">${image || deviceArt(h.art)}<span class="shop-tag">${tag}</span></div>`,
     });
   };
   const HW_GROUPS = [['apple', pick(lang, 'Apple для офиса и локального ИИ', 'Apple for the office and local AI'), pick(lang, 'Mac mini, MacBook и Mac Studio: настроим под компанию и развернём локальную модель.', 'Mac mini, MacBook and Mac Studio, set up for your company with a local model.')],
@@ -408,6 +429,12 @@ export function renderShop(lang, ctx) {
     onRequest: pick(lang, 'Позиции по запросу оценим отдельно', 'Items on request are quoted separately'),
     greeting: pick(lang, 'Здравствуйте! Прошу рассчитать стоимость:', 'Hello! Could you quote the following:'),
     remove: pick(lang, 'Убрать', 'Remove'), saved: pick(lang, 'Заявка отправлена из кабинета.', 'Enquiry sent from your account.'), login: pick(lang, 'Войдите в кабинет, чтобы отправить заявку.', 'Sign in to send an enquiry.'), open: pick(lang, 'Открыть кабинет', 'Open account'), added: pick(lang, 'В корзине', 'In basket'), from: pick(lang, 'от', 'from'), request: pick(lang, 'по запросу', 'on request'),
+    more: pick(lang, 'Увеличить количество', 'Increase quantity'), less: pick(lang, 'Уменьшить количество', 'Decrease quantity'),
+    found: pick(lang, 'Найдено', 'Results'), copied: pick(lang, 'Подборка скопирована.', 'List copied.'),
+    verifyConfig: pick(lang, 'уточнить конфигурацию', 'verify configuration'), gb: pick(lang, 'ГБ', 'GB'),
+    manualCopy: pick(lang, 'Скопируйте выделенный текст.', 'Copy the selected text.'),
+    attemptFailed: pick(lang, 'Не удалось подтвердить отправку. Проверьте заявки в кабинете перед повтором.', 'Could not confirm delivery. Check your account before trying again.'),
+    savedChanged: pick(lang, 'Заявка отправлена. Текущая подборка осталась в корзине.', 'Enquiry sent. Your current list is still in the basket.'),
     hour: pick(lang, '/ час', '/ hour'), month: pick(lang, '/ мес.', '/ month'), none: pick(lang, 'Ничего не нашлось. Попробуйте другое слово.', 'Nothing found. Try another word.'), lang,
   });
   return `<section class="section wrap audience-section shop" data-shop data-tg="${esc(ctx.tg)}" data-account="${esc(account.href)}" data-labels="${esc(labels)}">
@@ -415,10 +442,15 @@ export function renderShop(lang, ctx) {
     <div class="shop-toolbar">
       <div class="shop-filters" role="group" aria-label="${pick(lang, 'Разделы каталога', 'Catalogue sections')}">${chips.map(([id, name], n) => `<button type="button" aria-pressed="${n ? 'false' : 'true'}" data-filter="${id}">${esc(name)}</button>`).join('')}</div>
       <div class="shop-tools">
-        <label class="shop-search"><span class="sr-only">${pick(lang, 'Поиск по каталогу', 'Search the catalogue')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="${pick(lang, 'Поиск: Mac mini, H200, бот…', 'Search: Mac mini, H200, bot…')}"></label>
+        <label class="shop-search"><span class="sr-only">${pick(lang, 'Поиск по каталогу', 'Search the catalogue')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search maxlength="120" placeholder="${pick(lang, 'Поиск: Mac mini, H200, бот…', 'Search: Mac mini, H200, bot…')}"></label>
         <label class="shop-sort shop-category-select" data-service-control hidden><span class="sr-only">${pick(lang, 'Категория услуг', 'Service category')}</span><select data-service-filter><option value="">${pick(lang, 'Все категории услуг', 'All service categories')}</option>${services.map(([cat, names]) => `<option value="svc-${cat}">${esc(names[i])}</option>`).join('')}</select></label>
+        <label class="shop-sort shop-category-select" data-display-control hidden><span class="sr-only">${pick(lang, 'Экран MacBook', 'MacBook display')}</span><select data-display-filter><option value="">${pick(lang, 'Любой экран MacBook', 'Any MacBook display')}</option><option value="yes">${pick(lang, 'MacBook с сенсорным экраном', 'Touchscreen MacBook')}</option><option value="no">${pick(lang, 'MacBook без сенсорного экрана', 'Non-touch MacBook')}</option></select></label>
         <label class="shop-sort"><span class="sr-only">${pick(lang, 'Условия цены', 'Price type')}</span><select data-price-filter><option value="">${pick(lang, 'Все условия цены', 'All price types')}</option><option value="estimate">${pick(lang, 'Есть ориентир', 'Estimate available')}</option><option value="quote">${pick(lang, 'Есть варианты по запросу', 'Options on request')}</option></select></label>
         <label class="shop-sort"><span class="sr-only">${pick(lang, 'Сортировка внутри разделов', 'Sort within each section')}</span><select data-sort><option value="default">${pick(lang, 'Порядок каталога', 'Catalogue order')}</option><option value="asc">${pick(lang, 'Сначала дешевле', 'Price: low to high')}</option><option value="desc">${pick(lang, 'Сначала дороже', 'Price: high to low')}</option></select></label>
+      </div>
+      <div class="shop-filter-state" data-shop-filter-state hidden>
+        <p data-shop-results role="status"></p>
+        <button class="ghost" type="button" data-reset-catalog>${pick(lang, 'Сбросить фильтры', 'Reset filters')}</button>
       </div>
     </div>
     <section class="shop-section" data-section="hw"><div class="shop-section-head"><h2>${pick(lang, 'Оборудование', 'Hardware')}</h2><p class="audience-note-line">${pick(lang, 'Цены ориентировочные. Подтвердим стоимость и сроки поставки для выбранной конфигурации.', 'Prices are indicative. We’ll confirm the price and lead time for your chosen configuration.')}</p></div>${hwGroups}</section>
@@ -431,11 +463,13 @@ export function renderShop(lang, ctx) {
     <ul class="shop-list" data-shop-list></ul>
     <div class="shop-total" data-shop-total></div>
     <a class="button shop-send" data-shop-send href="${esc(ctx.tg)}">${pick(lang, 'Открыть черновик в Telegram', 'Open draft in Telegram')}</a>
+    <button type="button" class="shop-save shop-copy" data-shop-copy disabled>${pick(lang, 'Скопировать подборку', 'Copy the list')}</button>
     ${canSendFromAccount
-      ? `<button type="button" class="shop-save" data-shop-save="${esc(accountRequest)}">${pick(lang, 'Отправить заявку из кабинета', 'Send from your account')}</button>
-        <p class="shop-save-status" data-shop-status role="status"></p>`
+      ? `<button type="button" class="shop-save" data-shop-save="${esc(accountRequest)}" disabled>${pick(lang, 'Отправить заявку из кабинета', 'Send from your account')}</button>`
       : `<a class="shop-save shop-account-link" href="${esc(account.href)}" referrerpolicy="no-referrer">${pick(lang, 'Открыть кабинет', 'Open your account')}</a>`}
-    <button type="button" class="shop-clear" data-shop-clear>${pick(lang, 'Очистить корзину', 'Clear basket')}</button>
+    <p class="shop-save-status" data-shop-status role="status"></p>
+    <textarea class="shop-draft" data-shop-draft aria-label="${pick(lang, 'Текст заявки', 'Enquiry text')}" rows="3" readonly hidden></textarea>
+    <button type="button" class="shop-clear" data-shop-clear disabled>${pick(lang, 'Очистить корзину', 'Clear basket')}</button>
     <p class="audience-note-line">${pick(lang, 'Стоимость, сроки и условия подтвердим в предложении.', 'We’ll confirm the price, lead time and terms in your quote.')}</p>
   </dialog>`;
 }
