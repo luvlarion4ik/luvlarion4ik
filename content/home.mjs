@@ -123,7 +123,25 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
     <div class="tl" role="tablist" aria-label="${l("Шаги работы", "Steps")}">${steps.map(([h], i) => `<button type="button" class="tl-step${i === 0 ? " on" : ""}" role="tab" aria-selected="${i === 0}"><span class="k">${i + 1}</span><b>${h}</b></button>`).join("")}</div>
     <div class="tl-body">${steps.map(([h, text], i) => `<div class="tl-panel" role="tabpanel"${i ? " hidden" : ""}><span class="label">${l("Шаг", "Step")} ${i + 1} ${l("из", "of")} ${steps.length}</span><h3>${h}</h3><p>${text}</p></div>`).join("")}</div></section>`;
 
-  return { hero, pack, gm, workSec, timeline };
+  const bot = botLink ? `<section id="bot" class="section wrap botb">
+    <figure class="botb-art"><img src="${asset}bot/bot-welcome-${ru ? "ru" : "en"}.png" width="1280" height="640" alt="" loading="lazy"></figure>
+    <div class="botb-copy">
+      <p class="eyebrow">${l("Telegram-бот Devlarion", "The Devlarion Telegram bot")}</p>
+      <h2>${l("Всё о проекте прямо в Telegram", "Your project, right in Telegram")}</h2>
+      <ul class="pk-list">${(ru ? [
+        "Посчитает, сколько теряет ваш бизнес: опишите его одним сообщением",
+        "Пришлёт статус проекта, счета и новые версии работы",
+        "Код для входа в личный кабинет без паролей",
+      ] : [
+        "Works out what your business is losing from a one-message description",
+        "Sends project status, invoices and new work versions",
+        "Gives you a sign-in code for the client portal, no passwords",
+      ]).map(item => `<li>${check}${item}</li>`).join("")}</ul>
+      <div class="actions"><a class="button" href="${botLink}" data-goal="home_bot">${l("Открыть бота", "Open the bot")}</a></div>
+    </div>
+  </section>` : "";
+
+  return { hero, pack, gm, workSec, timeline, bot };
 }
 
 export function renderHome({ lang, icons, asset, home, work, caseRoute }) {

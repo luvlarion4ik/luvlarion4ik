@@ -397,6 +397,7 @@ for(const lang of ["ru","en"]){
  ${directions}
  ${parts.sys}
  ${v3.timeline}
+ ${v3.bot}
  ${teamSection}
  ${section("products", t.products, `<div class="lab product-list"><article class="product-lead"><small>watchOS / iOS</small><h3>AuraWatch</h3><p>${esc(aura.card)}</p>${link(l("Читать кейс","Read the case study"),home+"aurawatch/","link")}</article>${productCards}</div>`)}
  ${section("quiz", t.estimate, renderQuiz(lang,id.telegram,site.pricing,portalConfig)+renderReferral(lang,id.telegram))}
@@ -536,10 +537,12 @@ if (bases.ru === "https://devlarion.ru/") {
 `;
 }
 for(const [path,raw] of Object.entries(files)){
+ // Arrows like ↗ have an emoji form on iOS and Android; U+FE0E keeps them as plain text glyphs.
+ const textArrows = value => value.replace(/([↗↘↖↙↔↕⬆⬇➡⬅])(?!\uFE0E)/gu, "$1\uFE0E");
  const data = path.endsWith(".html")
-   ? versionedAssets.reduce((html, [name, version]) => html.replaceAll(
+   ? textArrows(versionedAssets.reduce((html, [name, version]) => html.replaceAll(
        `="${asset}${name}"`, `="${asset}${name}?v=${version}"`
-     ), raw.replace(/[ \t]+$/gm,""))
+     ), raw.replace(/[ \t]+$/gm,"")))
    : raw;
  if(preview && !path.startsWith("dist/")) continue;
  const f=path.startsWith("dist/") ? new URL(path.slice(5),dist) : new URL(path,root);

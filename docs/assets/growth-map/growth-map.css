@@ -1087,3 +1087,14 @@ button.gm-nudge:hover > span:last-child { transform: translateX(2px); }
 
 /* plain labels, no mono (matches the site) */
 .gm-page .eyebrow,.gm-intro .eyebrow,.gm-app small,.gm-lane-heading{font-family:'Bureau Sans',system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+
+/* Brief on phones: bigger targets, readable progress, the Next button always within reach */
+.gm-all-categories{margin-top:.5rem;font-weight:600;color:var(--accent);min-height:44px}
+.gm-brief .gm-chip,.gm-brief [data-gm-p-field]{min-height:44px}
+.gm-progress small{font-size:.72rem;line-height:1.2}
+@media(max-width:899px){
+  .gm-brief .gm-form-actions{position:sticky;bottom:0;z-index:5;display:flex;gap:.6rem;padding:.75rem 0 calc(.75rem + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 78%,transparent)}
+  .gm-brief .gm-form-actions .button{flex:1;justify-content:center;min-height:3.1rem}
+  .gm-progress li:not(:has([aria-current])) small{display:none}
+  .gm-brief input,.gm-brief textarea,.gm-brief select{font-size:16px}
+}

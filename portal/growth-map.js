@@ -150,6 +150,9 @@
       "brief.step5": "Как устроено сейчас",
       "brief.step6": "Чего хотите",
       "brief.name": "Как называется бизнес",
+      "brief.name.optional": "Необязательно: так карту будет проще найти потом",
+      "brief.category.all": "Все сферы",
+      "brief.category.change": "Выбрать другую сферу",
       "brief.name.ph": "Например, «Барбершоп Борода»",
       "brief.category": "Сфера",
       "brief.category.ph": "Начните вводить: салон, ремонт, курсы…",
@@ -662,6 +665,9 @@
       "brief.step5": "How it works today",
       "brief.step6": "What you want",
       "brief.name": "Business name",
+      "brief.name.optional": "Optional: makes the map easier to find later",
+      "brief.category.all": "All industries",
+      "brief.category.change": "Choose another industry",
       "brief.name.ph": "e.g. “North Street Barbers”",
       "brief.category": "Industry",
       "brief.category.ph": "Start typing: salon, renovation, courses…",
@@ -2906,4 +2912,4 @@
 
 export const GM = globalThis.DevlarionGM;
 export const pricing = {"landing":{"small":25000,"medium":[60000,120000],"large":[120000,250000]},"web":{"small":55000,"medium":[100000,250000],"large":[250000,700000]},"shop":{"small":90000,"medium":[150000,330000],"large":[350000,1300000]},"automation":{"small":20000,"medium":[110000,300000],"large":[330000,850000]},"assistant":{"small":55000,"medium":[120000,450000],"large":[450000,1800000]},"mini":{"small":55000,"medium":[130000,400000],"large":[450000,1200000]},"platform":{"small":100000,"medium":[250000,800000],"large":[900000,3500000]},"mobile":{"small":null,"medium":[450000,1400000],"large":[1500000,5500000]},"agents":{"small":null,"medium":[220000,750000],"large":[800000,3000000]},"private-ai":{"small":null,"medium":[250000,650000],"large":[650000,1800000]},"fine-tuning":{"small":45000,"medium":[180000,450000],"large":[850000,1500000]},"design":{"small":25000,"medium":[60000,150000],"large":[150000,400000]},"security":{"small":25000,"medium":[60000,200000],"large":[200000,600000]},"seo":{"small":15000,"medium":[35000,90000],"large":[90000,250000]},"geo":{"small":20000,"medium":[45000,120000],"large":[120000,300000]},"support":{"small":8000,"medium":[15000,50000],"large":[50000,150000]},"custom":{"small":null,"medium":null,"large":null}};
-export const sites = {"ru":"https://devlarion.ru/","en":"https://devlarion.com/"};
+export const sites = {"ru":"http://localhost:8080/","en":"http://localhost:8081/"};

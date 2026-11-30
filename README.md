@@ -4,27 +4,27 @@ Devlarion development studio · Ilia Larionov
 
 We design and build websites, apps and AI systems, then connect them to the CRM and other tools you already use.
 
-[View our work](https://devlarion.com/#work) · [Estimate a project](https://devlarion.com/#quiz) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
+[View our work](http://localhost:8081/#work) · [Estimate a project](http://localhost:8081/#quiz) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
 
 ## Who we work with
 
-- [Self-employed and sole traders](https://devlarion.com/self-employed/)
-- [Small and medium businesses](https://devlarion.com/business/)
-- [Enterprise](https://devlarion.com/enterprise/)
+- [Self-employed and sole traders](http://localhost:8081/self-employed/)
+- [Small and medium businesses](http://localhost:8081/business/)
+- [Enterprise](http://localhost:8081/enterprise/)
 
 ## Growth
 
-- [Why businesses need a website](https://devlarion.com/why-website/)
-- [SEO](https://devlarion.com/seo/)
-- [GEO (AI search)](https://devlarion.com/geo/)
-- [Support](https://devlarion.com/support/)
-- [Service bundles](https://devlarion.com/bundle/)
+- [Why businesses need a website](http://localhost:8081/why-website/)
+- [SEO](http://localhost:8081/seo/)
+- [GEO (AI search)](http://localhost:8081/geo/)
+- [Support](http://localhost:8081/support/)
+- [Service bundles](http://localhost:8081/bundle/)
 
 ## Project pricing
 
-- [Enquiry website](https://devlarion.com/#small-business) — from ≈ $305
-- [Telegram or MAX bot](https://devlarion.com/#small-business) — from ≈ $244
-- [Catalogue mini app](https://devlarion.com/#small-business) — from ≈ $671
+- [Enquiry website](http://localhost:8081/#small-business) — from ≈ $305
+- [Telegram or MAX bot](http://localhost:8081/#small-business) — from ≈ $244
+- [Catalogue mini app](http://localhost:8081/#small-business) — from ≈ $671
 
 For companies of any size, we tailor the terms and discuss any applicable discount. We send the final quote after our call.
 
@@ -37,7 +37,7 @@ For companies of any size, we tailor the terms and discuss any applicable discou
 
 ## Devlarion products
 
-- [AuraWatch](https://devlarion.com/aurawatch/) — Voice answers on Apple Watch, prompts during conversations and meeting summaries on iPhone. We’re preparing for private beta.
+- [AuraWatch](http://localhost:8081/aurawatch/) — Voice answers on Apple Watch, prompts during conversations and meeting summaries on iPhone. We’re preparing for private beta.
 - **City Technologies** — We are integrating a commercial service into a public-sector platform to simplify access for users. Project details are covered by a confidentiality agreement.
 - **Larion Keyway** — A keyboard-driven macOS app based on Magerko’s open-source Copilot. A commercial release is in preparation.
 - **Cognivue** — A tool for teams exploring how an audience might respond to an interface or advertising creative before launch.

@@ -4,7 +4,7 @@ import { esc, site } from './site.mjs';
 import { siteBase } from './profile.mjs';
 import { packageStartingPrice } from './pricing.mjs';
 import { parts } from './segments.mjs';
-import { shopProductImage, shopServiceImage } from './shop-visuals.mjs';
+import { shopProductImage, shopServiceImage, shopItemCutout } from './shop-visuals.mjs';
 
 const { priceMarkup, pick } = parts;
 
@@ -378,15 +378,16 @@ export function renderShop(lang, ctx) {
   const gridOf = h => h.mode === 'rent' && h.unit ? 'rent-' + h.unit : famOf(h);
   const byFam = f => hardware.filter(h => gridOf(h) === f).sort((a, b) => (FAM[f]?.indexOf(a.id) ?? 0) - (FAM[f]?.indexOf(b.id) ?? 0));
   const hwCard = h => {
-    const image = shopProductImage(h, lang, ctx.asset);
-    const photo = PHOTO[h.id];
+    const cutout = shopItemCutout(h, lang, ctx.asset, h[lang][0]);
+    const photo = cutout ? null : PHOTO[h.id];
+    const image = cutout || photo ? '' : shopProductImage(h, lang, ctx.asset);
     const original = photo ? `<img src="${ctx.asset}photos/${photo}" alt="${esc(h[lang][0])}" width="1200" height="900" loading="lazy"${photo.endsWith('.png') ? '' : ' class="is-full"'}>${CREDIT[photo] ? `<span class="shop-credit">${pick(lang, 'Фото: ', 'Photo: ')}${CREDIT[photo]}</span>` : ''}` : deviceArt(h.art);
     const tag = h.mode === 'rent' ? pick(lang, 'Аренда', 'Rental') : pick(lang, 'Под заказ', 'To order');
     return card({
       id: h.id, cat: 'hw-' + famOf(h), vendor: VENDOR[h.id] || (famOf(h) === 'rent' ? pick(lang, 'Аренда GPU', 'GPU rental') : VENDOR[famOf(h)] || 'NVIDIA'),
       kind: 'hw', title: h[lang][0], text: h[lang][1], specs: h[lang][2], rub: h.rub, unit: h.unit,
       market: h.market, configs: h.configs, chips: h.chips, opts: h.opts, more: h.more?.[lang], model: MODEL3D[h.id], gallery: GALLERY[h.id],
-      art: `<div class="shop-art${image || photo ? ' shop-art-photo' : ''}">${image || original}<span class="shop-tag">${tag}</span></div>`,
+      art: `<div class="shop-art${cutout ? ' shop-art-cutout' : image || photo ? ' shop-art-photo' : ''}">${cutout || image || original}<span class="shop-tag">${tag}</span></div>`,
     });
   };
   const HW_GROUPS = [['apple', pick(lang, 'Apple для офиса и локального ИИ', 'Apple for the office and local AI'), pick(lang, 'Mac mini, MacBook и Mac Studio: настроим под компанию и развернём локальную модель.', 'Mac mini, MacBook and Mac Studio, set up for your company with a local model.')],

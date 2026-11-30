@@ -96,7 +96,7 @@
     }
 
     const form = $('form[data-tg-form]');
-    if (form) {
+    if (form && form.elements.namedItem('topic')) {
       const topic = form.elements.namedItem('topic');
       const brief = form.elements.namedItem('brief');
       const locale = document.documentElement.lang;

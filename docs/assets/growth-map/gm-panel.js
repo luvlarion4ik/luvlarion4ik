@@ -76,6 +76,8 @@
 
     let state;
     let categoryFilter = '';
+    let allCategories = false;
+    const popularCategories = ['beauty', 'food', 'health', 'repair', 'education', 'retail'];
     let blockFilter = '';
     let openGroups = new Set(['suggested']);
     let previous = { phase: '', tab: '', step: 0 };
@@ -204,6 +206,17 @@
 
     function categoryOptions() {
       const query = normalize(categoryFilter.trim());
+      const selected = draft().category;
+      // Without a search, start with six common industries; the rest open on request. A chosen industry
+      // collapses the list to itself so the next question (the niche) sits right under the finger.
+      if (!query && selected && !allCategories) {
+        const chosen = catalog.categories.filter(category => category.id === selected);
+        return chips('category', chosen, { icons: true }) + button('gm-text-button gm-all-categories', text('brief.category.change'), { allcats: '' });
+      }
+      if (!query && !allCategories) {
+        const popular = catalog.categories.filter(category => popularCategories.includes(category.id));
+        return chips('category', popular, { icons: true }) + button('gm-text-button gm-all-categories', text('brief.category.all'), { allcats: '' });
+      }
       const matches = catalog.categories.filter(category => !query || normalize([
         local(category.title), ...category.niches.flatMap(niche => [local(niche.title), ...niche.keywords]),
       ].join(' ')).includes(query));
@@ -316,8 +329,7 @@
           text('brief.quick.' + business.id), { business: business.id }, pressed(data.category === business.category &&
             (data.niche ?? '') === business.niche && (!business.models || has('models', 'in_person'))))).join('') + '</div>';
         return field('quick', quick) + field('category', categories, { forInput: true }) + niches +
-          field('name', input('name', { maxLength: 60, placeholder: briefText('name.ph') }), { forInput: true }) +
-          (nicheProfile(data) ? '' : field('models', chips('models', catalog.models, { multiple: true }), { name: 'model' }));
+          (data.category && !nicheProfile(data) ? field('models', chips('models', catalog.models, { multiple: true }), { name: 'model' }) : '');
       }
       if (step === 2) {
         const current = data.filled?.check === false ? '' : data.check;
@@ -362,6 +374,7 @@
             { caption: briefText('pains.hint') });
       }
       return field('wishes', chips('wishes', physicalRecords('wishes', choices?.wishes), { multiple: true, icons: true })) +
+        field('name', input('name', { maxLength: 60, placeholder: briefText('name.ph') }), { forInput: true, caption: text('brief.name.optional') }) +
         field('timing', chips('timing', ['asap', 'soon', 'browsing'].map(id => choice(id, 'brief.timing.' + id)))) +
         (state.aiOn ? '<label class="gm-ai-consent"><input type="checkbox" data-gm-ai' + (state.aiConsent ? ' checked' : '') + '>' +
           icon('sparkle') + '<span>' + text('ai.consent') + '</span></label>' : '');
@@ -1043,6 +1056,7 @@
     function setChoice(field, id) {
       if (field === 'category') {
         categoryFilter = '';
+        allCategories = false;
         if (draft().category === id) {
           renderContent(true);
           return;
@@ -1161,6 +1175,7 @@
         textarea.focus();
       } else if ('gmPSkip' in data) emit('skip');
       else if (data.gmPTab) emit('tab', { tab: data.gmPTab });
+      else if ('gmPAllcats' in data) { allCategories = !allCategories; content.querySelector('[data-gm-p-category-options]').innerHTML = categoryOptions(); }
       else if (data.gmPStep) emit('step', { step: Number(data.gmPStep) });
       else if ('gmPRecalc' in data) emit('analyze', { draft: draft() });
       else if (data.gmPBusiness) {
