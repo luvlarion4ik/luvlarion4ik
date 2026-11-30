@@ -23,13 +23,14 @@
     for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); mount(e.target, e.target.dataset.model3d); }
   }, { rootMargin: '200px' }) : null;
   for (const box of document.querySelectorAll('[data-model3d]')) {
-    io ? io.observe(box) : mount(box, box.dataset.model3d);
+    const preview = box.hasAttribute('data-model-preview-only');
+    if (!preview) io ? io.observe(box) : mount(box, box.dataset.model3d);
     box.parentElement.querySelectorAll('[data-model-pick]').forEach(btn => btn.addEventListener('click', () => {
       box.parentElement.querySelectorAll('[data-model-pick]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       box.dataset.model3d = btn.dataset.modelPick;
       const cap = box.parentElement.querySelector('[data-model-caption]');
       if (cap) cap.textContent = btn.dataset.caption || '';
-      mount(box, btn.dataset.modelPick);
+      if (!preview) mount(box, btn.dataset.modelPick);
     }));
   }
 
@@ -41,7 +42,9 @@
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.className = 'v3d-dialog';
-      dlg.innerHTML = '<div class="v3d-dialog-card"><div class="v3d-head"><strong data-v3d-title></strong><button type="button" class="v3d-close" aria-label="Закрыть">×</button></div><div class="v3d-box"><div class="v3d-canvas"></div><p class="v3d-hint"></p></div></div>';
+      const close = document.documentElement.lang === 'ru' ? 'Закрыть' : 'Close';
+      dlg.setAttribute('aria-labelledby', 'v3d-dialog-title');
+      dlg.innerHTML = '<div class="v3d-dialog-card"><div class="v3d-head"><strong id="v3d-dialog-title" data-v3d-title></strong><button type="button" class="v3d-close" aria-label="' + close + '" autofocus>×</button></div><div class="v3d-box"><div class="v3d-canvas"></div><p class="v3d-hint"></p></div></div>';
       document.body.append(dlg);
       dlg.querySelector('.v3d-close').addEventListener('click', () => dlg.close());
       dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });

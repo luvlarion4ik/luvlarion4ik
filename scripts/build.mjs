@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { mkdir, readFile, writeFile, readdir, cp } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile, readdir, cp } from "node:fs/promises";
 import { identity as id, copy, homeCopy, siteBase, languageBases, portalBotLink } from "../content/profile.mjs";
 import { renderHome } from "../content/home.mjs";
 import { renderStartPage, startMeta, plans as startPlans } from "../content/start.mjs";
@@ -11,6 +11,8 @@ import { offerPages, renderOfferPage, renderReadySolutions } from "../content/so
 import { site, esc, formatStartingPrice, regionControl, renderTeam, renderCaseFilter, renderCaseDetails, renderCurators, renderProductDetails, renderReferral, renderLegal } from "../content/site.mjs";
 import { segments, topics, pageFAQ, renderSegmentPage, renderTopicPage } from "../content/segments.mjs";
 import { enterprisePages, renderEnterprisePage } from "../content/enterprise.mjs";
+import { hardware } from "../content/shop.mjs";
+import { shopModelPath } from "../content/shop-visuals.mjs";
 import { auraCopy, auraCover, renderAuraCase } from "../content/aurawatch.mjs";
 import { renderPortalPage } from "../content/portal.mjs";
 import { growthMapAssets, growthMapText, renderGrowthMapPage, renderGrowthMapServiceButton } from "../content/growth-map.mjs";
@@ -46,6 +48,12 @@ const growthMapPricing = Object.fromEntries(Object.entries(estimator).map(([id, 
 ]));
 const growthMapRates = JSON.parse(await readFile(new URL("docs/assets/exchange-rates.json",root),"utf8")).rates;
 const readAsset = name => readFile(new URL("docs/assets/"+name,root),"utf8");
+const hardwareImages = new Set(hardware.map(item => {
+  const path = shopModelPath(item.id);
+  if (!path) throw new Error("Missing catalogue render for " + item.id);
+  return path;
+}));
+await Promise.all([...hardwareImages].map(path => access(new URL("docs/assets/" + path, root))));
 const themeScript = await readAsset("theme.js");
 const styleGroups = {
   common: [],

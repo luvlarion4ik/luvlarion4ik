@@ -6,7 +6,7 @@ import { renderGrowthMapServiceButton } from './growth-map.mjs';
 import { packageStartingPrice } from './pricing.mjs';
 import { parts, segments as segmentPages } from './segments.mjs';
 import { renderShop, hardware, deviceArt } from './shop.mjs';
-import { shopProductImage } from './shop-visuals.mjs';
+import { shopModelPath, shopProductImage } from './shop-visuals.mjs';
 import { directions, scenarios, beforeOrder } from './directions.mjs';
 
 const { hero, trustStrip, renderCapacity, renderFAQ, section, priceMarkup, estimateLink, telegramLink, pick } = parts;
@@ -563,7 +563,7 @@ function hardwareCatalogue(lang, ctx, c) {
     const price = h.rub == null ? pick(lang, 'По запросу', 'On request') : priceMarkup(lang, h.rub, h.unit === 'hour' ? pick(lang, ' / час', ' / hour') : h.unit === 'month' ? pick(lang, ' / мес.', ' / month') : '');
     return `<a class="hw-pick" href="${ctx.home}shop/#${h.id}"><span class="hw-pick-img" aria-hidden="true">${shopProductImage(h, lang, ctx.asset) || deviceArt(h.art)}</span><strong>${esc(h[lang][0])}</strong><span>${price}</span></a>`;
   }).join('')}</div>`;
-  const other = new Set(['mac-mini', 'mac-studio', 'macbook-air', 'macbook-pro', 'nas-ds925', 'switch-crs312']);
+  const other = new Set(['mac-mini', 'mac-studio', 'macbook-air', 'macbook-pro', 'macbook-pro-touch', 'nas-ds925', 'switch-crs312']);
   return `<section id="hardware-catalogue" class="section wrap audience-section capacity-catalogue" aria-labelledby="capacity-catalogue-title">
     <div class="capacity-section-heading"><h2 id="capacity-catalogue-title">${title}</h2><a class="capacity-link" href="${ctx.home}shop/#dgx-spark">${pick(lang, 'Открыть магазин', 'Open the shop')} <span aria-hidden="true">↗</span></a></div>
     <p class="audience-note-line">${esc(c.lineupNote)}</p>${cards(hardware.filter(h => h.mode === 'buy' && !other.has(h.id)))}
@@ -574,27 +574,26 @@ function hardwareCatalogue(lang, ctx, c) {
 
 function computeViewer(lang, ctx) {
   const models = [
-    ['spark', 'DGX Spark', pick(lang, 'Компактный компьютер для локальной разработки ИИ.', 'A compact computer for local AI development.'), 'nvidia-dgx-spark-desk.jpg', 'dgx-spark'],
-    ['workstation', pick(lang, 'Рабочая станция', 'Workstation'), pick(lang, 'Рабочая станция с дискретным GPU.', 'A workstation with a discrete GPU.'), 'cut-workstation.png', 'rtx-pro-ws'],
-    ['gpu-server', pick(lang, 'GPU-сервер 4U', '4U GPU server'), pick(lang, 'Многокарточный сервер для установки в стойку.', 'A rack-mounted multi-GPU server.'), 'frame-2-server-960.jpg', 'rtx-pro-server'],
-    ['hgx', 'HGX 8 GPU', pick(lang, 'Серверная платформа для обучения и ресурсоёмкого инференса.', 'A server platform for training and demanding inference.'), 'cut-hgx.png', 'hgx-h200'],
-    ['rack', pick(lang, 'Стойка 42U', '42U rack'), pick(lang, 'Схема размещения оборудования для собственного парка.', 'An example rack layout for a private fleet.'), 'frame-3-rack-960.jpg', 'park-l'],
+    ['spark', 'DGX Spark', pick(lang, 'Компактный компьютер для локальной разработки ИИ.', 'A compact computer for local AI development.'), 'dgx-spark'],
+    ['workstation', pick(lang, 'Рабочая станция', 'Workstation'), pick(lang, 'На рендере видеокарта RTX PRO 6000 из конфигурации рабочей станции.', 'The render shows the RTX PRO 6000 GPU in the workstation configuration.'), 'rtx-pro-ws'],
+    ['gpu-server', pick(lang, 'GPU-сервер', 'GPU server'), pick(lang, 'На рендере ускоритель RTX PRO Server Edition для стоечного сервера.', 'The render shows an RTX PRO Server Edition accelerator for a rack-mounted server.'), 'rtx-pro-server'],
+    ['hgx', 'HGX 8 GPU', pick(lang, 'Серверная платформа для обучения и ресурсоёмкого инференса.', 'A server platform for training and demanding inference.'), 'hgx-h200'],
+    ['rack', pick(lang, 'Серверная стойка', 'Server rack'), pick(lang, 'Пример размещения оборудования в ЦОД.', 'An example data centre installation.'), 'park-l'],
   ];
   return `<section class="section wrap audience-section capacity-explorer v3d" aria-labelledby="capacity-explorer-title">
-    <h2 id="capacity-explorer-title">${pick(lang, 'Оборудование в 3D', 'Explore the hardware in 3D')}</h2>
+    <h2 id="capacity-explorer-title">${pick(lang, 'Как выглядит оборудование', 'See what the hardware looks like')}</h2>
     <div class="capacity-viewer">
-      <div class="v3d-box" data-model3d="spark">
-        ${models.map(([id, name, , photo]) => `<img class="capacity-fallback" data-model-preview="${id}" src="${ctx.asset}photos/${photo}" width="960" height="540" alt="${esc(name)}" loading="lazy">`).join('')}
-        <div class="v3d-canvas"></div><p class="v3d-hint">${pick(lang, 'Перетаскивайте, чтобы вращать. Используйте прокрутку для масштаба.', 'Drag to rotate and scroll to zoom.')}</p>
+      <div class="v3d-box" data-model3d="spark" data-model-preview-only>
+        ${models.map(([id, name, , sku]) => `<img class="capacity-fallback" data-model-preview="${id}" src="${ctx.asset}${shopModelPath(sku)}" width="768" height="512" alt="${esc(name)}" loading="lazy">`).join('')}
       </div>
       <div class="capacity-viewer-controls">
         <div class="v3d-picks" role="group" aria-label="${pick(lang, 'Модель', 'Model')}">${models.map(([id, name, caption], i) => `<button type="button" data-model-pick="${id}" data-caption="${esc(caption)}" aria-pressed="${i === 0}">${esc(name)}</button>`).join('')}</div>
         <p class="v3d-caption" data-model-caption aria-live="polite">${esc(models[0][2])}</p>
-        ${models.map(([id, name, , , sku]) => `<a class="capacity-link" data-model-link="${id}" href="${ctx.home}shop/#${sku}">${esc(name)} ${pick(lang, 'в магазине', 'in the shop')} <span aria-hidden="true">↗</span></a>`).join('')}
+        ${models.map(([id, name, , sku]) => `<div class="actions" data-model-link="${id}"><a class="capacity-link" href="${ctx.home}shop/#${sku}">${esc(name)} ${pick(lang, 'в магазине', 'in the shop')} <span aria-hidden="true">↗</span></a><button class="ghost" type="button" data-open3d="${id}" data-title="${esc(name)}">${pick(lang, 'Схема в 3D', '3D schematic')}</button></div>`).join('')}
       </div>
     </div>
-    <details class="capacity-other capacity-film"><summary>${pick(lang, 'Посмотреть видеообзор оборудования', 'Watch the hardware overview')}</summary>
-      <video controls playsinline preload="none" poster="${ctx.asset}photos/frame-1-spark-960.jpg"><source src="${ctx.asset}video/compute-loop-sm.mp4" media="(max-width: 860px)" type="video/mp4"><source src="${ctx.asset}video/compute-loop.mp4" type="video/mp4"></video>
+    <details class="capacity-other capacity-film"><summary>${pick(lang, 'Посмотреть схематичный видеообзор', 'Watch the illustrated overview')}</summary>
+      <video controls playsinline preload="none" poster="${ctx.asset}${shopModelPath('dgx-spark')}"><source src="${ctx.asset}video/compute-loop-sm.mp4" media="(max-width: 860px)" type="video/mp4"><source src="${ctx.asset}video/compute-loop.mp4" type="video/mp4"></video>
     </details>
   </section>`;
 }

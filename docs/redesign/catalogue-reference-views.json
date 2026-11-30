@@ -1,0 +1,539 @@
+{
+  "devices": [
+    {
+      "model": "Apple Mac mini M6 / M5 Pro",
+      "manufacturerPage": "https://www.apple.com/shop/buy-mac/mac-mini",
+      "appearanceNotes": "Compact low silver chassis with rounded square lid and dark rounded base. The front has two USB-C ports, a status light and a headphone jack. The rear has recessed AC, Ethernet, HDMI and three USB-C-shaped Thunderbolt ports.",
+      "views": [
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-mini-chip-unselect-202608-gallery-1?wid=5120&hei=3280&fmt=webp&qlt=90&.v=d1pXNGRPZVVoYmlPOFhNR3g4R2wxRXR2WVdiVFJadS9sN05uYmNBWEpHZVFmZjd5T2R4eGRzZEl3a0hpNytPUWNUSUVuN05yMDFTMGpCcHdJOHQraUZRMEtEeDByREJSQXdPdlFaMGVRaThtU0lTRjFKOXFNZ2E2dXMzb0F0MVc&traceId=1",
+          "angle": "Straight front with one round headphone jack",
+          "sourceKind": "direct-image",
+          "sha256": "726edba734b9ac41f858fd6685c9ce3c6c1f74da7b7cc55ee3e227ea5b924662"
+        },
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-mini-chip-unselect-202608-gallery-2?wid=5120&hei=3280&fmt=webp&qlt=90&.v=d1pXNGRPZVVoYmlPOFhNR3g4R2wxRXR2WVdiVFJadS9sN05uYmNBWEpHZEFHa1FlVFQ5VnVubnpiK1QrSUFjamNUSUVuN05yMDFTMGpCcHdJOHQraUZRMEtEeDByREJSQXdPdlFaMGVRaS9OVTROSWxCdDN0Q1pxRERvWXFwL3k&traceId=1",
+          "angle": "Straight rear with the complete connection panel",
+          "sourceKind": "direct-image",
+          "sha256": "ad7eecf9759606921f28ef56f086e60b868fb5fb80d949ebb8e33fcb877df51d"
+        },
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-mini-chip-unselect-202608-gallery-3?wid=5120&hei=3280&fmt=webp&qlt=90&.v=d1pXNGRPZVVoYmlPOFhNR3g4R2wxRXR2WVdiVFJadS9sN05uYmNBWEpHZjFUd29iMEhsZi9lbjRLRTAxSnhlNGNUSUVuN05yMDFTMGpCcHdJOHQraUZRMEtEeDByREJSQXdPdlFaMGVRaSt2a1VTeWcrTUxGdFM0V2VGek9rZG8&traceId=1",
+          "angle": "Straight overhead with logo and square rounded footprint",
+          "sourceKind": "direct-image",
+          "sha256": "299e783cfc42d82c880927073570b8548397aec1e531500cf17aa3dca357a4e4"
+        },
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-mini-chip-unselect-202608-gallery-5?wid=5120&hei=3280&fmt=webp&qlt=90&.v=d1pXNGRPZVVoYmlPOFhNR3g4R2wxRXR2WVdiVFJadS9sN05uYmNBWEpHZWp2MmRFMXd5OXZMMTJOVGxCa2w4ZWNUSUVuN05yMDFTMGpCcHdJOHQraUZRMEtEeDByREJSQXdPdlFaMGVRaThRR2orRjlZOEdqSmlCTXhTWjVDUHM&traceId=1",
+          "angle": "Elevated front three-quarter installation view, device at left",
+          "sourceKind": "direct-image",
+          "sha256": "9a1eb5632cf39a82741a27af7b56d5154baa33b8bed6a63ea9e15e6f3ae4175f"
+        }
+      ]
+    },
+    {
+      "model": "Apple Mac Studio M5 Max / M5 Ultra",
+      "manufacturerPage": "https://www.apple.com/shop/buy-mac/mac-studio",
+      "appearanceNotes": "Taller silver chassis with two USB-C-shaped ports, an SDXC slot and status light on the front. The rear has a large upper grille. The lower panel shows four Thunderbolt, Ethernet, AC, two USB-A, HDMI, headphone output and power button.",
+      "views": [
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-studio-chip-unselect-202608-gallery-1?wid=5120&hei=3280&fmt=webp&qlt=90&.v=Q0wvVFlkSnZCd1pNaGQ2aENud1pOd2h5dEROb21tWXk1TTk5REtzUUVvcWhtTkxkeUYxclpFMzhjZzBKekV3emZvSGF2dFhlaXl5ZzZDVTRMdEVvNll2UjRaSC9URTlmd0FSb1ZTWjRnb3RtYzJOeURsQnd6R2VHYWNKdm54eHA&traceId=1",
+          "angle": "Straight front, two USB-C and SDXC",
+          "sourceKind": "direct-image",
+          "sha256": "c77f4e64daacb1ef56a9bb726d2fca87164fe3eca65e3881c51551f3247287ec"
+        },
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-studio-chip-unselect-202608-gallery-2?wid=5120&hei=3280&fmt=webp&qlt=90&.v=Q0wvVFlkSnZCd1pNaGQ2aENud1pOd2h5dEROb21tWXk1TTk5REtzUUVvcFc3ellxSHFRV0plOHJLUzZaU2xTU2ZvSGF2dFhlaXl5ZzZDVTRMdEVvNll2UjRaSC9URTlmd0FSb1ZTWjRnb3N4MEtJUXNraG1ybGFOSEtSTzljTmI&traceId=1",
+          "angle": "Straight rear, grille and rear connections",
+          "sourceKind": "direct-image",
+          "sha256": "299f5441982e696f2c2445d0fbc16f25b429c31a86cc0ef9715831dfa78fbcc9"
+        },
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-studio-chip-unselect-202608-gallery-3?wid=5120&hei=3280&fmt=webp&qlt=90&.v=Q0wvVFlkSnZCd1pNaGQ2aENud1pOd2h5dEROb21tWXk1TTk5REtzUUVvb0lQVFZ6S3gwVCtWRGQ0VU4ybFgrU2ZvSGF2dFhlaXl5ZzZDVTRMdEVvNll2UjRaSC9URTlmd0FSb1ZTWjRnb3YyZFdFMnRSREtHWC9FTlhWVWV2K0c&traceId=1",
+          "angle": "Straight overhead with lid and mark",
+          "sourceKind": "direct-image",
+          "sha256": "39f7aadf75855b0cea2792d128d648d7e9a008ef45468a03dacd9fe52464937c"
+        },
+        {
+          "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-studio-chip-unselect-202608-gallery-4?wid=5120&hei=3280&fmt=webp&qlt=90&.v=Q0wvVFlkSnZCd1pNaGQ2aENud1pOd2h5dEROb21tWXk1TTk5REtzUUVvck52aVVtZkpwNlFyODJSVzNpczNGOGZvSGF2dFhlaXl5ZzZDVTRMdEVvNll2UjRaSC9URTlmd0FSb1ZTWjRnb3NxVHd3SXJqU2NxTVZGTzluOTZkcWo&traceId=1",
+          "angle": "From below, full round base and ventilation ring",
+          "sourceKind": "direct-image",
+          "sha256": "e4585d50c31be1527b4a8935983473478e96da0dfa5ff408c16f756fcc5460bf"
+        }
+      ]
+    },
+    {
+      "model": "Apple MacBook Air M5, 13.6 and 15.3 inch",
+      "manufacturerPage": "https://www.apple.com/newsroom/2026/03/apple-introduces-the-new-macbook-air-with-m5/",
+      "appearanceNotes": "Fanless slim softened rectangular profile, not a tapered wedge. The front notch is visible when open. MagSafe and two USB-C ports sit on one side and headphones on the other.",
+      "views": [
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/03/apple-introduces-the-new-macbook-air-with-m5/article/Apple-MacBook-Air-hero-260303_big.jpg.large_2x.jpg",
+          "angle": "Starlight open front with display and base",
+          "sourceKind": "direct-image",
+          "sha256": "3a8ba4d6b3d3035fecd002c6d3af4ba2ea448276bcbca8f46aaaba7c4b40551c"
+        },
+        {
+          "url": "https://www.apple.com/v/macbook-air/z/images/overview/design/color/design_top_silver__dcf8hwixw2uu_large_2x.jpg",
+          "angle": "Silver open front and closed lid from above",
+          "sourceKind": "direct-image",
+          "sha256": "505ab835885364340c72b4b1ff1037fc0dec0c3deba51b5f42e506d3b06fd2ac"
+        },
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/03/apple-introduces-the-new-macbook-air-with-m5/article/Apple-MacBook-Air-ports-260303_big.jpg.large_2x.jpg",
+          "angle": "Two side I/O details in Sky Blue",
+          "sourceKind": "direct-image",
+          "sha256": "1835db696587cdfb049b406d578c735fdb454563150ec3d10372aaf8f46ae265"
+        },
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/03/apple-introduces-the-new-macbook-air-with-m5/article/Apple-MacBook-Air-13-inch-and-15-inch-260303_big.jpg.large_2x.jpg",
+          "angle": "Side silhouettes of open 13-inch and 15-inch units",
+          "sourceKind": "direct-image",
+          "sha256": "6267add18b7e44b8595b027337f9da0a321f9500e91e96847bac97ff94a9258d"
+        }
+      ]
+    },
+    {
+      "model": "Apple MacBook Pro Liquid Retina XDR, non-touch",
+      "manufacturerPage": "https://www.apple.com/macbook-pro/liquid-retina-xdr-display/",
+      "appearanceNotes": "Choose this set for the non-touch MacBook Pro pictured in the catalogue. The display has a camera notch or cutout joined to the upper bezel. The chassis is visibly deeper than Air, with physical function keys and Force Touch trackpad. Use the Liquid Retina XDR references supplied here for its layout and ports.",
+      "views": [
+        {
+          "url": "https://www.apple.com/v/macbook-pro/liquid-retina-xdr-display/az/images/overview/product-viewer/pv-hero_endframe__gj2vkb4k0y6a_large_2x.jpg",
+          "angle": "Dark Space Black, elevated forward angle and open screen",
+          "sourceKind": "direct-image",
+          "sha256": "7a3edd13380b478b046eb6053ff0d40d4d542f8226913189e8facc059a5d2bc8"
+        },
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/03/apple-introduces-macbook-pro-with-all-new-m5-pro-and-m5-max/article/Apple-MacBook-Pro-M5-Pro-and-M5-Max-Capture-One-260303_big.jpg.large_2x.jpg",
+          "angle": "Straight-on March M5 Pro/Max press photo, open display",
+          "sourceKind": "direct-image",
+          "sha256": "a9c214538dd126cbedb680d4c79e9f9167c62b8b9dfb35efb3b933c016803e76"
+        },
+        {
+          "url": "https://www.apple.com/v/macbook-pro/liquid-retina-xdr-display/specs/e/images/specs/14-inch/keyboard_14_inch__n0iptd9xeluu_large_2x.jpg",
+          "angle": "Directly above, keyboard and full trackpad footprint",
+          "sourceKind": "direct-image",
+          "sha256": "bbe7b727a9c9ee9ada1b8ffd5bfedcdeb0853832d9d1277bbd53381932759788"
+        },
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/10/apple-introduces-the-new-14-inch-macbook-pro-with-m6/article/Apple-MacBook-Pro-14-in-with-M6-connectivity-261027_big.jpg.large_2x.jpg",
+          "angle": "Paired exact 14-inch M6 left and right side profiles",
+          "sourceKind": "direct-image",
+          "sha256": "a2a7f6aa0fa305754141d0ac3fdc477c994597d428958734a76e179ce7acccfd"
+        }
+      ]
+    },
+    {
+      "model": "Apple MacBook Pro PROLED XDR, touch reference only",
+      "manufacturerPage": "https://www.apple.com/newsroom/2026/10/apple-unveils-groundbreaking-macbook-pro-with-proled-xdr-display/",
+      "appearanceNotes": "This separate set documents the PROLED XDR touch option. Its camera is an isolated pill, compared with the Liquid Retina XDR upper-bezel notch. Use the non-touch set above for the main catalogue visual.",
+      "views": [
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/10/apple-unveils-groundbreaking-macbook-pro-with-proled-xdr-display/article/Apple-MacBook-Pro-with-PROLED-XDR-Display-family-lineup-261028_big.jpg.large_2x.jpg",
+          "angle": "Open frontal 14-/16-inch lineup with isolated pill",
+          "sourceKind": "direct-image",
+          "sha256": "b44a144bb3bdc9927b6c7cad4b7996ab1652e9ada98f2d66d48425c0767d1e46"
+        },
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/10/apple-unveils-groundbreaking-macbook-pro-with-proled-xdr-display/article/Apple-MacBook-Pro-with-PROLED-XDR-Display-family-lineup-profile-261028_big.jpg.large_2x.jpg",
+          "angle": "14-/16-inch paired slim profiles",
+          "sourceKind": "direct-image",
+          "sha256": "c0a16fbbd13219737a40df07aa482116292a267273c0058f9c4c8c10143cf9fa"
+        },
+        {
+          "url": "https://www.apple.com/newsroom/images/2026/10/apple-unveils-groundbreaking-macbook-pro-with-proled-xdr-display/article/Apple-MacBook-Pro-with-PROLED-XDR-Display-connectivity-261028_big.jpg.large_2x.jpg",
+          "angle": "Above the keyboard and ports",
+          "sourceKind": "direct-image",
+          "sha256": "a4123e5afec72455a7048a8be3d0255029f5fd6ba3d182e91e8fd56351d65baa"
+        }
+      ]
+    },
+    {
+      "model": "Synology DiskStation DS925+",
+      "manufacturerPage": "https://www.synology.com/en-us/products/DS925%2B",
+      "appearanceNotes": "Matte black horizontal enclosure, four narrow vertical bay doors with individual locks, short feet, top/right status column, front USB and power control. Rear has two large fans and two 2.5GbE ports. Selected photos come from the DS925+ tab.",
+      "views": [
+        {
+          "url": "https://www.synology.com/api/products/getPhoto?product=DS925%2B&type=img&sort=2",
+          "angle": "Front-right three-quarter with clean backdrop",
+          "sourceKind": "direct-image",
+          "sha256": "94b05be485e577b641bb53f785563c0cc5033e8c792ca1a548292814ddb8bf16"
+        },
+        {
+          "url": "https://www.synology.com/api/products/getPhoto?product=DS925%2B&type=img&sort=6",
+          "angle": "Front-left three-quarter with all four drive bays",
+          "sourceKind": "direct-image",
+          "sha256": "95f34dfb2bb1585aff5e2d05b851163a0d7cee82347dc0fb5d1e3de44b284875"
+        },
+        {
+          "url": "https://www.synology.com/api/products/getPhoto?product=DS925%2B&type=img&sort=4",
+          "angle": "Straight rear, two fans and connector panel",
+          "sourceKind": "direct-image",
+          "sha256": "637809ce5290427fa25f01f3e8c2c2d9713161611f118d01ae59cda4402768e1"
+        },
+        {
+          "url": "https://www.synology.com/api/products/getPhoto?product=DS925%2B&type=img&sort=5",
+          "angle": "Clean straight side panel with Synology mark",
+          "sourceKind": "direct-image",
+          "sha256": "bec251896c12455b5b22cf8d58cf4f7529d2d940d6176ea683f86ba125715ba5"
+        }
+      ]
+    },
+    {
+      "model": "MikroTik CRS312-4C+8XG-RM",
+      "manufacturerPage": "https://mikrotik.com/product/crs312_4c_8xg_rm",
+      "appearanceNotes": "White/silver 1U rack casing with stamped zig-zag vents, 8 ordinary copper ports, 4 copper/SFP+ combo groups, front management connections, four rear fans and two AC inputs. The single native product photo is complemented by image objects extracted from page 1 of the official datasheet/guide. The guide is a second composition of the same front angle. The open-lid image is an ITLab contribution hosted by MikroTik, useful for verification only.",
+      "views": [
+        {
+          "url": "https://cdn.mikrotik.com/web-assets/rb_images/1825_hi_res.png",
+          "angle": "Slightly elevated front with transparent background",
+          "sourceKind": "direct-image",
+          "sha256": "140355f7d1f9464533011ba795a0dfaf0d9f152e781245f6fe008b180147baef"
+        },
+        {
+          "url": "https://cdn.mikrotik.com/web-assets/product_files/CRS312-4C8XG-RM_220517.pdf#page=1",
+          "angle": "Slightly elevated rear with all fans, AC sockets and rack width",
+          "sourceKind": "embedded-image",
+          "sha256": "b21eda3c5fe748540f639bef894b47b80443f61a8049418d06c1f7c5d8bd099c"
+        },
+        {
+          "url": "https://cdn.mikrotik.com/web-assets/product_files/CRS312-4Cplus8XG-RM-qg_190711.pdf#page=1",
+          "angle": "Tighter straight-on front, separate official guide composition",
+          "sourceKind": "embedded-image",
+          "sha256": "e8c13d05cc49220436d8daff5eba4b15e37d34457d95958ea40827739c938a90"
+        },
+        {
+          "url": "https://cdn.mikrotik.com/web-assets/mum/presentations/MD19/presentation_7213_1568362865.pdf#page=61",
+          "angle": "Conference photo through removed lid, optional interior verification",
+          "sourceKind": "embedded-image",
+          "sha256": "91219a2b491b86bc4960256d4f6229424b4411e1729bb0a2039bf53518ec8ab0"
+        }
+      ]
+    }
+  ],
+  "acceleratorsAndServers": [
+    {
+      "file": "official-dgx-b200-hero.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/data-center/dgx-b200/dgx-b200-hero-bm-v2-l580-d@2x.jpg",
+      "view": "Manufacturer render, three-quarter front",
+      "sha256": "c428a0c2baa2b8ca4bfc0418046a7af1bf703a9b8d573bb9ee71ffa91fe31a13"
+    },
+    {
+      "file": "official-dgx-b200-front.png",
+      "source": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "download": "https://docs.nvidia.com/dgx/dgxb200-user-guide/_images/dgx-b200-front-view.png",
+      "view": "User guide, front panel and controls",
+      "sha256": "713d9c371ce414bca412a5b70e333fb99ab2ab36cf4089b700d77e0fd4a89e1c"
+    },
+    {
+      "file": "official-dgx-b200-rear.png",
+      "source": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "download": "https://docs.nvidia.com/dgx/dgxb200-user-guide/_images/dgx-b200-port-view.png",
+      "view": "User guide, rear panel and connector layout",
+      "sha256": "c866f8ee40e4db03ec993975cf43697bc86c6bdc8fb28627ff02a1e83cc32ab3"
+    },
+    {
+      "file": "official-dgx-b200-gpu-tray.png",
+      "source": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "download": "https://docs.nvidia.com/dgx/dgxb200-user-guide/_images/dgx-b200-gpu-tray.png",
+      "view": "User guide, GPU tray detail",
+      "sha256": "3dd0c4b3ef306a23a3a77bd742b87d97b1aefc9107556db18add25c0537bf3db"
+    },
+    {
+      "file": "official-rtx-5090-fe-01.jpg",
+      "source": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/geforce/graphic-cards/50-series/rtx-5090/geforce-rtx-5090-gallery-shot-1-ari.jpg",
+      "view": "NVIDIA Founders Edition product gallery, shot 1",
+      "sha256": "1f7776d43806099b8e549200f378b1382bca2acbf61cdc8ba512e52840071a62"
+    },
+    {
+      "file": "official-rtx-5090-fe-02.jpg",
+      "source": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/geforce/graphic-cards/50-series/rtx-5090/geforce-rtx-5090-gallery-shot-2-ari.jpg",
+      "view": "NVIDIA Founders Edition product gallery, shot 2",
+      "sha256": "a190b806897a3cc9abf90b23f3a0b0416f78fb0fe7f7a56dc6de70450f83b0a3"
+    },
+    {
+      "file": "official-rtx-5090-fe-03.jpg",
+      "source": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/geforce/graphic-cards/50-series/rtx-5090/geforce-rtx-5090-gallery-shot-3-ari.jpg",
+      "view": "NVIDIA Founders Edition product gallery, shot 3",
+      "sha256": "afab9da120a82c3767a26fd613d9becdfe531cff56d9d0368bb47de22317a032"
+    },
+    {
+      "file": "official-rtx-5090-fe-exploded.jpg",
+      "source": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/geforce/graphic-cards/50-series/rtx-5090/geforce-rtx-50-series-exploded-view-video-ari.jpg",
+      "view": "NVIDIA product explainer, exploded heat sink and frame",
+      "sha256": "551aecbc8a312d74d0ab7aae9252ff4bda1063871cca9a1ab093b2712bb7794c"
+    },
+    {
+      "file": "official-mi300x-module.jpg",
+      "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html",
+      "download": "https://www.amd.com/content/dam/amd/en/images/products/data-centers/2325906-amd-instinct-mi300x-product.jpg",
+      "view": "AMD Instinct MI300X OAM, product view",
+      "sha256": "68b259803d3787e8411c5df87cc293d3ad93bca6edb3d4b3c5e37eae8a4e7113"
+    },
+    {
+      "file": "official-mi300x-8-oam-platform.jpg",
+      "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/platform.html",
+      "download": "https://www.amd.com/content/dam/amd/en/images/products/data-centers/2325906-amd-instinct-platform-product.jpg",
+      "view": "MI300X eight-module Universal Baseboard, product view",
+      "sha256": "2339eeaaecb3f3dd3c39de289d9897abf2f54e088180ea2da6c054e44789ed4f"
+    },
+    {
+      "file": "official-mi300x-module-exposed.png",
+      "source": "https://www.amd.com/en/blogs/2023/introducing-the-amd-instinct-mi300-series-acceler.html",
+      "download": "https://www.amd.com/content/dam/amd/en/images/blogs/migrated-blogs/650424-2.png",
+      "view": "AMD launch blog Figure 3, exposed MI300X package",
+      "sha256": "56e872fadeced6677f1854993bab7c04bb809c4f9b1c479b9d6236c4f6b51824"
+    },
+    {
+      "file": "official-rtx-pro-6000-workstation.jpg",
+      "source": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/data-center/rtx-pro-6000-blackwell-workstation-edition/nvidia-geforce-rtx-pro-6000-bm-l580-d@2x.jpg",
+      "view": "Workstation Edition product render",
+      "sha256": "8f7d58f4410603e850796a74d369ff3196037c009369b12fe9d86e1a3d71e3e6"
+    },
+    {
+      "file": "official-rtx-pro-6000-server.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/rtx-pro-6000-blackwell-server-edition/nvidia-rtx-pro-6000-bw-server-edition-bm-l580-d@2x.jpg",
+      "view": "Server Edition product render (passively cooled)",
+      "sha256": "9b0e07c7862a3fb1fbbe9a3f75cc5e52bfbfbb049d72fd230eb9bd57483a738c"
+    },
+    {
+      "file": "official-h200-tensor-core.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/h200/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/h200/h200-kv-bb580_440-d@2x.jpg",
+      "view": "NVIDIA H200 product hero showing the complete eight-module HGX H200 platform. A standalone SXM module is not pictured.",
+      "sha256": "c16a67753949d57262bbe49603ef95fc0cbb6c2e735fa299d69e8a134f768ad7"
+    },
+    {
+      "file": "official-h100-tensor-core.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/h100/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/gtcs22/data-center/h100/hopper-h100-kv-bb460_420-d.jpg",
+      "view": "Product render for Hopper H100 Tensor Core GPU",
+      "sha256": "a444235ed69de0ffec661155387351d31392f505961dd93064babe24ae47b469"
+    },
+    {
+      "file": "official-h100-technical.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/h100/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/h100/hpc-web-gtc23-h100-2560x1440.jpg",
+      "view": "NVIDIA H100 product page official exploded system view, not a guarantee of a rental chassis.",
+      "sha256": "2564d62e1875d0fd0c770475fd59fa8da19e7cd94eb1b8473ecb2c5958a1ca06"
+    },
+    {
+      "file": "official-hgx-reference-platform.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/HGX/nvidia-hgx-platform-bm-md460-offset-left-d@2x.jpg",
+      "view": "Generic NVIDIA HGX reference platform, GPU generation not implied",
+      "sha256": "75f24b9118b8da2026053555f87ffc7987ad35ea06eaf7e7705f520f27bcd1ce"
+    },
+    {
+      "file": "official-hgx-h200-platform.jpg",
+      "source": "https://nvidianews.nvidia.com/news/nvidia-supercharges-hopper-the-worlds-leading-ai-computing-platform",
+      "download": "https://iprsoftwaremedia.com/219/files/202310/nvidia-hgx-h200.jpg",
+      "view": "NVIDIA Newsroom official NVIDIA HGX H200 eight-module platform artwork",
+      "sha256": "7f01c9823a38204555aa3caad4c1e4224824ce4f6ccd8b33d751417657e00e22"
+    },
+    {
+      "file": "official-h100-sxm-module.jpg",
+      "source": "https://nvidianews.nvidia.com/multimedia/search?keywords=h100&origin=multimedia&page=1",
+      "download": "https://iprsoftwaremedia.com/219/files/20222/6238e074b3aed32962671f62_hopper-arch-h100-sxm/hopper-arch-h100-sxm_mid.jpg",
+      "view": "NVIDIA Newsroom product gallery, H100 SXM board",
+      "sha256": "ae11a9ae918a593287bcce8f29f10268aeff648853ca82133d15d368b564f5cf"
+    },
+    {
+      "file": "official-h100-hgx-platform.png",
+      "source": "https://nvidianews.nvidia.com/multimedia/search?keywords=h100&origin=multimedia&page=1",
+      "download": "https://iprsoftwaremedia.com/219/files/20222/623908eab3aed329626723dd_nvidia-hopper-architecture-hgx-h100/nvidia-hopper-architecture-hgx-h100_mid.png",
+      "view": "NVIDIA Newsroom HGX H100 board; not H200",
+      "sha256": "5d9b9f1d8b1c6cdf3f6230207a0f8f0d5e95458f8141848a96809f9b6a5d415f"
+    },
+    {
+      "file": "official-h100-die.jpg",
+      "source": "https://nvidianews.nvidia.com/multimedia/search?keywords=h100&origin=multimedia&page=1",
+      "download": "https://iprsoftwaremedia.com/219/files/20222/62390815b3aed32959670e57_nvidia-hopper-architecture-h100-die/nvidia-hopper-architecture-h100-die_mid.jpg",
+      "view": "NVIDIA Newsroom H100 die close-up",
+      "sha256": "f7d0f8b5618c358d798b69dc8352683149ac7a75cbf7da8553003f5103998ca5"
+    },
+    {
+      "file": "official-asus-ascent-gx10-newsroom.png",
+      "source": "https://press.asus.com/media/photos/171/albums/1157/",
+      "download": "https://press.asus.com/assets/w_1200,h_630/d4cc50f6-cc21-4301-a0a9-197b98ed796a/ASUS%20Ascent%20GX10.png",
+      "view": "ASUS press centre reference",
+      "sha256": "61d4b83764e38d9791e5ce879eaab7f7f9963fcc7d26778890086ccdaf0c7d9b"
+    },
+    {
+      "file": "official-rtx-pro-6000-workstation-front.png",
+      "source": "https://www.pny.com/nvidia-rtx-pro-6000-blackwell-ws",
+      "download": "https://d2vfia6k6wrouk.cloudfront.net/productimages/ae184391-1330-4ab8-bc60-b2a401150855/images/nvidia-rtx-pro-6000-blackwell-workstation-edition-front.png",
+      "view": "PNY official partner product gallery. Broadside.",
+      "sha256": "98149dfc75e7dc7926ac03e6935a0e2346196537836251ab1d75aa4203f13d51"
+    },
+    {
+      "file": "official-rtx-pro-6000-workstation-3qtr-top-right.png",
+      "source": "https://www.pny.com/nvidia-rtx-pro-6000-blackwell-ws",
+      "download": "https://d2vfia6k6wrouk.cloudfront.net/productimages/ae184391-1330-4ab8-bc60-b2a401150855/images/nvidia-rtx-pro-6000-blackwell-workstation-edition-3qtr-top-right.png",
+      "view": "PNY official partner product gallery. Three-quarter compare cooler and edge.",
+      "sha256": "cab71f0b706510b0debfd435f06b25163082fa46dc26f63fe93fc94cc0e97388"
+    },
+    {
+      "file": "official-rtx-pro-6000-workstation-3qtr-back-right.png",
+      "source": "https://www.pny.com/nvidia-rtx-pro-6000-blackwell-ws",
+      "download": "https://d2vfia6k6wrouk.cloudfront.net/productimages/ae184391-1330-4ab8-bc60-b2a401150855/images/nvidia-rtx-pro-6000-blackwell-workstation-edition-3qtr-back-right.png",
+      "view": "PNY official partner product gallery. Three-quarter rear.",
+      "sha256": "1dc7fb3054e5501e52c8b59cbff7d84545389d9fa4be564e9da5e234c927d9fe"
+    },
+    {
+      "file": "official-rtx-pro-6000-workstation-back.png",
+      "source": "https://www.pny.com/nvidia-rtx-pro-6000-blackwell-ws",
+      "download": "https://d2vfia6k6wrouk.cloudfront.net/productimages/ae184391-1330-4ab8-bc60-b2a401150855/images/nvidia-rtx-pro-6000-blackwell-workstation-edition-back.png",
+      "view": "PNY official partner product gallery. Back view.",
+      "sha256": "5e773610b577dfe49e50dbe0b402cba2c5b5397ec9a02d0e69e5417e0a6607b1"
+    },
+    {
+      "file": "official-asus-ascent-gx10-face-on.png",
+      "source": "https://www.asus.com/displays-desktops/mini-pcs/ascent-series/asus-ascent-gx10/",
+      "download": "https://dlcdnwebimgs.asus.com/gain/94847635-7eb3-4131-8847-3a8f6bf2509e/",
+      "view": "ASUS official product gallery, face-on view",
+      "sha256": "55eff2459506817cc36a665d0f6e0a4257798293b47328a252af5828264c2b27"
+    },
+    {
+      "file": "official-asus-ascent-gx10-rear-elevated.png",
+      "source": "https://www.asus.com/displays-desktops/mini-pcs/ascent-series/asus-ascent-gx10/",
+      "download": "https://dlcdnwebimgs.asus.com/gain/5215fb8c-42eb-455d-970a-522c2dc744e8/",
+      "view": "ASUS official product gallery, rear-elevated view",
+      "sha256": "0233269749ca7fbfffe972d7bb3ac3685c67156b203c0ae504ecd2329bfadddc"
+    },
+    {
+      "file": "official-asus-ascent-gx10-three-quarter-front.png",
+      "source": "https://www.asus.com/displays-desktops/mini-pcs/ascent-series/asus-ascent-gx10/",
+      "download": "https://dlcdnwebimgs.asus.com/gain/46cf02dd-1232-4b26-ad00-e481ed472976/",
+      "view": "ASUS official product gallery, three-quarter-front view",
+      "sha256": "472a4280c17d3809f13ab16d6fd9afccbe741faf009a622e47dd3b12eec12995"
+    },
+    {
+      "file": "official-asus-ascent-gx10-three-quarter-rear.png",
+      "source": "https://www.asus.com/displays-desktops/mini-pcs/ascent-series/asus-ascent-gx10/",
+      "download": "https://dlcdnwebimgs.asus.com/gain/9ec2b16b-77a9-49f5-af11-96a53c68e5d0/",
+      "view": "ASUS official product gallery, three-quarter-rear view",
+      "sha256": "0eca649880bf7a7962dbc024d67187af93efe840d5edbb9e964ab9840fdccfc5"
+    },
+    {
+      "file": "official-asus-ascent-gx10-underside.png",
+      "source": "https://www.asus.com/displays-desktops/mini-pcs/ascent-series/asus-ascent-gx10/",
+      "download": "https://dlcdnwebimgs.asus.com/gain/8831cc3f-35f7-4619-b5ff-0020007272dd/",
+      "view": "ASUS official product gallery, underside view",
+      "sha256": "009cf9760f9cc91752f12ada18dfa9b4605b80155b5b565d8616f06e65defbd9"
+    },
+    {
+      "file": "official-lenovo-sr680a-v4-angled.jpg",
+      "source": "https://lenovopress.lenovo.com/lp2264-thinksystem-sr680a-v4-server",
+      "download": "https://lenovopress.lenovo.com/assets/images/LP2264/SR680a%20V4%20Suzuka%20front%20angled%20left.jpg",
+      "view": "OEM server example, Lenovo ThinkSystem SR680a V4 three-quarter front",
+      "sha256": "c4e6e7fe580eb7fede061df6633e2513d1c41ea21be77cd7be524ff945824e12"
+    },
+    {
+      "file": "official-lenovo-sr680a-v4-front.png",
+      "source": "https://lenovopress.lenovo.com/lp2264-thinksystem-sr680a-v4-server",
+      "download": "https://lenovopress.lenovo.com/assets/images/LP2264/SR680a%20V4%20front%20view%20with%20callouts.png",
+      "view": "OEM server example, front panel with engineering callouts",
+      "sha256": "5a86bc2599c6f217077969400f4467473a5cfbc1de2d529eb33df2f72b5d82a2"
+    },
+    {
+      "file": "official-lenovo-sr680a-v4-rear.png",
+      "source": "https://lenovopress.lenovo.com/lp2264-thinksystem-sr680a-v4-server",
+      "download": "https://lenovopress.lenovo.com/assets/images/LP2264/SR680a%20V4%20rear%20view%20with%20callouts.png",
+      "view": "OEM server example, rear panel with engineering callouts",
+      "sha256": "035318b75e6d93292cd25b7ff0e5cceb1c3a6c21ec6241aa479ba7dab234fa6e"
+    },
+    {
+      "file": "official-lenovo-sd665-n-v3-open.jpg",
+      "source": "https://lenovopress.lenovo.com/lp1613-thinksystem-sd665-n-v3-server",
+      "download": "https://lenovopress.lenovo.com/assets/images/LP1613/SD665-N%20V3%20Cobol%20Angled%20View.jpg",
+      "view": "Withdrawn Lenovo Neptune SD665-N V3 example supports a four-GPU HGX H200 or H100 board. Architecture only.",
+      "sha256": "1d7538124876a5332fce3d866ed84c363e401ff7f46eba9115709d8e7755a2ab"
+    },
+    {
+      "file": "official-lenovo-sd665-n-v3-internal.png",
+      "source": "https://lenovopress.lenovo.com/lp1613-thinksystem-sd665-n-v3-server",
+      "download": "https://lenovopress.lenovo.com/assets/images/LP1613/SD665-N%20V3%20internal%20view%20with%20callouts.png",
+      "view": "Withdrawn Lenovo Neptune SD665-N V3 GPU tray and internal plumbing example. Architecture only.",
+      "sha256": "e2013f6e236b126016b4e2524832bed01211a7e4a0b5a491065d3c7e236a8119"
+    },
+    {
+      "file": "official-nvidia-rack-b200-systems.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/dgx-superpod/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/gtcs22/dgx-superpod/dgx-b200-systems.jpg",
+      "view": "NVIDIA DGX B200 system with component trays, product explainer. Not a complete floor-standing rack.",
+      "sha256": "00507245d8cde8e0b4ddf23cb6eb70fe9edd4cb32f1e7c62fe76ce3694713a56"
+    },
+    {
+      "file": "official-nvidia-rack-gb200-systems.jpg",
+      "source": "https://www.nvidia.com/en-us/data-center/dgx-superpod/",
+      "download": "https://www.nvidia.com/content/dam/en-zz/Solutions/gtcs22/dgx-superpod/dgx-gb200-systems-1.jpg",
+      "view": "NVIDIA DGX GB200 rack for architecture context; distinct from DGX B200",
+      "sha256": "a9c71c8f1e593d59c9c3428562213121e4491012e77c0eb30e84588f5c63d149"
+    },
+    {
+      "file": "official-dell-mi300x-xe9680-front.jpg",
+      "source": "https://www.dell.com/en-us/infohub/articles/running-grok-1-on-jax-with-multiple-gpus-on-the-dell-poweredge-xe9680-server",
+      "download": "https://i.dell.com/assetlink/img/global/-dl12v0o6-original.png",
+      "view": "Dell InfoHub PowerEdge XE9680 front panel in AMD deployment",
+      "sha256": "c76f29cdca7935ec6bb7c5fb76436e5c36523cd5ead9005baf885ada64d77ede"
+    },
+    {
+      "file": "official-dell-hopper-xe9680-inside.jpg",
+      "source": "https://www.dell.com/support/manuals/en-uk/poweredge-xe9680/xe9680_ism_pub/inside-the-system?guid=guid-005f2cd0-7d02-4503-8023-92c6a26451d4&lang=en-us",
+      "download": "https://dl.dell.com/content/guides/public/Html/xe9680_ism_pub/images/GUID-AA3FC59B-4D6A-4754-84FC-B5A32C65D908-low.jpg",
+      "view": "Dell service manual Figure 3, shared H100/H200/H20/H800 assembly inside view, not MI300X",
+      "sha256": "1bcf5d8e73dbe987bab556531223a0daa6844dc6ad255e94234cc969395542f3"
+    },
+    {
+      "file": "official-h200-nvl-pcie-lenovo.jpg",
+      "source": "https://lenovopress.lenovo.com/lp1944-nvidia-h200-141gb-gpu",
+      "download": "https://lenovopress.lenovo.com/assets/images/LP0768/H200%20NVL%20straight.jpg",
+      "view": "Lenovo Press Figure 2, official single H200 NVL 141GB PCIe GPU",
+      "sha256": "4d49d21a32a219634c599468fbd23fff3d83d414dbe0c39d2079775547d977e0"
+    },
+    {
+      "file": "official-h200-hgx-lenovo.jpg",
+      "source": "https://lenovopress.lenovo.com/lp1944-nvidia-h200-141gb-gpu",
+      "download": "https://lenovopress.lenovo.com/assets/images/LP0768/H200%20in%20SR680a%20V3.jpg",
+      "view": "Lenovo Press Figure 1, official NVIDIA HGX H200 eight-GPU tray installed in a Lenovo SR680a V3",
+      "sha256": "d8a60fe24c8671721d631a440081a443aa5041ff93c96d47e4acecf832d75ef5"
+    },
+    {
+      "file": "official-h200-nvl-nvidia-blog.jpg",
+      "source": "https://blogs.nvidia.com/blog/hopper-h200-nvl/",
+      "download": "https://blogs.nvidia.com/wp-content/uploads/2024/11/H200-NVL-Image.jpg",
+      "view": "NVIDIA Blog H200 NVL PCIe reference image",
+      "sha256": "3c2fcf4647b6daad31903e3c5e9d58005078b1d6ad9f2c24ca56b253fa0ab74a"
+    },
+    {
+      "file": "official-h200-nvl-nvidia-press.jpg",
+      "source": "https://nvidianews.nvidia.com/multimedia/search?keywords=h200&origin=multimedia&page=1",
+      "download": "https://iprsoftwaremedia.com/219/files/202410/673aab3c3d633260ef65fb3e_h200-nvl/h200-nvl_mid.jpg",
+      "view": "NVIDIA Newsroom H200 NVL product reference",
+      "sha256": "c41c30dccc936e583180f40bd2847ffb2f029c4fcb4c01243938d6795d3a69c7"
+    },
+    {
+      "file": "official-dell-mi300x-xe9680-oams.jpg",
+      "source": "https://www.dell.com/en-us/infohub/articles/running-grok-1-on-jax-with-multiple-gpus-on-the-dell-poweredge-xe9680-server",
+      "download": "https://i.dell.com/assetlink/img/global/-dl12v0o3-original.png",
+      "view": "Dell InfoHub, photograph of eight AMD Instinct MI300X accelerators in the XE9680",
+      "sha256": "31c047ff284d2cc309959f70eed7d88e924f8da26f9fd53edc30032b15331afc"
+    },
+    {
+      "file": "official-dell-mi300x-xe9680-tray.jpg",
+      "source": "https://www.dell.com/support/manuals/en-uk/poweredge-xe9680/xe9680_ism_pub/inside-the-system?guid=guid-005f2cd0-7d02-4503-8023-92c6a26451d4&lang=en-us",
+      "download": "https://dl.dell.com/content/guides/public/Html/xe9680_ism_pub/images/GUID-8DD34BF1-0383-4002-B136-036B0B44B815-low.jpg",
+      "view": "Dell service manual Figure 4, AMD Instinct MI300X inside view",
+      "sha256": "7e13e2bd28c0071ab1aaaffe29eeb823551ff292bd9817f8c4a4bb8b2b31b2f2"
+    }
+  ]
+}
