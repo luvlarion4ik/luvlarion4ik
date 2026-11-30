@@ -133,20 +133,31 @@ export function mapLanguage(message) {
   return /^ru(?:-|$)/iu.test(message.from?.language_code ?? "") ? "ru" : "en";
 }
 
-export async function handleMap(message, { api }) {
+export async function replyMap(message, { api, contactUrl = "" }) {
   const chatId = message.chat.id;
   const lang = mapLanguage(message);
-  if (isMapRequest(message)) {
-    await api.sendMessage({ chat_id: chatId, ...promptMessage(lang) });
-    return true;
-  }
-  if (!isMapAnswer(message)) return false;
   const result = analyse(message.text.slice(0, 2000), lang);
+  if (result.ok) {
+    try {
+      await api.sendPhoto({ chat_id: chatId, photo: sites[lang] + "assets/bot/bot-map.png" });
+    } catch {
+      // Deliver the verdict even when Telegram cannot load the banner.
+    }
+  }
   await api.sendMessage({
     chat_id: chatId,
     text: result.text,
     link_preview_options: { is_disabled: true },
-    ...(result.ok ? { reply_markup: resultMarkup(result, lang) } : {}),
+    ...(result.ok ? { reply_markup: resultMarkup(result, lang, contactUrl) } : {}),
   });
+}
+
+export async function handleMap(message, { api }) {
+  if (isMapRequest(message)) {
+    await api.sendMessage({ chat_id: message.chat.id, ...promptMessage(mapLanguage(message)) });
+    return true;
+  }
+  if (!isMapAnswer(message)) return false;
+  await replyMap(message, { api });
   return true;
 }

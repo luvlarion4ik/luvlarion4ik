@@ -36,9 +36,13 @@ test('portal profile login, requests and Telegram menu', async t => {
   const updates = [], messages = [];
   let updateId = 0;
   const bot = createServer(async (req, res) => {
-    let raw = '';
-    for await (const chunk of req) raw += chunk;
-    const body = /multipart/.test(req.headers['content-type'] || '') ? { multipart: true } : JSON.parse(raw || '{}');
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks);
+    const type = req.headers['content-type'] || '';
+    const body = type.startsWith('multipart/')
+      ? Object.fromEntries(await new Response(raw, { headers: { 'Content-Type': type } }).formData())
+      : JSON.parse(raw.toString('utf8') || '{}');
     const method = req.url.split('/').at(-1);
     let result;
     if (method === 'getMe') result = { username: 'fixture_bot' };
@@ -46,7 +50,7 @@ test('portal profile login, requests and Telegram menu', async t => {
     if (method === 'getUpdates') { await delay(20); result = updates.splice(0); }
     if (method === 'sendMessage' || method === 'editMessageText') { messages.push({ ...body, method }); result = { message_id: messages.length }; }
     if (method === 'answerCallbackQuery' || method === 'setMyCommands') result = true;
-    if (method === 'sendPhoto') { messages.push({ method, photo: true }); result = { message_id: messages.length }; }
+    if (method === 'sendPhoto') { messages.push({ ...body, method }); result = { message_id: messages.length }; }
     res.writeHead(result ? 200 : 400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: Boolean(result), result }));
   });
@@ -105,9 +109,9 @@ test('portal profile login, requests and Telegram menu', async t => {
     assert.match(cookie, /HttpOnly; SameSite=Strict/);
     return { cookie: cookie.split(';')[0], payload };
   }
-  function message(user, text, username) {
+  function message(user, text, username, replyTo) {
     updates.push({ update_id: ++updateId, message: { chat: { id: user, type: 'private' },
-      from: { id: user, first_name: 'Fixture', username }, text } });
+      from: { id: user, first_name: 'Fixture', username }, text, reply_to_message: replyTo } });
   }
   async function code(ch, user, username) {
     const before = messages.length;
@@ -217,4 +221,18 @@ test('portal profile login, requests and Telegram menu', async t => {
   message(4242, '/start', 'stranger');
   const welcome = await until(() => messages.slice(stranger).find(m => m.chat_id === 4242), 'stranger menu');
   assert.ok(welcome.reply_markup.inline_keyboard.flat().some(b => b.url?.includes('mode=register')));
+  const banner = messages.slice(stranger).find(m => m.chat_id === '4242' && m.method === 'sendPhoto');
+  assert.equal(banner?.photo.name, 'image.png');
+  assert.equal(banner.photo.type, 'image/png');
+  assert.deepEqual(Buffer.from(await banner.photo.arrayBuffer()), await readFile(new URL('../docs/assets/bot/bot-welcome-ru.png', import.meta.url)));
+  assert.ok(messages.indexOf(banner) < messages.indexOf(welcome));
+
+  message(4242, '/start map_ru', 'stranger');
+  const prompt = await until(() => messages.slice(stranger).find(m => m.chat_id === 4242 && m.reply_markup?.force_reply), 'Growth Map prompt');
+  const beforeMap = messages.length;
+  message(4242, 'Кофейня у метро, 2 бариста, заказы через Instagram, чек 450', 'stranger', { from: { is_bot: true }, text: prompt.text });
+  await until(() => messages.slice(beforeMap).find(m => m.chat_id === 4242 && m.text?.startsWith('Карта роста')), 'Growth Map verdict');
+  const map = messages.slice(beforeMap).filter(m => m.chat_id === 4242);
+  assert.deepEqual(map.map(m => m.method), ['sendPhoto', 'sendMessage']);
+  assert.equal(map[0].photo, 'https://devlarion.ru/assets/bot/bot-map.png');
 });

@@ -5,7 +5,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createHandler } from './handler.mjs';
-import { createStudioCaptcha } from './captcha.mjs';
+import { createCaptchaResolver } from './captcha.mjs';
 
 try {
   for (const line of readFileSync(new URL('./.env', import.meta.url), 'utf8').split(/\r?\n/)) {
@@ -32,8 +32,7 @@ if (process.argv.includes('--check')) {
   process.exit(0);
 }
 
-const captcha = createStudioCaptcha({ hostname: 'devlarion.ru' });
-const handle = createHandler({ captcha });
+const handle = createHandler({ captchaForHost: createCaptchaResolver({ env }) });
 const port = Number(env.PORT || 8787);
 const host = env.HOST || '127.0.0.1';
 

@@ -1,6 +1,7 @@
 // Offline tests for server/growth-map: the CLODEX API is replaced by a fake, no key or network needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createCaptchaResolver } from '../server/growth-map/captcha.mjs';
 import { createHandler } from '../server/growth-map/handler.mjs';
 import { catalog } from '../server/growth-map/data.mjs';
 
@@ -16,10 +17,10 @@ function fake(...answers) {
     if (typeof next === 'number') return new Response('{}', { status: next });
     return new Response(JSON.stringify({ choices: [{ message: { content: typeof next === 'string' ? next : JSON.stringify(next) } }] }), { status: 200 });
   };
-  return { calls, handle: createHandler({ fetchImpl, log: () => {} }) };
+  return { calls, fetchImpl, handle: createHandler({ fetchImpl, log: () => {} }) };
 }
 
-const post = (path, body, headers = { origin }) => new Request('https://ai.example' + path, {
+const post = (path, body, headers = { origin }) => new Request(`https://${headers.host || 'ai.example'}${path}`, {
   method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body),
 });
 
@@ -57,6 +58,67 @@ test('foreign origin is refused, preflight allowed for own site', async () => {
   const pre = await handle(new Request('https://ai.example/analyze', { method: 'OPTIONS', headers: { origin } }), env);
   assert.equal(pre.status, 204);
   assert.equal(pre.headers.get('access-control-allow-origin'), origin);
+});
+
+test('captcha selects the public and private keys by Host and verifies the returned hostname', async () => {
+  const { fetchImpl, calls } = fake(good);
+  const verifications = [];
+  const captchaForHost = createCaptchaResolver({
+    env: {
+      DDG_CAPTCHA_SITE_KEY: 'test-site-ru', DDG_CAPTCHA_PRIVATE_KEY: 'test-private-ru',
+      DDG_CAPTCHA_SITE_KEY_COM: 'test-site-com', DDG_CAPTCHA_PRIVATE_KEY_COM: 'test-private-com',
+    },
+    fetchResponse: async (_url, { body }) => {
+      const payload = JSON.parse(body);
+      verifications.push(payload);
+      return Response.json({ success: true, hostname: payload.response });
+    },
+  });
+  const handle = createHandler({ fetchImpl, log: () => {}, captchaForHost });
+  const analyze = (host, token) => handle(post('/analyze', input, {
+    origin, host, ...(token ? { 'x-studio-captcha': token } : {}),
+  }), env, '10.0.1.1');
+
+  for (const [host, hostname, siteKey] of [
+    ['devlarion.ru', 'devlarion.ru', 'test-site-ru'],
+    ['DEVLARION.COM:8443', 'devlarion.com', 'test-site-com'],
+  ]) {
+    const required = await analyze(host);
+    assert.equal(required.status, 403);
+    assert.match(required.headers.get('access-control-allow-headers'), /x-studio-captcha/);
+    const body = await required.json();
+    assert.equal(body.code, 'captcha_required');
+    assert.equal(body.siteKey, siteKey);
+    assert.equal((await analyze(host, hostname)).status, 200);
+  }
+
+  const wrongHost = await analyze('devlarion.com', 'devlarion.ru');
+  assert.equal(wrongHost.status, 400);
+  assert.equal((await wrongHost.json()).code, 'captcha_invalid');
+  assert.equal(calls.length, 2);
+  assert.deepEqual(verifications, [
+    { response: 'devlarion.ru', private_key: 'test-private-ru' },
+    { response: 'devlarion.com', private_key: 'test-private-com' },
+    { response: 'devlarion.ru', private_key: 'test-private-com' },
+  ]);
+});
+
+test('hosts without a full captcha pair are still subject to the AI rate limit', async () => {
+  const { fetchImpl, calls } = fake(good);
+  const captchaForHost = createCaptchaResolver({ env: {
+    DDG_CAPTCHA_SITE_KEY: 'test-site-ru', DDG_CAPTCHA_PRIVATE_KEY: 'test-private-ru',
+    DDG_CAPTCHA_SITE_KEY_COM: 'test-site-com', DDG_CAPTCHA_PRIVATE_KEY_COM: '  ',
+  } });
+  const handle = createHandler({ fetchImpl, log: () => {}, captchaForHost });
+  const analyze = host => handle(post('/analyze', input, { origin, host }), env, '10.0.1.2');
+
+  assert.equal((await analyze('devlarion.ru')).status, 403);
+  assert.equal((await analyze('ai.example')).status, 200);
+  for (let i = 0; i < 5; i += 1) assert.equal((await analyze('devlarion.com')).status, 200);
+  const limited = await analyze('devlarion.com');
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).error, 'rate_limited');
+  assert.equal(calls.length, 6);
 });
 
 test('missing key gives not_configured', async () => {

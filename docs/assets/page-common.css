@@ -1901,7 +1901,8 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 .st-hero h1{font-size:clamp(2.4rem,5vw,4.3rem)}
 .st-hero .intro{font-size:clamp(1.05rem,1.4vw,1.2rem);max-width:50ch;margin:1.1rem 0 1.5rem}
 .st-anchor{margin-top:1.1rem;color:var(--sub);font-size:.95rem}.st-anchor s{margin-left:.3rem}
-.st-hero-art{position:relative;min-height:22rem}
+.st-hero-art{position:relative;width:min(100%,40rem);aspect-ratio:4/3;justify-self:center;border-radius:var(--r);overflow:hidden}
+.st-hero-art::after{content:"";position:absolute;inset:0;background:var(--st-hero-image) center/cover no-repeat;pointer-events:none}
 .st-device{position:absolute;background:var(--paper);border:1px solid var(--rule-strong);box-shadow:0 30px 60px -36px var(--shadow)}
 .st-device--site{inset:0 18% 12% 0;border-radius:var(--r2);padding:1.2rem;display:flex;flex-direction:column;gap:.7rem;background:linear-gradient(180deg,var(--surface),var(--paper))}
 .st-device--site span{height:.6rem;width:40%;border-radius:999px;background:var(--rule-strong)}
@@ -1945,9 +1946,12 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 .st-option input,.st-design input{position:absolute;opacity:0;pointer-events:none}
 .st-option:has(input:focus-visible),.st-design:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 .st-option small,.st-design small{color:var(--sub);font-size:.88rem}.st-option em{font-style:normal;color:var(--sub);font-size:.85rem}
-.st-designs{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
-.st-swatch{display:flex;height:4.2rem;border-radius:10px;overflow:hidden;margin-bottom:.5rem;background:var(--a);border:1px solid var(--rule);padding:.6rem;gap:.35rem;align-items:flex-end}
-.st-swatch i{display:block;border-radius:4px}.st-swatch i:nth-child(1){width:40%;height:.5rem;background:var(--c)}.st-swatch i:nth-child(2){width:20%;height:1.4rem;background:var(--b)}.st-swatch i:nth-child(3){flex:1;height:.4rem;background:color-mix(in srgb,var(--c) 30%,transparent)}
+.st-designs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+.st-design{align-content:start}
+.st-swatch{display:block;aspect-ratio:8/5;border-radius:10px;margin-bottom:.5rem;background:var(--a) center/cover no-repeat;border:1px solid var(--rule)}
+.st-design-caption{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .5rem}
+.st-palette{display:flex;border:1px solid var(--rule-strong);border-radius:4px;overflow:hidden}
+.st-palette i{width:.65rem;height:.65rem;background:var(--a)}.st-palette i:nth-child(2){background:var(--b)}.st-palette i:nth-child(3){background:var(--c)}
 .st-checks{display:grid;gap:.5rem}
 .st-check{grid-template-columns:auto 1fr auto;align-items:center;gap:.8rem}.st-check small{color:var(--sub);font-weight:600}
 .st-check input{width:1.1rem;height:1.1rem;accent-color:var(--accent)}
@@ -1965,8 +1969,8 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 .st-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;width:min(var(--max),calc(100% - 2*var(--pad)));margin:0 auto;padding:clamp(1.2rem,3vw,2rem) clamp(1.2rem,3vw,2.4rem);border-radius:var(--r);background:var(--night);color:var(--light)}
 .st-strip h2{color:var(--light);font-size:clamp(1.4rem,2.6vw,2.1rem);margin:0}.st-strip p{color:color-mix(in srgb,var(--light) 75%,transparent);margin:.4rem 0 0}
 :root .st-strip .button{background:var(--light);color:var(--night);border-color:var(--light)}
-@media(max-width:1000px){.st-hero,.st-form,.st-split{grid-template-columns:1fr}.st-total{grid-column:1;grid-row:auto;position:static}.st-plans{grid-template-columns:1fr}.st-designs{grid-template-columns:1fr 1fr}.st-steps,.st-facts{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.st-contact{grid-template-columns:1fr}.st-steps{grid-template-columns:1fr}.st-hero-art{min-height:18rem}}
+@media(max-width:1000px){.st-hero,.st-form,.st-split{grid-template-columns:1fr}.st-total{grid-column:1;grid-row:auto;position:static}.st-plans{grid-template-columns:1fr}.st-designs{grid-template-columns:repeat(2,minmax(0,1fr))}.st-steps,.st-facts{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.st-contact{grid-template-columns:1fr}.st-steps{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.st-device--site{animation:rise 1s var(--ease) .15s both}.st-device--bot{animation:rise 1s var(--ease) .35s both}.st-msg{animation:fade .5s var(--ease) both}.st-msg--in{animation-delay:.9s}.st-msg--out{animation-delay:1.5s}.st-msg--note{animation-delay:2.1s}}
 
 /* ===== Growth Map niche pages ===== */

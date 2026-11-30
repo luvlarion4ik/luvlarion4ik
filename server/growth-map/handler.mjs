@@ -11,13 +11,13 @@ const CAPTCHA_WINDOW = 60000;
 const CAPTCHA_PER_IP = 12;
 const CAPTCHA_TOTAL = 120;
 
-export function createHandler({ now = () => Date.now(), fetchImpl = (...args) => fetch(...args), log = line => console.log(line), captcha } = {}) {
+export function createHandler({ now = () => Date.now(), fetchImpl = (...args) => fetch(...args), log = line => console.log(line), captchaForHost } = {}) {
   const buckets = new Map();
   let day = { stamp: '', count: 0 };
   let captchaWindow = { start: -1, hits: 0, byIp: new Map() };
 
   const origins = env => String(env.ALLOWED_ORIGINS || '').split(',').map(item => item.trim().replace(/\/+$/, '')).filter(Boolean);
-  const cors = (env, origin) => origin && origins(env).includes(origin) ? {
+  const cors = (env, origin, captcha) => origin && origins(env).includes(origin) ? {
     'access-control-allow-origin': origin, 'access-control-allow-methods': 'POST, GET, OPTIONS',
     'access-control-allow-headers': captcha ? 'content-type, x-studio-captcha' : 'content-type',
     'access-control-max-age': '86400', vary: 'Origin',
@@ -92,7 +92,9 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const origin = request.headers.get('origin') || '';
-    const headers = cors(env, origin);
+    // On the VPS, server.mjs builds the URL from the original Host header.
+    const captcha = captchaForHost?.(url.hostname);
+    const headers = cors(env, origin, captcha);
     const finish = (body, status, extra = {}) => {
       log(JSON.stringify({ at: new Date(started).toISOString(), path, status, ms: now() - started, model: env.GM_MODEL, ...extra }));
       return reply(body, status, headers);
@@ -106,9 +108,8 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
     if (!headers['access-control-allow-origin']) return finish({ error: 'forbidden_origin' }, 403);
     if (!env.CLODEX_API_KEY || !env.GM_MODEL) return finish({ error: 'not_configured' }, 503);
     if (captcha) {
-      const verification = { headers: { 'x-studio-captcha': request.headers.get('x-studio-captcha') } };
       try {
-        captcha.requireToken(verification);
+        captcha.requireToken(request);
         // Keep verification retries separate from the paid AI allowance.
         const windowStart = started - started % CAPTCHA_WINDOW;
         if (captchaWindow.start !== windowStart) captchaWindow = { start: windowStart, hits: 0, byIp: new Map() };
@@ -121,7 +122,7 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
         }
         captchaWindow.hits += 1;
         captchaWindow.byIp.set(address, hits + 1);
-        await captcha.verify(verification, request.signal);
+        await captcha.verify(request, request.signal);
       } catch (error) {
         if (error instanceof CaptchaError) return reply(error.body, error.status, headers);
         throw error;

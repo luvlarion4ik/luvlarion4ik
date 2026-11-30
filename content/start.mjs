@@ -64,7 +64,7 @@ export function renderStartPage(lang, { home, tg, icons }) {
       <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build my order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
       <p class="st-anchor">${l("При индивидуальной разработке сайт и бот стоят от", "Built from scratch, a website and bot start at")} <s>${money(start.anchor)}</s></p>
     </div>
-    <div class="st-hero-art" aria-hidden="true">
+    <div class="st-hero-art" style="--st-hero-image:url('/assets/start/hero-site-bot.png')" aria-hidden="true">
       <div class="st-device st-device--site"><span></span><b>${l("Студия «Лето»", "Summer Studio")}</b><i></i><i></i><em>${l("Записаться", "Book now")}</em></div>
       <div class="st-device st-device--bot"><p class="st-msg st-msg--in">${l("Здравствуйте! Хочу записаться на субботу", "Hi! I’d like to book for Saturday")}</p><p class="st-msg st-msg--out">${l("Выберите время: 11:00 · 13:30 · 16:00", "Pick a time: 11:00 · 13:30 · 16:00")}</p><p class="st-msg st-msg--note">${l("Новая заявка отправлена владельцу", "New enquiry sent to the owner")}</p></div>
     </div>
@@ -103,7 +103,12 @@ export function renderStartPage(lang, { home, tg, icons }) {
     <div class="sec-head"><h2>${l("Соберите заказ", "Build your order")}</h2><p class="lede">${l("Итог пересчитывается сразу. Оплата проходит по защищённой ссылке платёжного сервиса.", "The total updates as you go. Payment happens through a secure link from the payment service.")}</p></div>
     <form class="st-form" novalidate>
       <fieldset class="st-group"><legend>${l("1. Тариф", "1. Plan")}</legend><div class="st-options">${plans.filter(p => p.price !== null).map((p, i) => `<label class="st-option"><input type="radio" name="plan" value="${p.id}" ${i === 0 ? "checked" : ""}><span><b>${p[lang].name}</b><small>${money(p.price)}</small></span></label>`).join("")}</div></fieldset>
-      <fieldset class="st-group"><legend>${l("2. Дизайн", "2. Design")}</legend><div class="st-designs">${designs.map((d, i) => `<label class="st-design"><input type="radio" name="design" value="${d.id}" ${i === 0 ? "checked" : ""}><span class="st-swatch" style="--a:${d.colors[0]};--b:${d.colors[1]};--c:${d.colors[2]}"><i></i><i></i><i></i></span><b>${d[lang][0]}</b><small>${d[lang][1]}</small></label>`).join("")}</div></fieldset>
+      <fieldset class="st-group"><legend>${l("2. Дизайн", "2. Design")}</legend><div class="st-designs">${designs.map((d, i) => `<label class="st-design" style="--a:${d.colors[0]};--b:${d.colors[1]};--c:${d.colors[2]}">
+        <input type="radio" name="design" value="${d.id}" ${i === 0 ? "checked" : ""}>
+        <span class="st-swatch" style="background-image:url('/assets/start/design-${d.id}.png')" aria-hidden="true"></span>
+        <span class="st-design-caption"><b>${d[lang][0]}</b><span class="st-palette" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        <small>${d[lang][1]}</small>
+      </label>`).join("")}</div></fieldset>
       <fieldset class="st-group"><legend>${l("3. Дополнительно", "3. Extras")}</legend><div class="st-checks">${addons.map(a => `<label class="st-check" data-plans="${a.plans.join(" ")}"><input type="checkbox" name="addons" value="${a.id}"><span>${esc(a[lang])}</span><small>+ ${money(a.price)}</small></label>`).join("")}</div></fieldset>
       <fieldset class="st-group"><legend>${l("4. Хостинг", "4. Hosting")}</legend><div class="st-options">${hosting.map(h => `<label class="st-option"><input type="radio" name="hosting" value="${h.id}" ${h.popular ? "checked" : ""}><span><b>${h[lang].name}</b><small>${h.price ? money(h.price) + l(" / мес", " / mo") : l("бесплатно", "free")}</small><em>${esc(h[lang].text)}</em></span></label>`).join("")}</div></fieldset>
       <fieldset class="st-group st-contact"><legend>${l("5. Контакты", "5. Contacts")}</legend>

@@ -12,6 +12,7 @@ Type=simple
 User=devlarion
 Group=devlarion
 WorkingDirectory=/opt/devlarion/server/growth-map
+EnvironmentFile=-/etc/devlarion-growth-map-captcha.env
 ExecStart=/usr/bin/env node /opt/devlarion/server/growth-map/server.mjs
 Restart=always
 RestartSec=3

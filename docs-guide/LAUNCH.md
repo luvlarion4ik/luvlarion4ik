@@ -9,6 +9,21 @@
 5. **ИИ Карты роста:** в окружении сервиса `ALLOWED_ORIGINS=https://devlarion.ru,https://devlarion.com`, затем перезапуск.
 6. **Яндекс Вебмастер:** добавить `devlarion.com` и отправить `https://devlarion.com/sitemap.xml`. **Google Search Console:** оба домена.
 
+### Капча Карты роста для devlarion.com
+
+1. В личном кабинете DDoS-Guard откройте услугу dCAPTCHA и перейдите в раздел «Ключи». Нажмите «Добавить ключ», включите его и внесите `devlarion.com` в список доменов. После сохранения скопируйте Site key и Private key со страницы конфигурации. [Инструкция DDoS-Guard](https://ddos-guard.ru/tutorials/captcha/service-activation)
+2. На сервере в `/etc/devlarion-growth-map-captcha.env` добавьте обе переменные для `.com`.
+
+   ```ini
+   DDG_CAPTCHA_SITE_KEY_COM=
+   DDG_CAPTCHA_PRIVATE_KEY_COM=
+   ```
+
+   Для `devlarion.ru` используйте `DDG_CAPTCHA_SITE_KEY` и `DDG_CAPTCHA_PRIVATE_KEY`. Доступ к файлу оставьте только у root (`chmod 600`).
+3. Убедитесь, что служба `devlarion-growth-map` подключает этот файл через `EnvironmentFile=-/etc/devlarion-growth-map-captcha.env`. После изменения конфигурации службы выполните `systemctl daemon-reload`, затем `systemctl restart devlarion-growth-map`. Проверьте ИИ-разбор на `/growth-map/` каждого домена.
+
+Капча включается для домена с заполненной парой ключей. При неполной или отсутствующей паре ИИ-разбор остаётся доступен с лимитами по IP и общим суточным лимитом.
+
 ## 2. Оплата заказов с /start/
 
 Способ оплаты выбирается по языку сайта (файл `server/orders/.env` на сервере):

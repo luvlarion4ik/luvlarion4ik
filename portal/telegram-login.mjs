@@ -10,6 +10,7 @@ const DELIVERY_INTERVAL = 10_000;
 const HINT_INTERVAL = 5_000;
 const COMMAND = /^\/(start|change|menu|projects|help|map)(?:@([a-zA-Z0-9_]+))?(?: ([A-Za-z0-9_-]{1,64}))?$/;
 const LOGIN_PAYLOAD = /^dl_([A-Za-z0-9_-]{32})$/;
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
 const CODE_LABELS = {
   code: 'Код для входа',
   register: 'Код для регистрации',
@@ -162,12 +163,13 @@ export function createTelegramLogin({ token, username, apiBase, accountUrl, shop
   async function sendPhoto(chatId, file, caption, buttons) {
     const { readFile } = await import('node:fs/promises');
     const data = await readFile(file);
+    const png = data.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
     const form = new FormData();
     form.append('chat_id', String(chatId));
     form.append('caption', caption);
     form.append('parse_mode', 'HTML');
     if (buttons) form.append('reply_markup', JSON.stringify({ inline_keyboard: buttons }));
-    form.append('photo', new Blob([data]), file.endsWith('.png') ? 'image.png' : 'image.jpg');
+    form.append('photo', new Blob([data], { type: png ? 'image/png' : 'image/jpeg' }), png ? 'image.png' : 'image.jpg');
     const response = await fetch(`${apiBase.replace(/\/+$/, '')}/bot${token}/sendPhoto`, { method: 'POST', body: form, redirect: 'error', signal: AbortSignal.timeout(20_000) });
     const payload = await response.json().catch(() => null);
     if (!response.ok || payload?.ok !== true) throw new TelegramError(payload?.error_code ?? response.status);
@@ -265,11 +267,13 @@ export function createTelegramLogin({ token, username, apiBase, accountUrl, shop
     if (message?.chat?.type !== 'private' || from?.is_bot || !Number.isSafeInteger(from?.id) || from.id < 1 || from.id !== message.chat.id) return;
     // Growth Map: a reply to the bot's "describe your business" prompt gets the same verdict as the site.
     if (growth.isMapAnswer(message)) {
-      const lang = growth.mapLanguage(message);
-      const result = growth.analyse(message.text.slice(0, 2000), lang);
-      await telegram('sendMessage', { chat_id: from.id, text: result.text, link_preview_options: { is_disabled: true },
-        ...(result.ok ? { reply_markup: growth.resultMarkup(result, lang, supportUrl || accountUrl) } : {}) });
-      return;
+      return growth.replyMap(message, {
+        api: {
+          sendPhoto: body => telegram('sendPhoto', body),
+          sendMessage: body => telegram('sendMessage', body),
+        },
+        contactUrl: supportUrl || accountUrl,
+      });
     }
     const match = COMMAND.exec(message.text || '');
     if (!match) return;

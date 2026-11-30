@@ -36,7 +36,10 @@ test("vague text asks for more detail instead of inventing numbers", () => {
 
 test("the bot asks with a force-reply prompt and answers replies to it", async () => {
   const sent = [];
-  const api = { async sendMessage(payload) { sent.push(payload); return { message_id: sent.length }; } };
+  const api = {
+    async sendMessage(payload) { sent.push(payload); return { message_id: sent.length }; },
+    async sendPhoto(payload) { sent.push(payload); return { message_id: sent.length }; },
+  };
   const from = { id: 7, is_bot: false, language_code: "ru" };
   const chat = { id: 7, type: "private" };
   const ask = { message_id: 1, chat, from, text: "/map" };
@@ -46,6 +49,11 @@ test("the bot asks with a force-reply prompt and answers replies to it", async (
   const answer = { message_id: 2, chat, from, text: "Кофейня у метро, 2 бариста, заказы через Instagram, чек 450", reply_to_message: { from: { is_bot: true }, text: promptMessage("ru").text } };
   assert.equal(isMapAnswer(answer), true);
   assert.equal(await handleMap(answer, { api }), true);
-  assert.ok(sent[1].reply_markup.inline_keyboard[0][0].web_app.url.includes("#map="));
+  assert.deepEqual(sent[1], { chat_id: 7, photo: "https://devlarion.ru/assets/bot/bot-map.png" });
+  assert.ok(sent[2].reply_markup.inline_keyboard[0][0].web_app.url.includes("#map="));
   assert.equal(await handleMap({ message_id: 3, chat, from, text: "просто текст" }, { api }), false);
+
+  api.sendPhoto = async () => { throw new Error("Photo unavailable"); };
+  assert.equal(await handleMap(answer, { api }), true);
+  assert.equal(sent[3].text, sent[2].text);
 });
