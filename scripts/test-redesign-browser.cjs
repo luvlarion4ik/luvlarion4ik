@@ -65,6 +65,42 @@ async function run() {
     await builder.waitFor();
     assert.equal(await builder.locator('input[value="seo"]').isChecked(), true);
     console.log('PASS first-fold package, MAX + SEO + GEO amount, covered indexing, handoff and back');
+
+    const shortScreen = await context.newPage();
+    for (const [language, base] of [['ru', site], ['en', english]]) {
+      for (const viewport of [{width:320,height:560}, {width:390,height:640}, {width:844,height:390}]) {
+        await shortScreen.setViewportSize(viewport);
+        await shortScreen.goto(base);
+        const header = shortScreen.locator('.sheet > header');
+        const backdrop = await header.evaluate(node => {
+          const style = getComputedStyle(node);
+          return style.backdropFilter || style.webkitBackdropFilter || 'none';
+        });
+        assert.equal(backdrop, 'none');
+        assert.equal(await shortScreen.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        const fullButton = shortScreen.locator('[data-package-builder] button[type="submit"]');
+        const jump = shortScreen.locator('.studio-package-jump');
+        const entry = await (viewport.width < 680 ? jump : fullButton).boundingBox();
+        assert.ok(entry && entry.y + entry.height < viewport.height, language + ' short viewport order entry');
+        if (viewport.width === 320) {
+          await jump.click();
+          assert.equal(new URL(shortScreen.url()).hash, '#package-builder');
+          await shortScreen.waitForFunction(() => {
+            const button = document.querySelector('[data-package-builder] button[type="submit"]');
+            return button.getBoundingClientRect().bottom <= innerHeight;
+          });
+        }
+      }
+      const bot = 'https://t.me/devlarion_ai?start=menu_' + language;
+      assert.equal(await shortScreen.locator('footer [data-goal="bot"]').getAttribute('href'), bot);
+      await shortScreen.goto(base + '/links/');
+      assert.equal(await shortScreen.locator('main [data-goal="bot"]').getAttribute('href'), bot);
+      await shortScreen.goto(base + '/cabinet/');
+      assert.equal(await shortScreen.locator('main [data-goal="bot"]').getAttribute('href'), bot);
+    }
+    await shortScreen.close();
+    console.log('PASS short iPhone-sized viewports, opaque mobile header and correct localized bot links');
+
     await page.locator('[data-case-path]').click();
     await page.locator('.studio-project-path').waitFor();
     assert.equal(await page.locator('[data-case-path]').getAttribute('aria-pressed'), 'true');
@@ -228,8 +264,16 @@ async function run() {
     const quoteResult = await quoteResponse.json();
     assert.equal(quoteResult.status, 'quote_requested');
     assert.equal(quoteResult.paymentUrl, '');
+    const quoteSearch = new URL(en.url()).search;
     await enOrder.locator('[data-start-reference]').click();
     await en.locator('[data-start-return][data-state="quote_requested"]').waitFor();
+    assert.equal(new URL(en.url()).search, quoteSearch);
+    await en.waitForFunction(() => {
+      const panel = document.querySelector('[data-start-return]');
+      const header = document.querySelector('.sheet > header');
+      const bounds = panel.getBoundingClientRect();
+      return document.activeElement === panel && bounds.top >= header.getBoundingClientRect().bottom - 1 && bounds.bottom <= innerHeight;
+    });
     await shot('english-quote-status', en);
     const packageInbox = await (await page.request.get(admin + '/api/package-orders')).json();
     const inboxOrder = packageInbox.orders.find(entry => entry.id === quoteResult.id);

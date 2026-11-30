@@ -12,6 +12,12 @@
   const reference = root.querySelector('[data-start-reference]');
   const button = form.querySelector('button[type="submit"]');
   const marketing = form.querySelector('[data-start-marketing]');
+  const mobileSummary = root.querySelector('.st-mobile-summary');
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(([entry]) => {
+      root.style.setProperty('--checkout-mobile-offset', Math.ceil(entry.contentRect.height) + 12 + 'px');
+    }).observe(mobileSummary);
+  }
   const extraFields = [...form.querySelectorAll('.st-check')].map(label => {
     const input = label.querySelector('input');
     return { label, input, item: config.addons.find(addon => addon.id === input.value) };
@@ -206,7 +212,7 @@
       });
       const result = await response.json();
       if (!response.ok || !result.id) throw new Error('order');
-      reference.href = location.pathname + '#payment=' + encodeURIComponent(result.id);
+      reference.href = '#payment=' + encodeURIComponent(result.id);
       reference.textContent = t('Статус заказа ', 'Order status ') + result.id.slice(0, 8);
       reference.hidden = false;
       if (result.status === 'paid') {
@@ -279,6 +285,7 @@
     if (returned.hidden) return;
     refresh.hidden = !paymentId;
     returned.dataset.state = 'neutral';
+    returned.scrollIntoView({ block: 'start', behavior: 'instant' });
     returned.focus({ preventScroll: true });
     if (paymentId) {
       void checkStatus();

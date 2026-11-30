@@ -34,7 +34,7 @@ function renderPackageBuilder(lang, home) {
   const totalLabel = l("Разово", "One-time total");
   const fixedLabel = l("Фиксированная часть", "Fixed subtotal");
 
-  return `<form class="package-builder" data-package-builder data-base-price="${packageBasePrice}" data-ready-label="${readyLabel}" data-quote-label="${quoteLabel}" data-total-label="${totalLabel}" data-fixed-label="${fixedLabel}" action="${home}start/#order" method="get" aria-labelledby="package-builder-title">
+  return `<form id="package-builder" class="package-builder" data-package-builder data-base-price="${packageBasePrice}" data-ready-label="${readyLabel}" data-quote-label="${quoteLabel}" data-total-label="${totalLabel}" data-fixed-label="${fixedLabel}" action="${home}start/#order" method="get" aria-labelledby="package-builder-title">
     <input type="hidden" name="plan" value="start">
     <div class="package-builder-head">
       <div><h2 id="package-builder-title">${l("Сайт и Telegram-бот", "Website and Telegram bot")}</h2>
@@ -67,6 +67,7 @@ export function renderHome({ lang, icons, asset, home, work, caseRoute }) {
       <h1>${esc(t.title)}</h1>
       <p>${l("Проектируем сайты, приложения и ИИ-системы. Подключаем CRM и автоматизируем процессы.", "We build websites, apps and AI systems that connect to your existing tools.")}</p>
       <div class="studio-hero-actions">
+        <a class="studio-text-link studio-package-jump" href="#package-builder">${l("Собрать пакет", "Build a package")} <span aria-hidden="true">↓</span></a>
         <a class="studio-text-link" href="${home}enterprise/" data-goal="enterprise_home">${l("Для компаний", "Enterprise projects")} <span aria-hidden="true">↗</span></a>
         <a class="studio-text-link" href="#work">${l("Смотреть работы", "View our work")} <span aria-hidden="true">↓</span></a>
       </div>

@@ -599,6 +599,9 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
   header .tools {gap:.15rem}
   header .tools button.menu, header .tools #theme {min-height:44px;min-width:44px}
 }
+@media (max-width:750px), (max-height:460px) and (orientation:landscape) {
+  .sheet > header {background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+}
 
 .st-draft {color:inherit;min-height:44px;display:flex;align-items:center;text-decoration:underline}
 .st-total .button {border-radius:.55rem}
@@ -617,14 +620,18 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 .st-mobile-summary {display:none}
 @media (max-width:700px) {
   .st-mobile-summary {
-    display:flex;position:sticky;top:3.35rem;z-index:2;align-items:center;
+    display:flex;position:sticky;top:calc(3.35rem + 1px);z-index:2;align-items:center;
     justify-content:space-between;gap:.65rem;padding:.35rem 0;
     background:var(--paper);border-block:1px solid var(--rule);margin-bottom:.9rem;
   }
   .st-mobile-summary p {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .3rem;line-height:1.3}
   .st-mobile-summary p span {font-size:.82rem;color:var(--sub)}
   .st-mobile-summary a {min-height:44px;display:inline-flex;align-items:center;flex:none;color:var(--accent);font-weight:600}
-  .st-order :is(input,textarea,button), #checkout-summary {scroll-margin-top:4rem}
+  .st-order :is(input,textarea,button), #checkout-summary {scroll-margin-top:var(--checkout-mobile-offset,3.5rem)}
+}
+@media(max-height:460px) and (orientation:landscape) {
+  .st-mobile-summary {position:static}
+  .st-order :is(input,textarea,button), #checkout-summary {scroll-margin-top:0}
 }
 
 .contact-hero.studio-contact-grid {

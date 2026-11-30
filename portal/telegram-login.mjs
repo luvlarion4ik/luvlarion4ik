@@ -78,9 +78,11 @@ export function createTelegramLogin({
   const lastHint = new Map();
   let ready = false;
 
-  const localeFor = (userId, inferred) => {
+  const localeFor = (userId, inferred, entryLanguage) => {
     const config = preferences.get(userId);
     if (config.language === 'ru' || config.language === 'en') return config.language;
+    if (entryLanguage) return entryLanguage;
+    if (config.entryLanguage === 'ru' || config.entryLanguage === 'en') return config.entryLanguage;
     return inferred || (config.profileLanguage === 'en' ? 'en' : 'ru');
   };
   const copyFor = userId => telegramCopy[localeFor(userId)];
@@ -91,8 +93,8 @@ export function createTelegramLogin({
     catch { /* Use the profile language for this interaction even if persistence fails. */ }
   }
 
-  function fromLocale(from) {
-    return localeFor(from.id, from.language_code ? telegramLocale(from.language_code) : undefined);
+  function fromLocale(from, entryLanguage) {
+    return localeFor(from.id, from.language_code ? telegramLocale(from.language_code) : undefined, entryLanguage);
   }
 
   async function telegram(method, body = {}) {
@@ -245,8 +247,8 @@ export function createTelegramLogin({
     return `${greet}\n\n${w.projectCount}: <b>${projects}</b>${unread ? ` · ${w.unread}: <b>${unread}</b>` : ''}${due ? ` · ${w.due}: <b>${due}</b>` : ''}\n${w.loginName}: ${login}`;
   }
 
-  async function showMenu(from, editId, withBanner = false) {
-    const lang = fromLocale(from);
+  async function showMenu(from, editId, withBanner = false, entryLanguage) {
+    const lang = fromLocale(from, entryLanguage);
     const w = telegramCopy[lang];
     const acc = account(from.id);
     if (withBanner && preferences.get(from.id).banners !== false) {
@@ -395,14 +397,14 @@ export function createTelegramLogin({
     await rememberLocale(from);
     const lang = fromLocale(from);
     const w = telegramCopy[lang];
-    if (growth.isMapAnswer(message)) {
+    const match = COMMAND.exec(message.text || '');
+    if (!match && growth.isMapAnswer(message)) {
       const prompted = message.reply_to_message.text.startsWith(growth.mapPromptMarker.en) ? 'en' : 'ru';
       const result = growth.analyse(message.text.slice(0, 2000), prompted);
       await telegram('sendMessage', { chat_id: from.id, text: result.text, link_preview_options: { is_disabled: true },
         ...(result.ok ? { reply_markup: growth.resultMarkup(result, prompted, supportUrl || accountUrl) } : {}) });
       return;
     }
-    const match = COMMAND.exec(message.text || '');
     if (!match) return;
     const [, command, target, payload] = match;
     if (target && target.toLowerCase() !== username.toLowerCase()) return;
@@ -434,6 +436,16 @@ export function createTelegramLogin({
       return;
     }
     if (command === 'start' && !payload) return showMenu(from, undefined, true);
+    const menu = /^menu(?:_(ru|en))?$/.exec(payload || '');
+    if (command === 'start' && menu) {
+      const [, entryLanguage] = menu;
+      const { language } = preferences.get(from.id);
+      if (entryLanguage && language !== 'ru' && language !== 'en') {
+        try { await preferences.save(from.id, { entryLanguage }); }
+        catch { /* The menu still opens in the requested language. */ }
+      }
+      return showMenu(from, undefined, true, entryLanguage);
+    }
     if (command === 'menu' || command === 'help') return showMenu(from);
     if (command !== 'start') return;
     const login = LOGIN_PAYLOAD.exec(payload);

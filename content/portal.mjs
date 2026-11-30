@@ -1,4 +1,5 @@
 import { esc } from './site.mjs';
+import { portalBotLink } from './profile.mjs';
 
 // Страница «Личный кабинет». Кабинет — отдельное приложение, поэтому до его запуска страница
 // честно называется предпросмотром, а вход включается одной строкой в content/site.json:
@@ -295,6 +296,7 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
         <p class="intro">${l('Следите за этапами проекта, согласовывайте версии и проверяйте счета.', 'Track project milestones, approve versions and check invoices.')}</p>
         ${actions}
         <div class="pt-account-help">
+          <a class="pt-link" href="${portalBotLink(lang)}" data-goal="bot">${l('Бот Devlarion', 'Devlarion bot')}</a>
           <a class="pt-link" href="${studioUrl}">${l('Открыть DevLarion Studio', 'Open DevLarion Studio')}</a>
           <a class="pt-link" href="${esc(tg)}">${l('Написать команде', 'Message the team')}</a>
           ${open ? '' : `<p class="pt-status">${l('Регистрация пока закрыта.', 'Registration has not opened yet.')}</p>`}

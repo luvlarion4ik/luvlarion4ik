@@ -7,6 +7,18 @@ export const identity = {
   portfolio: "https://luvlarion4ik.github.io/luvlarion4ik/",
   domains: {ru: "https://devlarion.ru/", en: "https://devlarion.com/"}
 };
+
+export const portalBotUrl = "https://t.me/devlarion_ai";
+
+export function portalBotLink(lang, intent = "menu") {
+  if (!["ru", "en"].includes(lang) || !["menu", "map"].includes(intent)) {
+    throw new Error("The portal bot link requires a supported language and entry point.");
+  }
+  const url = new URL(portalBotUrl);
+  url.searchParams.set("start", intent + "_" + lang);
+  return url.href;
+}
+
 export function siteBase(value = process.env.DEVLARION_SITE_URL ?? identity.portfolio) {
   const url = new URL(value);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {

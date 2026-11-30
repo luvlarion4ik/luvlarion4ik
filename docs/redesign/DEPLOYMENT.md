@@ -31,6 +31,10 @@ node scripts/preview-redesign.mjs ../studio --demo
 
 Старый `deploy/deploy.sh` указывает на классическую структуру и копирует `docs/`. Для стенда подготовьте оба корня из `dist/` и отдельный бандл Studio. Текущий `nginx-devlarion-com.conf` направляет `/account/` в общий кабинет на `.ru`. Маркетинг и демо собираются на английском для `.com`. Выкладку в production согласовывает владелец.
 
+Для локального комплекта релиза выполните `node scripts/stage-redesign-release.mjs /path/to/new-directory` в ветке с зафиксированными изменениями. Команда атомарно создаёт `release/` из текущего коммита и записывает SHA-256 файлов в `manifest.json`. В комплект входят `dist/ru`, `dist/en`, дерево `runtime` с общим `content` и исходники PNG в `telegram-emoji`. Для стендовых адресов действуют `DEVLARION_RU_URL`, `DEVLARION_EN_URL`, `DEVLARION_STUDIO_URL` и `DEVLARION_PORTAL_URL`.
+
+При размещении сохраняйте соседство `runtime/portal` и `runtime/content`, которое нужно кабинету для списка пакетов. Проверьте обновлённый runtime кабинета и бота до размещения публичных ссылок `menu_ru` и `menu_en`. Установщик `deploy/setup-portal.sh` копирует только каталог `portal`; новый комплект уже содержит его зависимости. Для проверки входа используйте GET `/account/`. Studio выпускается из своего репозитория.
+
 ## Резерв и откат
 
 1. Перед стендом запишите версии кода, активные пути корней и копии конфигураций nginx/systemd. Снимите отдельные защищённые резервные копии `PORTAL_DATA`, `ORDERS_DATA_DIR` и `STUDIO_TRIAL_DATA_DIR`. Выгрузки клиентских данных держите вне Git.

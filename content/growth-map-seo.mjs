@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { esc, site } from "./site.mjs";
 import { estimator, serviceRate } from "./pricing.mjs";
+import { portalBotLink } from "./profile.mjs";
 
 const context = createContext({ window: {} });
 for (const name of ["gm-copy.js", "gm-catalog.js", "gm-engine.js"]) {
@@ -103,7 +104,7 @@ export function renderGrowthMapSeoPage(lang, route, { home }) {
       <div><p class="label">${l("Теряет в месяц", "Lost each month")}</p><p class="gm-seo-sum">≈ ${money(Math.round(e.now.leaking / 100) * 100)}</p><p>${l(`≈ ${Math.round(e.now.lostLeads)} заявок остаются без ответа`, `≈ ${Math.round(e.now.lostLeads)} enquiries go unanswered`)}</p></div>
       ${example.leaks.length ? `<div><p class="label">${l("Где уходят заявки", "Where enquiries get lost")}</p><ul>${example.leaks.map(block => `<li>${esc(block.title[lang])}</li>`).join("")}</ul></div>` : ""}
     </div>
-    <div class="actions"><a class="button" href="${link}" data-goal="gm_seo_open">${l("Посчитать свой бизнес", "Calculate my business")}</a><a class="ghost" href="https://t.me/devlarion_ai?start=map_${lang}">${l("Спросить в Telegram-боте", "Ask the Telegram bot")}</a></div>
+    <div class="actions"><a class="button" href="${link}" data-goal="gm_seo_open">${l("Посчитать свой бизнес", "Calculate my business")}</a><a class="ghost" href="${portalBotLink(lang, "map")}">${l("Спросить в Telegram-боте", "Ask the Telegram bot")}</a></div>
     <h2>${l("Три способа вернуть деньги", "Three ways to win it back")}</h2>
     <div class="gm-seo-paths">${["base", "boost", "auto"].map(key => `<div><b>${variantName[key]}</b><strong>${pct(e[key].growth)}</strong><span>${l("к выручке", "revenue")}</span>${e[key].payback ? `<span>${l(`окупается ≈ за ${e[key].payback} мес.`, `pays back in ≈ ${e[key].payback} mo`)}</span>` : ""}</div>`).join("")}</div>
     <h2>${l("Что обычно помогает", "What usually helps")}</h2>

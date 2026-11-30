@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { portalBotLink } from '../content/profile.mjs';
 
 async function listen(server) {
   server.listen(0, '127.0.0.1');
@@ -277,6 +278,30 @@ test('portal profile login, requests and Telegram menu', async t => {
   assert.equal(messages.slice(rejected).filter(m => m.chat_id === 4243 && m.method === 'sendPhoto').length, 1);
   assert.deepEqual(fallback.reply_markup, welcome.reply_markup);
 
+  // Marketing menu links open the welcome flow, including when a map prompt is open.
+  for (const [user, lang, profile, menuText, banner] of [
+    [4250, 'ru', 'en-US', 'Зарегистрируйтесь', 'banner.jpg'],
+    [4251, 'en', 'ru-RU', 'Create an account', 'banner-en.jpg'],
+  ]) {
+    const url = new URL(portalBotLink(lang));
+    const payload = url.searchParams.get('start');
+    assert.equal(url.pathname, '/devlarion_ai');
+    assert.equal(payload, 'menu_' + lang);
+    assert.equal(new URL(portalBotLink(lang, 'map')).searchParams.get('start'), 'map_' + lang);
+    const beforeEntry = messages.length;
+    message(user, '/start ' + payload, 'web_visitor', profile, {
+      reply_to_message: { text: 'Describe the business in one message', from: { is_bot: true } },
+    });
+    const entry = await since(beforeEntry, user,
+      item => item.text?.includes(menuText) && buttons(item).some(button => button.callback_data === 'settings'), 'localized web menu');
+    assert.ok(!entry.reply_markup.force_reply);
+    assert.equal(messages.slice(beforeEntry).find(item => item.chat_id === user && item.method === 'sendPhoto')?.photo,
+      checksum(await readFile(new URL('../portal/' + banner, import.meta.url))));
+    const followUp = messages.length;
+    message(user, '/menu', 'web_visitor', profile);
+    await since(followUp, user, item => item.text?.includes(menuText), 'web language default persists into later menus');
+  }
+
   // Default from the Telegram profile and manual override on a guest.
   const enLinked = messages.length;
   message(1002, '/start', 'old_handle', 'en-US');
@@ -298,6 +323,12 @@ test('portal profile login, requests and Telegram menu', async t => {
     checksum(await readFile(new URL('../portal/banner-en.jpg', import.meta.url))));
   assert.ok(buttons(enGuest).some(item => item.url === account + '?mode=register'));
   assert.ok(commandSets.some(set => set.scope.type === 'chat' && set.scope.chat_id === guest && set.commands.some(command => command.description === 'Choose a language')));
+
+  const explicitEntry = messages.length;
+  message(guest, '/start menu_ru', 'guest', 'ru-RU');
+  await since(explicitEntry, guest, item => item.text?.includes('Create an account to get started'), 'web menu respects chosen language');
+  assert.equal(messages.slice(explicitEntry).find(item => item.chat_id === guest && item.method === 'sendPhoto')?.photo,
+    checksum(await readFile(new URL('../portal/banner-en.jpg', import.meta.url))));
 
   const settings = messages.length;
   message(guest, '/start settings', 'guest', 'ru-RU');

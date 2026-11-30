@@ -24,6 +24,16 @@
   [data-variant^="share"] h1 {font-size:4.35vw}
   [data-variant^="share"] .caption {font-size:1.9vw}
   [data-variant^="share"]::before {display:none}
+  [data-variant^="bot-"] .art {inset:0 0 0 auto;width:56%;object-position:75% center}
+  [data-variant^="bot-"] .copy {width:54vw}
+  [data-variant^="bot-"] h1 {font-size:clamp(34px,5.5vw,85px)}
+  [data-variant^="bot-"] .address {margin-top:3.25vh}
+  [data-variant^="bot-welcome"] {background:#f5eee6;color:#211d1a}
+  [data-variant^="bot-welcome"]::before {background:linear-gradient(90deg,#f5eee6 41%,#f5eee600 62%)}
+  [data-variant^="bot-welcome"] .caption {color:#625045}
+  [data-variant^="bot-welcome"] .address {color:#914528}
+  [data-variant^="bot-account"] {background:#1e2020}
+  [data-variant^="bot-account"]::before {background:linear-gradient(90deg,#1e2020 41%,#1e202000 62%)}
 </style>
 </head>
 <body>
@@ -48,13 +58,20 @@ const variants = {
   'enterprise-en': ['studio', 'Enterprise<br>AI systems', 'Pilots, deployment and integrations', 'devlarion.com/private-ai'],
   share: ['orient-compact', 'Цифровые продукты<br>для бизнеса', 'Сайты, приложения и интеграции', 'devlarion.ru'],
   'share-en': ['orient-compact', 'Digital products<br>for business', 'Websites, apps and integrations', 'devlarion.com'],
+  'bot-welcome': ['ready-copper', 'Devlarion<br>в Telegram', 'Сайты, боты и автоматизация', 'devlarion.ru'],
+  'bot-welcome-en': ['ready-copper', 'Devlarion<br>on Telegram', 'Websites, bots and automation', 'devlarion.com'],
+  'bot-account': ['midnight', 'Ваши<br>проекты', 'Счета, этапы и поддержка', 'devlarion.ru/cabinet'],
+  'bot-account-en': ['midnight', 'Your<br>projects', 'Invoices, milestones and support', 'devlarion.com/cabinet'],
 };
 const variant = Object.hasOwn(variants, location.hash.slice(1)) ? location.hash.slice(1) : 'studio';
 const [art, title, caption, address] = variants[variant];
 document.documentElement.lang = variant.endsWith('-en') ? 'en' : 'ru';
 document.querySelector('article').dataset.variant = variant;
-const artFolder = variant.startsWith('share') ? 'work/' : 'brand/telegram/';
+const artFolder = variant.startsWith('share') ? 'work/' : variant.startsWith('bot-') ? 'brand/themes/' : 'brand/telegram/';
 document.querySelector('.art').src = '../assets/' + artFolder + art + '.webp';
+if (variant.startsWith('bot-welcome')) {
+  document.querySelector('.logo').src = '../assets/brand/logo-horizontal-copper.svg';
+}
 document.querySelector('h1').innerHTML = title;
 document.querySelector('.caption').textContent = caption;
 document.querySelector('.address').textContent = address;

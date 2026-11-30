@@ -81,6 +81,7 @@
 .package-builder-option:hover strong, .package-builder-option:has(input:checked) strong { color: var(--accent); }
 .package-builder-option [data-option-included] { color: var(--accent); }
 .package-builder .package-builder-submit { justify-self: start; min-height: 46px; }
+.studio-package-hero .studio-package-jump {display:none;color:var(--accent)}
 
 @media (max-width: 950px) {
   .studio-hero-area .studio-package-hero { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-block: 1.65rem 1.4rem; }
@@ -96,4 +97,20 @@
   .package-builder { border-radius: var(--r2); }
   .package-builder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .8rem; }
   .package-builder .package-builder-submit { justify-self: stretch; justify-content: space-between; }
+}
+
+@media (max-width:679px) and (max-height:680px) {
+  .studio-package-hero .studio-package-jump {display:inline-flex}
+  .studio-package-hero .studio-hero-actions {column-gap:.65rem}
+}
+
+@media (min-width:680px) and (max-width:950px) and (max-height:520px) and (orientation:landscape) {
+  .studio-hero-area .studio-package-hero {
+    grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:1rem;padding-block:.95rem;
+  }
+  .studio-package-hero .studio-hero-copy h1 {font-size:clamp(1.8rem,4.3vw,2.4rem)}
+  .studio-package-hero .studio-hero-copy p {font-size:.94rem}
+  .package-builder {gap:.55rem;padding:.85rem}
+  .package-builder-head {--total-width:7rem}
+  .package-builder-head h2 {font-size:1.28rem}
 }
