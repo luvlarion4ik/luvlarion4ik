@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "id": "devlarion-studio",
+  "name": "DevLarion Studio",
+  "theme": "studio",
+  "pages": [
+    {
+      "id": "home",
+      "title": "Главная",
+      "path": "/",
+      "blocks": [
+        {
+          "id": "studio-header",
+          "type": "Header",
+          "props": {
+            "title": "DevLarion Studio",
+            "text": "",
+            "variant": "classic",
+            "background": "#ffffff",
+            "color": "#201a42",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "Смотреть демо",
+            "showBuyButton": true,
+            "items": "Студия|home\nРесторанное демо|menu",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "menu"
+          }
+        },
+        {
+          "id": "studio-hero",
+          "type": "Hero",
+          "props": {
+            "title": "Цифровые продукты с характером",
+            "text": "НЕЗАВИСИМАЯ ПРОДУКТОВАЯ СТУДИЯ\nПроектируем сайты, сервисы и интерфейсы. От первого прототипа до запуска.",
+            "variant": "split",
+            "background": "#f5f4ff",
+            "color": "#201a42",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "/media/studio.webp",
+            "video": "",
+            "buttonLabel": "Смотреть демо",
+            "showBuyButton": true,
+            "items": "",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "menu"
+          }
+        },
+        {
+          "id": "studio-work",
+          "type": "Catalog",
+          "props": {
+            "title": "Что мы делаем",
+            "text": "Проектирование, разработка и прототипирование",
+            "variant": "grid",
+            "background": "#ffffff",
+            "color": "#201a42",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "",
+            "showBuyButton": false,
+            "items": "Сайты и сервисы|0||Адаптивные сайты и интерфейсы для повседневных задач.\nДизайн продукта|0||Пользовательские сценарии, дизайн-системы и прототипы.\nИнтерактивное демо|0|/media/hero.webp|Ресторанное меню с корзиной и оформлением заказа.",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        },
+        {
+          "id": "studio-footer",
+          "type": "Footer",
+          "props": {
+            "title": "DevLarion Studio",
+            "text": "Дизайн и разработка цифровых продуктов",
+            "variant": "classic",
+            "background": "#201a42",
+            "color": "#fbf8f2",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "",
+            "showBuyButton": true,
+            "items": "Студия|home\nРесторанное демо|menu",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "menu",
+      "title": "Ресторанное меню",
+      "path": "/restaurant",
+      "theme": "restaurant",
+      "blocks": [
+        {
+          "id": "food-header",
+          "type": "Header",
+          "props": {
+            "title": "Тёплый стол",
+            "text": "",
+            "variant": "classic",
+            "background": "#fffdf8",
+            "color": "#251d19",
+            "hideOnMobile": false,
+            "sticky": true,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "Корзина",
+            "showBuyButton": true,
+            "items": "Студия|home\nМеню|menu#catalog\nЗаказ|checkout",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "checkout"
+          }
+        },
+        {
+          "id": "food-hero",
+          "type": "Hero",
+          "props": {
+            "title": "Паназия для тёплых встреч",
+            "text": "ПАНАЗИАТСКАЯ КУХНЯ\nНасыщенный том-ям, пышные бао и блюда, которыми хочется делиться.",
+            "variant": "split",
+            "background": "#fbf8f2",
+            "color": "#251d19",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "/media/hero.webp",
+            "video": "",
+            "buttonLabel": "Открыть меню",
+            "showBuyButton": true,
+            "items": "",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "#catalog"
+          }
+        },
+        {
+          "id": "catalog",
+          "type": "Catalog",
+          "props": {
+            "title": "Меню",
+            "text": "Любимые блюда нашей кухни",
+            "variant": "grid",
+            "background": "#fbf8f2",
+            "color": "#251d19",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "В корзину",
+            "showBuyButton": true,
+            "items": "Том-ям с креветками|690|/media/tomyam.webp|Кокосовый бульон, лайм и красный чили\nБао с курицей|490|/media/bao.webp|Паровая булочка, огурец и маринованные овощи\nСалат с эдамаме|420|/media/salad.webp|Хрустящая зелень и кунжутная заправка",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        },
+        {
+          "id": "food-footer",
+          "type": "Footer",
+          "props": {
+            "title": "Тёплый стол",
+            "text": "Ежедневно с 12:00 до 22:00",
+            "variant": "classic",
+            "background": "#25201c",
+            "color": "#fbf8f2",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "",
+            "showBuyButton": true,
+            "items": "Студия|home\nМеню|menu#catalog\nЗаказ|checkout",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "checkout",
+      "title": "Оформление заказа",
+      "path": "/restaurant/order",
+      "theme": "restaurant",
+      "blocks": [
+        {
+          "id": "order-header",
+          "type": "Header",
+          "props": {
+            "title": "Тёплый стол",
+            "text": "",
+            "variant": "classic",
+            "background": "#fffdf8",
+            "color": "#251d19",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "К меню",
+            "showBuyButton": true,
+            "items": "Студия|home\nМеню|menu#catalog\nЗаказ|checkout",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "menu"
+          }
+        },
+        {
+          "id": "cart",
+          "type": "Cart",
+          "props": {
+            "title": "Ваш заказ",
+            "text": "Проверьте состав заказа и укажите контакты.",
+            "variant": "summary",
+            "background": "#fbf8f2",
+            "color": "#251d19",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "Оформить заказ",
+            "showBuyButton": true,
+            "items": "",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        },
+        {
+          "id": "order-footer",
+          "type": "Footer",
+          "props": {
+            "title": "Тёплый стол",
+            "text": "Ежедневно с 12:00 до 22:00",
+            "variant": "classic",
+            "background": "#25201c",
+            "color": "#fbf8f2",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "",
+            "showBuyButton": true,
+            "items": "Студия|home\nМеню|menu#catalog\nЗаказ|checkout",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        }
+      ]
+    }
+  ]
+}

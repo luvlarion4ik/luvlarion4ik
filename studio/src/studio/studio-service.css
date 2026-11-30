@@ -1,0 +1,35 @@
+.ds-service { background: #e8ecdb; }
+.ds-service-inner { padding-block: clamp(43px, 6vw, 85px); }
+.ds-service-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .75fr); gap: 14px 40px; align-items: end; margin-bottom: 26px; }
+.ds-service-intro h2 { margin-top: 7px; }
+.ds-service-intro > p { max-width: 490px; padding-bottom: 3px; color: var(--ds-muted); font-size: clamp(15px, 1.2vw, 17px); line-height: 1.55; }
+.ds-support-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; border-radius: 9px; background: #242e22; color: #f5f8ea; }
+.ds-support-stages article { display: flex; align-items: start; gap: 10px; padding: clamp(14px, 2vw, 24px); }
+.ds-support-stages article + article { border-left: 1px solid #525e47; }
+.ds-support-stages svg { flex: none; margin-top: 2px; color: #ddf16d; }
+.ds-support-stages h3 { font-size: 17px; line-height: 1.2; }
+.ds-support-stages p { margin-top: 5px; color: #e1e7d5; font-size: 14px; }
+.ds-service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.ds-service-grid article { padding: clamp(13px, 2vw, 23px); border: 1px solid #d1dac2; border-radius: 8px; background: #f3f5eb; }
+.ds-service-icon { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 7px; background: #e3eccf; color: #3c5429; }
+.ds-service-grid h3 { margin-block: 9px 4px; font-size: clamp(17px, 1.8vw, 23px); line-height: 1.1; letter-spacing: -.032em; }
+.ds-service-grid p, .ds-service-foot details > p { color: var(--ds-muted); font-size: 14px; }
+.ds-service-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 15px 24px; align-items: start; margin-top: 15px; }
+.ds-service-foot details { min-width: 0; padding: 11px 12px; border: 1px solid #d1dac2; border-radius: 8px; background: #f3f5eb; }
+.ds-service-foot summary { display: flex; gap: 8px; justify-content: space-between; align-items: center; font-weight: 680; list-style: none; cursor: pointer; }
+.ds-service-foot summary::-webkit-details-marker { display: none; }
+.ds-service-foot summary svg { flex: none; }
+.ds-service-foot details[open] summary svg { transform: rotate(180deg); }
+.ds-service-foot details ul { display: grid; gap: 7px; margin-block: 10px; padding: 0; font-size: 14px; list-style: none; }
+.ds-service-foot details li { display: flex; gap: 6px; align-items: start; }
+.ds-service-foot details li svg { flex: none; margin-top: 3px; color: #466323; }
+.ds-service-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+@media (max-width: 850px) {
+  .ds-service-intro, .ds-service-foot { grid-template-columns: minmax(0, 1fr); }
+  .ds-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .ds-service-grid, .ds-support-stages { grid-template-columns: minmax(0, 1fr); }
+  .ds-support-stages article + article { border-left: 0; border-top: 1px solid #525e47; }
+  .ds-service-intro { margin-bottom: 15px; }
+}

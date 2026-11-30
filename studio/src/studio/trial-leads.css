@@ -1,0 +1,9 @@
+.sx-live-lead-form { display: grid; gap: 10px; width: 100%; }
+.sx-live-lead-form label { display: grid; gap: 5px; color: var(--site-muted); font-size: 13px; }
+.sx-live-lead-form input, .sx-live-lead-form textarea { width: 100%; min-width: 0; border: 1px solid var(--site-line); border-radius: 8px; padding: 10px 11px; background: var(--site-paper); color: var(--site-ink); font: inherit; }
+.sx-live-lead-form textarea { resize: vertical; }
+.sx-live-lead-form button { justify-self: start; }
+.sx-live-lead-form button:disabled { cursor: default; opacity: .7; }
+.sx-live-lead-form [role='status'] { display: flex; align-items: center; gap: 7px; }
+.sx-live-lead-form .sx-live-lead-error { color: #8a3b2d; }
+@media (max-width: 520px) { .sx-live-lead-form button { width: 100%; justify-content: center; } }

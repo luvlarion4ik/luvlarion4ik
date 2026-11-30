@@ -1,0 +1,27 @@
+[Unit]
+Description=DevLarion Studio API
+After=network-online.target devlarion-portal.service
+Wants=network-online.target
+
+[Service]
+User=devlarion
+Group=devlarion
+WorkingDirectory=/opt/devlarion/studio-current
+Environment=STUDIO_PORT=4178
+Environment=STUDIO_PUBLIC_ORIGIN=https://studio.devlarion.ru
+Environment=STUDIO_ACCOUNT_UPSTREAM=http://127.0.0.1:4177
+Environment=STUDIO_TRIAL_DATA_DIR=/var/lib/devlarion-studio/trials
+EnvironmentFile=-/etc/devlarion-studio.env
+ExecStart=/usr/local/bin/node studio-server/server.mjs
+StateDirectory=devlarion-studio
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

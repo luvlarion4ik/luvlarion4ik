@@ -118,7 +118,7 @@ export function createStudioAccount({ origin, cabinetUrl, dev, findClient, proje
       const me = currentClient(key);
       if (!me) return reply(res, 200, { authenticated: false }, key ? { 'Set-Cookie': cookie(sessionName, '', 0) } : {});
       const displayName = typeof me.client.name === 'string' ? me.client.name.trim().slice(0, 80) : '';
-      return reply(res, 200, { authenticated: true, ...(displayName && { displayName }), supportUrl });
+      return reply(res, 200, { authenticated: true, accountId: digest('studio-account:' + me.client.id).slice(0, 32), ...(displayName && { displayName }), supportUrl });
     }
 
     if (url.pathname === loginUrl.pathname) {

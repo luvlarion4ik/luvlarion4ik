@@ -1,0 +1,51 @@
+.lc { min-height: 100svh; background: #f5f4ec; color: #222a22; font: 16px/1.5 system-ui, sans-serif; padding-bottom: 4rem; }
+.lc *, .lc *::before, .lc *::after { box-sizing: border-box; }
+.lc h1, .lc h2, .lc h3, .lc p { margin: 0; }
+.lc a { color: inherit; }
+.lc button, .lc input { font: inherit; }
+.lc button { cursor: pointer; }
+.lc button:disabled { opacity: .55; cursor: default; }
+.lc a:focus-visible, .lc button:focus-visible, .lc input:focus-visible { outline: 3px solid #50743e; outline-offset: 3px; }
+.lc-top { border-bottom: 1px solid #d1d4c9; }
+.lc-top > div, .lc-wrap { width: min(calc(100% - 48px), 1080px); margin: auto; }
+.lc-top > div { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.lc-top a, .lc-back, .lc-store-link, .lc-online { display: inline-flex; align-items: center; gap: .5rem; }
+.lc-top a { font-weight: 700; text-decoration: none; letter-spacing: -.035em; }
+.lc-top .lc-account { font-weight: 500; letter-spacing: normal; }
+.lc-top .lc-account, .lc-back, .lc-privacy, .lc time, .lc small { font-size: .84rem; color: #535d4f; }
+.lc-back { margin-top: 24px; text-decoration: none; }
+.lc-heading { margin: 24px 0 30px; }
+.lc-heading p { color: #526248; }
+.lc-heading h1 { font: normal clamp(2.6rem, 6vw, 4.6rem)/1.1 Georgia, serif; letter-spacing: -.05em; }
+.lc-layout { display: grid; grid-template-columns: minmax(250px, .66fr) minmax(0, 1.35fr); align-items: start; gap: clamp(20px, 3vw, 42px); }
+.lc-shop, .lc-inbox, .lc-empty-start { border: 1px solid #d1d4c9; background: #fffef8; border-radius: 14px; overflow: hidden; }
+.lc-shop-body, .lc-inbox, .lc-empty-start { padding: clamp(16px, 2.6vw, 32px); }
+.lc-photo { height: 145px; }
+.lc-photo img { height: 100%; width: 100%; display: block; object-fit: cover; object-position: 50% 53%; }
+.lc-online { color: #426242; font-size: .85rem; font-weight: 650; }
+.lc-price, .lc-share { display: grid; gap: 6px; margin-top: 18px; }
+.lc label { font-size: .91rem; font-weight: 600; }
+.lc-price > div, .lc-share > div { display: flex; gap: 6px; }
+.lc input { width: 100%; min-width: 0; border: 1px solid #bfc5b6; color: inherit; background: #fff; border-radius: 6px; padding: 8px 10px; }
+.lc button { border: 1px solid #bfc5b6; background: #eff1e6; border-radius: 6px; padding: 6px 10px; min-height: 40px; color: inherit; }
+.lc-store-link { width: fit-content; font-size: .93rem; margin-top: 10px; text-underline-offset: 3px; }
+.lc-inbox > header, .lc-inbox li > div { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+.lc-inbox h2 { font-size: clamp(1.2rem, 3vw, 1.6rem); letter-spacing: -.035em; }
+.lc-inbox h2 span { font-size: .82em; color: #65715e; }
+.lc-inbox ul { list-style: none; padding: 0; margin: 20px 0; }
+.lc-inbox li { border-top: 1px solid #dcdfd3; padding: 15px 0; }
+.lc-inbox h3 { font-size: 1.03rem; }
+.lc-contact { overflow-wrap: anywhere; }
+.lc time { white-space: nowrap; }
+.lc-zero { padding: 38px 0; }
+.lc-zero h3, .lc-empty-start h2 { margin: 8px 0 4px; }
+.lc-zero p { max-width: 35em; }
+.lc-privacy { border-top: 1px solid #dcdfd3; padding-top: 14px; }
+.lc-notice { padding: 12px 0; }
+@media (max-width: 700px) {
+  .lc-layout { grid-template-columns: 1fr; }
+  .lc-inbox { grid-row: 1; }
+  .lc-top > div, .lc-wrap { width: calc(100% - 32px); }
+  .lc-top span { text-align: right; }
+  .lc-heading { margin: 16px 0 22px; }
+}

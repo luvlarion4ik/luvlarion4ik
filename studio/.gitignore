@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.playwright-cli/
+dist-north-max/
+output/
+.studio-data/
+.env.local

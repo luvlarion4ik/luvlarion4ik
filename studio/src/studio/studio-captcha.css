@@ -1,0 +1,40 @@
+.ds-login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 0;
+}
+
+.ds-captcha-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: #181b1780;
+}
+
+.ds-captcha-card {
+  position: static;
+  display: grid;
+  gap: 15px;
+  width: min(420px, 100%);
+  margin: 0;
+  padding: 23px clamp(10px, calc((100vw - 300px) / 2), 24px);
+  color: #181b17;
+  border: 0;
+  border-radius: 14px;
+  background: #f4f3ec;
+  box-shadow: 0 12px 42px #181b1724;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.ds-captcha-card :is(h1, h2, p) { margin: 0; }
+.ds-captcha-card h1 { font-size: 32px; line-height: 1.12; }
+.ds-captcha-card h2 { font-size: 24px; line-height: 1.2; }
+.ds-captcha-card button:not(.ds-button) { justify-self: start; padding: 6px 0; border: 0; background: none; color: #3d4b2c; text-decoration: underline; }
+.ds-captcha-card :is(button, a):focus-visible { outline: 2px solid #466323; outline-offset: 4px; }
+.ds-captcha-card button:disabled { cursor: default; opacity: .6; }
+.ds-captcha-widget { min-height: 70px; }
+.ds-captcha-error { color: #922f26; }

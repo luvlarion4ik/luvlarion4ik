@@ -1,0 +1,151 @@
+.lc-config {
+  --lc-ink: #16342f;
+  --lc-muted: #566d66;
+  --lc-accent: #176d55;
+  --lc-line: #d8e6df;
+  --lc-card: #fff;
+  --lc-wash: #f2f8f4;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  color: var(--lc-ink);
+}
+.lc-config :is(h2,h3,p,dl,dd,fieldset) { margin: 0; }
+.lc-config :is(h2,h3,p,dd,small,span) { overflow-wrap: anywhere; }
+.lc-config :is(button,input,select,textarea,summary):focus-visible { outline: 2px solid var(--lc-accent); outline-offset: 3px; }
+.lc-title { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; }
+.lc-title svg { color: var(--lc-accent); flex: none; }
+.lc-title h2 { font-size: clamp(17px, 3.7vw, 23px); line-height: 1.23; letter-spacing: -.027em; }
+.lc-preset-preview { display: grid; gap: 9px; }
+.lc-preset-preview p { font-size: 13px; color: var(--lc-muted); }
+.lc-preset-preview dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 200px),1fr)); gap: 6px 12px; }
+.lc-preset-preview dl div { padding-top: 6px; border-top: 1px solid var(--lc-line); }
+.lc-preset-preview dt { font-size: 12px; font-weight: 700; color: var(--lc-muted); }
+.lc-preset-preview dd { font-size: 13px; line-height: 1.42; }
+.lc-setup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; }
+.lc-preset-button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  padding: 7px 10px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--lc-accent);
+  background: var(--lc-accent);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+.lc-first, .lc-summary, .lc-panel { min-width: 0; border: 1px solid var(--lc-line); border-radius: 14px; background: var(--lc-card); }
+.lc-first, .lc-summary { padding: 14px; }
+.lc-muted { color: var(--lc-muted); font-size: 12px; }
+.lc-first > .lc-muted:first-of-type { margin-bottom: 12px; }
+.lc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 204px), 1fr)); align-items: start; gap: 10px; }
+.lc-field { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.lc-field > span, .lc-choices legend { font-size: 12px; font-weight: 730; }
+.lc-field small { color: var(--lc-muted); font-size: 11px; line-height: 1.35; }
+.lc-field :is(input,select,textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #cbdcd2;
+  border-radius: 7px;
+  background: #fbfdfb;
+  color: var(--lc-ink);
+  font-size: 16px;
+}
+.lc-field textarea { resize: vertical; }
+.lc-choices { min-width: 0; padding: 0; border: 0; margin: 12px 0 4px; }
+.lc-choices legend { padding: 0 0 5px; }
+.lc-choices > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.lc-choices label, .lc-toggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 1px solid var(--lc-line);
+  border-radius: 7px;
+  color: var(--lc-ink);
+  background: var(--lc-wash);
+  font-size: 12px;
+}
+.lc-choices input, .lc-toggle input { flex: none; accent-color: var(--lc-accent); }
+.lc-toggle { margin: 8px 0; }
+.lc-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.lc-summary { background: var(--lc-wash); }
+.lc-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 177px), 1fr)); gap: 8px; }
+.lc-summary-grid > div { display: grid; gap: 2px; padding: 9px; border: 1px solid var(--lc-line); border-radius: 9px; background: white; }
+.lc-summary-grid strong { font-size: 14px; }
+.lc-summary-grid span { color: var(--lc-muted); font-size: 12px; line-height: 1.35; }
+.lc-panel > summary, .lc-module-note > summary { cursor: pointer; }
+.lc-panel > summary { display: flex; align-items: center; gap: 9px; padding: 11px 13px; min-height: 55px; list-style: none; }
+.lc-panel > summary::-webkit-details-marker { display: none; }
+.lc-panel > summary::after {
+  content: '+';
+  margin-inline-start: auto;
+  color: var(--lc-accent);
+  font-size: 19px;
+  font-weight: 650;
+}
+.lc-panel[open] > summary::after { content: '−'; }
+.lc-panel > summary strong, .lc-panel > summary small { display: block; }
+.lc-panel > summary strong { font-size: 14px; }
+.lc-panel > summary small { color: var(--lc-muted); font-size: 11px; }
+.lc-panel-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--lc-wash);
+  color: var(--lc-accent);
+}
+.lc-panel-inner { display: grid; gap: 10px; padding: 13px; border-top: 1px solid var(--lc-line); }
+.lc-module:not(:first-child) { padding-top: 9px; border-top: 1px solid var(--lc-line); }
+.lc-module-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(135px, .38fr); align-items: start; gap: 8px; }
+.lc-module-main h3 { font-size: 14px; line-height: 1.32; }
+.lc-module-main p { font-size: 12px; color: var(--lc-muted); }
+.lc-module-main .lc-field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lc-module-note { margin-top: 6px; border-radius: 8px; background: var(--lc-wash); }
+.lc-module-note > summary { padding: 6px 8px; color: var(--lc-accent); font-weight: 650; font-size: 12px; }
+.lc-module-note > .lc-fields { padding: 0 8px 8px; }
+.lc-config h3.lc-subtitle { display: flex; align-items: center; gap: 5px; font-size: 15px; margin-top: 4px; }
+.lc-dependencies { margin: 0; padding-inline-start: 20px; display: grid; gap: 5px; font-size: 13px; }
+.lc-dependencies small { display: block; color: var(--lc-muted); }
+@media (max-width: 445px) {
+  .lc-first, .lc-summary, .lc-panel-inner { padding: 10px; }
+  .lc-module-main { grid-template-columns: 1fr; gap: 5px; }
+  .lc-module-main .lc-field { max-width: 170px; }
+}
+.lc-title .lc-jump {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--lc-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 445px) {
+  .lc-title { flex-wrap: wrap; }
+  .lc-title .lc-jump { margin-inline-start: 24px; }
+}

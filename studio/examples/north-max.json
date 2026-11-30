@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "id": "north-max",
+  "name": "North Max",
+  "theme": "city",
+  "pages": [
+    {
+      "id": "app",
+      "title": "Мобильное приложение",
+      "path": "/app",
+      "blocks": [
+        {
+          "id": "north-max-app",
+          "type": "CityApp",
+          "props": {
+            "title": "North Max",
+            "text": "Что нужно сделать?",
+            "variant": "dashboard",
+            "background": "#f4f7f3",
+            "color": "#132d32",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "",
+            "showBuyButton": true,
+            "items": "",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "title": "Главная",
+      "path": "/",
+      "blocks": [
+        {
+          "id": "city-header",
+          "type": "Header",
+          "props": {
+            "title": "North Max",
+            "text": "",
+            "variant": "classic",
+            "background": "#fbfdfc",
+            "color": "#142e30",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "Подать заявку",
+            "showBuyButton": true,
+            "items": "Главная|home\nУслуги|home#services\nЗаявка|application",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "application"
+          }
+        },
+        {
+          "id": "city-hero",
+          "type": "Hero",
+          "props": {
+            "title": "Городские услуги в одном месте",
+            "text": "ЦИФРОВАЯ ПЛАТФОРМА ГОРОДА\nНайдите нужную службу и отправьте заявку прямо с сайта.",
+            "variant": "split",
+            "background": "#edf5f3",
+            "color": "#142e30",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "/media/city.webp",
+            "video": "",
+            "buttonLabel": "К услугам",
+            "showBuyButton": true,
+            "items": "",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "#services"
+          }
+        },
+        {
+          "id": "services",
+          "type": "Catalog",
+          "props": {
+            "title": "Городские услуги",
+            "text": "Выберите тему обращения",
+            "variant": "grid",
+            "background": "#fbfdfc",
+            "color": "#142e30",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "Подать заявку",
+            "showBuyButton": false,
+            "items": "ЖКХ и благоустройство|0||Сообщите о проблеме во дворе, доме или на улице.\nПодключение газа|0||Оставьте заявку на подключение или консультацию.\nТранспорт|0||Передайте вопрос о маршрутах, остановках или расписании.",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "application"
+          }
+        },
+        {
+          "id": "city-footer",
+          "type": "Footer",
+          "props": {
+            "title": "North Max",
+            "text": "Городские технологии и сервисы",
+            "variant": "classic",
+            "background": "#142e30",
+            "color": "#f4faf8",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "",
+            "showBuyButton": true,
+            "items": "Главная|home\nУслуги|home#services\nЗаявка|application",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "application",
+      "title": "Городская заявка",
+      "path": "/application",
+      "blocks": [
+        {
+          "id": "application-header",
+          "type": "Header",
+          "props": {
+            "title": "North Max",
+            "text": "",
+            "variant": "classic",
+            "background": "#fbfdfc",
+            "color": "#142e30",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "Подать заявку",
+            "showBuyButton": true,
+            "items": "Главная|home\nУслуги|home#services\nЗаявка|application",
+            "price": 0,
+            "columns": 3,
+            "targetPage": "application"
+          }
+        },
+        {
+          "id": "city-form",
+          "type": "Form",
+          "props": {
+            "title": "Подать городскую заявку",
+            "text": "Укажите тему обращения и контакт для ответа. Для демо используйте тестовые данные.",
+            "variant": "contact",
+            "background": "#edf5f3",
+            "color": "#142e30",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "Отправить заявку",
+            "showBuyButton": true,
+            "items": "Имя\nЭлектронная почта\nАдрес или район\nТема обращения\nОписание проблемы",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        },
+        {
+          "id": "application-footer",
+          "type": "Footer",
+          "props": {
+            "title": "North Max",
+            "text": "Городские технологии и сервисы",
+            "variant": "classic",
+            "background": "#142e30",
+            "color": "#f4faf8",
+            "hideOnMobile": false,
+            "sticky": false,
+            "transparent": false,
+            "image": "",
+            "video": "",
+            "buttonLabel": "",
+            "showBuyButton": true,
+            "items": "Главная|home\nУслуги|home#services\nЗаявка|application",
+            "price": 0,
+            "columns": 3,
+            "targetPage": ""
+          }
+        }
+      ]
+    }
+  ]
+}
