@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Check, ExternalLink, History, Inbox, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, ExternalLink, History, Images, Inbox, Palette, RotateCcw, Sparkles } from 'lucide-react'
+import AppDesign from './AppDesign'
+import AppMaterials from './AppMaterials'
+import { api, type AppState, type Settings, type Submission } from './appTypes'
 import './app-builder.css'
+import './app-panels.css'
 
-type Version = { n: number; at: string; prompt: string; summary: string }
-type Stage = 'queued' | 'writing' | 'checking' | 'fixing'
-type AppState = {
-  id: string; title: string; status: 'working' | 'ready' | 'failed'; error: string | null; current: number; versions: Version[]
-  stage: Stage | null; startedAt: string | null; queuePosition: number
-}
-type Submission = { at: string; form: string; fields: Record<string, string> }
 type Question = { id: string; text: string; choices: string[] }
+type Tab = 'preview' | 'design' | 'materials' | 'history' | 'leads'
 
 const storageKey = 'dl-studio-app'
 const examples = [
@@ -17,28 +15,35 @@ const examples = [
   'Страница мастера маникюра: портфолио в виде карточек, прайс и запись',
   'Лендинг онлайн-курса: программа по неделям, тарифы, форма заявки',
 ]
-const steps: { key: Stage; label: string }[] = [
+const steps = [
   { key: 'queued', label: 'В очереди' },
   { key: 'writing', label: 'Пишем страницы и код' },
   { key: 'checking', label: 'Проверяем безопасность и ошибки' },
 ]
 
-async function api(path: string, init?: RequestInit) {
-  const response = await fetch(path, { cache: 'no-store', credentials: 'same-origin', ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw Object.assign(new Error(typeof body.error === 'string' ? body.error : 'Что-то пошло не так.'), { status: response.status, code: body.code })
-  return body
-}
-
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
+/** Empty strings mean "cleared"; keep the object tidy before sending it. */
+function tidy(settings: Settings): Settings {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(settings)) {
+    if (value === '' || value === undefined) continue
+    if (key === 'palette' || key === 'contacts') {
+      const entries = Object.entries(value as Record<string, string>).filter(([, item]) => item)
+      if (entries.length) out[key] = Object.fromEntries(entries)
+    } else if (key === 'sections') { if ((value as string[]).length) out[key] = value } else out[key] = value
+  }
+  return out as Settings
+}
 
 export default function AppBuilder() {
   const [app, setApp] = useState<AppState | null>(null)
+  const [settings, setSettings] = useState<Settings>({})
   const [prompt, setPrompt] = useState('')
   const [error, setError] = useState('')
   const [needsLogin, setNeedsLogin] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [tab, setTab] = useState<'preview' | 'history' | 'leads'>('preview')
+  const [tab, setTab] = useState<Tab>('preview')
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [frame, setFrame] = useState(0)
   const [questions, setQuestions] = useState<Question[] | null>(null)
@@ -46,33 +51,39 @@ export default function AppBuilder() {
   const [asking, setAsking] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [notice, setNotice] = useState('')
+  const [themeNote, setThemeNote] = useState('')
+  const [doc, setDoc] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)
+  const appRef = useRef<AppState | null>(null)
   const baseTitle = useRef(typeof document === 'undefined' ? '' : document.title)
 
-  const load = useCallback(async (id: string) => {
+  const adopt = useCallback((next: AppState | null) => { appRef.current = next; setApp(next) }, [])
+
+  const load = useCallback(async (id: string, first = false) => {
     try {
       const next: AppState = await api(`/api/studio/apps/${id}`)
-      setApp(previous => {
-        if (previous?.status === 'working' && next.status === 'ready') {
-          setFrame(value => value + 1)
-          setNotice(`Версия ${next.current} готова`)
-          document.title = '✓ Версия готова · ' + baseTitle.current
-        }
-        return next
-      })
+      const previous = appRef.current
+      if (previous?.status === 'working' && next.status === 'ready') {
+        setFrame(value => value + 1)
+        setNotice(`Версия ${next.current} готова`)
+        document.title = '✓ Версия готова · ' + baseTitle.current
+      }
+      appRef.current = next
+      setApp(next)
+      if (first) setSettings(next.settings ?? {})
       if (next.status === 'working') timer.current = window.setTimeout(() => void load(id), 1500)
     } catch (caught) {
       const status = (caught as { status?: number }).status
       if (status === 401) setNeedsLogin(true)
-      else if (status === 404) { localStorage.removeItem(storageKey); setApp(null) }
+      else if (status === 404) { localStorage.removeItem(storageKey); adopt(null) }
       else setError((caught as Error).message)
     }
-  }, [])
+  }, [adopt])
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get('app')
     const id = requested && /^[0-9a-f-]{36}$/.test(requested) ? requested : localStorage.getItem(storageKey)
-    if (id) { localStorage.setItem(storageKey, id); void load(id) }
+    if (id) { localStorage.setItem(storageKey, id); void load(id, true) }
     return () => window.clearTimeout(timer.current)
   }, [load])
 
@@ -85,23 +96,18 @@ export default function AppBuilder() {
     return () => window.clearInterval(interval)
   }, [app?.status, app?.startedAt])
 
+  // The page is fetched and shown through srcdoc in a sandboxed frame: one self-contained document, no origin, no cookies.
+  useEffect(() => {
+    if (!app || !app.current) { setDoc(null); return }
+    let stale = false
+    void fetch(`/api/studio/apps/${app.id}/preview/`, { cache: 'no-store' }).then(response => response.ok ? response.text() : null).then(text => { if (!stale) setDoc(text) }).catch(() => { if (!stale) setDoc(null) })
+    return () => { stale = true }
+  }, [app?.id, app?.current, frame])
+
   useEffect(() => {
     if (tab !== 'leads' || !app) return
     void api(`/api/studio/apps/${app.id}/submissions`).then(result => setSubmissions(result.submissions ?? [])).catch(() => setSubmissions([]))
   }, [tab, app?.id])
-
-  function follow(next: AppState) {
-    localStorage.setItem(storageKey, next.id)
-    setApp(next)
-    setPrompt('')
-    setQuestions(null)
-    setAnswers({})
-    setNotice('')
-    document.title = baseTitle.current
-    setTab('preview')
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => void load(next.id), 1500)
-  }
 
   function fail(caught: unknown) {
     const failure = caught as { status?: number; message: string }
@@ -109,43 +115,87 @@ export default function AppBuilder() {
     else setError(failure.message)
   }
 
-  async function create(text: string) {
+  /** An empty draft is created the first time something needs a place to live: a photo, or the first build. */
+  const ensureApp = useCallback(async (): Promise<AppState> => {
+    if (appRef.current) return appRef.current
+    const created: AppState = await api('/api/studio/apps', { method: 'POST', body: JSON.stringify({ draft: true, settings: tidy(settings) }) })
+    localStorage.setItem(storageKey, created.id)
+    adopt(created)
+    return created
+  }, [adopt, settings])
+
+  function follow(next: AppState) {
+    localStorage.setItem(storageKey, next.id)
+    adopt(next)
+    setPrompt('')
+    setQuestions(null)
+    setAnswers({})
+    setNotice('')
+    setThemeNote('')
+    document.title = baseTitle.current
+    setTab('preview')
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => void load(next.id), 1500)
+  }
+
+  async function build(text: string) {
     setBusy(true)
     setError('')
-    try { follow(await api('/api/studio/apps', { method: 'POST', body: JSON.stringify({ prompt: text }) })) } catch (caught) { fail(caught) } finally { setBusy(false) }
+    try {
+      const current = await ensureApp()
+      await api(`/api/studio/apps/${current.id}/settings`, { method: 'POST', body: JSON.stringify({ settings: tidy(settings) }) })
+      follow(await api(`/api/studio/apps/${current.id}/turn`, { method: 'POST', body: JSON.stringify({ prompt: text }) }))
+    } catch (caught) { fail(caught) } finally { setBusy(false) }
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy || asking || prompt.trim().length < 8) return
-    if (app) {
-      setBusy(true)
-      setError('')
-      try { follow(await api(`/api/studio/apps/${app.id}/turn`, { method: 'POST', body: JSON.stringify({ prompt }) })) } catch (caught) { fail(caught) } finally { setBusy(false) }
-      return
-    }
-    // First prompt: a few short questions if something important is missing, then build.
+    if (app && app.versions.length > 0) { await build(prompt); return }
+    // First prompt: a short questionnaire first, then the build with the answers.
     setAsking(true)
     setError('')
     try {
       const result: { ready: boolean; questions: Question[] } = await api('/api/studio/apps/clarify', { method: 'POST', body: JSON.stringify({ prompt }) })
-      if (result.ready || result.questions.length === 0) await create(prompt)
-      else setQuestions(result.questions)
+      if (result.ready || result.questions.length === 0) await build(prompt)
+      else { setQuestions(result.questions); setTab('preview') }
     } catch (caught) {
       if ((caught as { status?: number }).status === 401) setNeedsLogin(true)
-      else await create(prompt)
+      else await build(prompt)
     } finally { setAsking(false) }
   }
 
   function buildWithAnswers() {
     const lines = (questions ?? []).map(question => answers[question.id]?.trim() ? `${question.text} ${answers[question.id].trim()}` : '').filter(Boolean)
-    void create(lines.length ? `${prompt.trim()}\n\nУточнения:\n${lines.join('\n')}` : prompt.trim())
+    void build(lines.length ? `${prompt.trim()}\n\nУточнения:\n${lines.join('\n')}` : prompt.trim())
+  }
+
+  function change(patch: Settings) {
+    setSettings(previous => ({ ...previous, ...patch }))
+    setThemeNote('')
+  }
+
+  async function applyInstant() {
+    if (!app) return
+    setBusy(true)
+    setError('')
+    try {
+      const result = await api(`/api/studio/apps/${app.id}/theme`, { method: 'POST', body: JSON.stringify({ settings: tidy(settings) }) })
+      adopt(result)
+      if (result.applied) { setFrame(value => value + 1); setThemeNote('Готово: цвета, шрифт и отступы обновлены. Посмотрите в предпросмотре.'); setTab('preview') }
+      else setThemeNote('Эта версия не умеет менять оформление на лету. Нажмите «Пересобрать с этими настройками».')
+    } catch (caught) { fail(caught) } finally { setBusy(false) }
+  }
+
+  async function rebuild() {
+    if (!app) return
+    await build('Примени обновлённые настройки оформления, разделов, контактов и тона. Сохрани то, что уже хорошо.')
   }
 
   async function rollback(version: number) {
     if (!app) return
     try {
-      setApp(await api(`/api/studio/apps/${app.id}/rollback`, { method: 'POST', body: JSON.stringify({ version }) }))
+      adopt(await api(`/api/studio/apps/${app.id}/rollback`, { method: 'POST', body: JSON.stringify({ version }) }))
       setFrame(value => value + 1)
       setTab('preview')
     } catch (caught) { setError((caught as Error).message) }
@@ -154,21 +204,26 @@ export default function AppBuilder() {
   function startOver() {
     localStorage.removeItem(storageKey)
     window.clearTimeout(timer.current)
-    setApp(null)
+    adopt(null)
+    setSettings({})
     setError('')
     setNotice('')
+    setQuestions(null)
     document.title = baseTitle.current
   }
 
   const working = app?.status === 'working'
+  const hasVersion = Boolean(app && app.current)
   const previewUrl = app && app.current ? `/api/studio/apps/${app.id}/preview/?v=${app.current}-${frame}` : null
   const stageIndex = app?.stage === 'fixing' ? 2 : Math.max(0, steps.findIndex(step => step.key === app?.stage))
+  const photos = app?.assets.filter(asset => asset.kind === 'photo').length ?? 0
+  const references = app?.assets.filter(asset => asset.kind === 'reference').length ?? 0
 
   if (needsLogin) {
     return (
       <main className="ab-page ab-login">
         <h1>Войдите, чтобы собирать приложения</h1>
-        <p>Вход нужен, чтобы сохранить ваши версии и заявки. Он займёт несколько секунд: вы уже входили в личный кабинет.</p>
+        <p>Вход нужен, чтобы сохранить ваши версии, фото и заявки. Он займёт несколько секунд: вы уже входили в личный кабинет.</p>
         <a className="ab-primary" href={`/?view=login&return=${encodeURIComponent('/?view=apps')}`}>Войти <ArrowRight size={18} aria-hidden="true" /></a>
       </main>
     )
@@ -178,7 +233,7 @@ export default function AppBuilder() {
     <main className="ab-page">
       <header className="ab-head">
         <a href="/" className="ab-back">← Студия</a>
-        <h1>{app ? app.title : 'Опишите приложение — соберём его'}</h1>
+        <h1>{app && app.versions.length ? app.title : 'Опишите приложение — соберём его'}</h1>
         {app && <button type="button" className="ab-ghost" onClick={startOver}>Новое приложение</button>}
       </header>
 
@@ -216,10 +271,16 @@ export default function AppBuilder() {
           {!working && notice && <p className="ab-done" role="status"><Check size={16} aria-hidden="true" /> {notice}. Посмотрите справа и напишите, что поправить.</p>}
           {app?.status === 'failed' && <p className="ab-error" role="alert">{app.error ?? 'Не получилось собрать версию.'} Предыдущая версия сохранена.</p>}
 
-          {!app && !questions && (
-            <ul className="ab-examples">
-              {examples.map(example => <li key={example}><button type="button" onClick={() => setPrompt(example)}>{example}</button></li>)}
-            </ul>
+          {!hasVersion && !questions && (
+            <>
+              <ul className="ab-examples">
+                {examples.map(example => <li key={example}><button type="button" onClick={() => setPrompt(example)}>{example}</button></li>)}
+              </ul>
+              <div className="ab-shortcuts">
+                <button type="button" onClick={() => setTab('materials')}><Images size={16} aria-hidden="true" /> Фото и примеры сайтов{photos + references > 0 ? ` · ${photos + references}` : ''}</button>
+                <button type="button" onClick={() => setTab('design')}><Palette size={16} aria-hidden="true" /> Оформление</button>
+              </div>
+            </>
           )}
 
           {questions && (
@@ -239,24 +300,25 @@ export default function AppBuilder() {
                     onChange={event => setAnswers(value => ({ ...value, [question.id]: event.target.value }))} />
                 </fieldset>
               ))}
+              <p className="ab-hint">Фото, примеры сайтов и оформление можно добавить справа до сборки. {photos + references > 0 ? `Уже загружено: ${photos + references}.` : ''}</p>
               {error && <p className="ab-error" role="alert">{error}</p>}
               <div className="ab-actions">
                 <button type="submit" className="ab-primary" disabled={busy}><Sparkles size={18} aria-hidden="true" /> Собрать с ответами</button>
-                <button type="button" className="ab-ghost" disabled={busy} onClick={() => void create(prompt.trim())}>Пропустить и собрать</button>
+                <button type="button" className="ab-ghost" disabled={busy} onClick={() => void build(prompt.trim())}>Пропустить и собрать</button>
               </div>
             </form>
           )}
 
           {!questions && (
             <form onSubmit={submit} className="ab-form">
-              <label htmlFor="ab-prompt">{app ? 'Что поменять?' : 'Что нужно сделать?'}</label>
+              <label htmlFor="ab-prompt">{hasVersion ? 'Что поменять?' : 'Что нужно сделать?'}</label>
               <textarea id="ab-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} rows={4} maxLength={4000}
-                placeholder={app ? 'Например: сделай кнопку записи крупнее и добавь блок с отзывами' : 'Расскажите, для кого приложение и что человек должен в нём делать'} />
+                placeholder={hasVersion ? 'Например: сделай кнопку записи крупнее и добавь фото салона в галерею' : 'Расскажите, для кого приложение и что человек должен в нём делать'} />
               {error && <p className="ab-error" role="alert">{error}</p>}
               <button type="submit" className="ab-primary" disabled={busy || asking || working || prompt.trim().length < 8}>
-                <Sparkles size={18} aria-hidden="true" /> {asking ? 'Читаем описание…' : app ? 'Собрать правку' : 'Собрать приложение'}
+                <Sparkles size={18} aria-hidden="true" /> {asking ? 'Читаем описание…' : hasVersion ? 'Собрать правку' : 'Собрать приложение'}
               </button>
-              {!app && <small className="ab-hint">Сначала Studio задаст несколько коротких вопросов, потом соберёт приложение.</small>}
+              {!hasVersion && <small className="ab-hint">Сначала Studio задаст несколько коротких вопросов, потом соберёт приложение.</small>}
             </form>
           )}
         </section>
@@ -264,13 +326,17 @@ export default function AppBuilder() {
         <section className="ab-stage" aria-label="Результат">
           <div className="ab-tabs" role="tablist">
             <button role="tab" aria-selected={tab === 'preview'} onClick={() => setTab('preview')}>Предпросмотр</button>
-            <button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')} disabled={!app}><History size={15} aria-hidden="true" /> Версии</button>
-            <button role="tab" aria-selected={tab === 'leads'} onClick={() => setTab('leads')} disabled={!app}><Inbox size={15} aria-hidden="true" /> Заявки</button>
+            <button role="tab" aria-selected={tab === 'design'} onClick={() => setTab('design')}><Palette size={15} aria-hidden="true" /> Оформление</button>
+            <button role="tab" aria-selected={tab === 'materials'} onClick={() => setTab('materials')}><Images size={15} aria-hidden="true" /> Материалы{photos + references > 0 ? ` (${photos + references})` : ''}</button>
+            <button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')} disabled={!app || app.versions.length === 0}><History size={15} aria-hidden="true" /> Версии</button>
+            <button role="tab" aria-selected={tab === 'leads'} onClick={() => setTab('leads')} disabled={!app || app.versions.length === 0}><Inbox size={15} aria-hidden="true" /> Заявки</button>
             {previewUrl && <a className="ab-open" href={previewUrl} target="_blank" rel="noopener">Открыть отдельно <ExternalLink size={14} aria-hidden="true" /></a>}
           </div>
-          {tab === 'preview' && (previewUrl
-            ? <iframe key={previewUrl} title="Предпросмотр приложения" src={previewUrl} sandbox="allow-scripts allow-forms allow-popups" className="ab-frame" />
-            : <div className="ab-empty"><p>{working ? 'Первая версия собирается…' : 'Здесь появится ваше приложение.'}</p></div>)}
+          {tab === 'preview' && (previewUrl && doc
+            ? <iframe key={previewUrl} title="Предпросмотр приложения" srcDoc={doc} sandbox="allow-scripts allow-forms allow-popups" className="ab-frame" />
+            : <div className="ab-empty"><p>{working ? 'Первая версия собирается…' : 'Здесь появится ваше приложение. Пока можно загрузить фото и выбрать оформление.'}</p></div>)}
+          {tab === 'design' && <AppDesign settings={settings} onChange={change} hasVersion={hasVersion} busy={busy} working={Boolean(working)} onInstant={() => void applyInstant()} onRebuild={() => void rebuild()} note={themeNote} />}
+          {tab === 'materials' && <AppMaterials app={app} ensureApp={ensureApp} setApp={adopt} active={tab === 'materials'} />}
           {tab === 'history' && app && (
             <ul className="ab-versions">
               {[...app.versions].reverse().map(version => (

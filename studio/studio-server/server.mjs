@@ -129,7 +129,7 @@ const apps = studioAppsMiddleware({
     model: process.env.STUDIO_APP_MODEL?.trim() || (clodexKey ? 'gpt-6.2-sol' : 'gpt-5.3-codex'),
   }),
 })
-const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_000 }, (request, response) => {
+const server = createServer({ headersTimeout: 10_000, requestTimeout: 60_000 }, (request, response) => {
   response.setHeader('X-Robots-Tag', 'noindex, nofollow')
   response.setHeader('X-Content-Type-Options', 'nosniff')
   if (!withinWriteLimit(request)) {

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
-import { studioAppsMiddleware, validateAppFiles } from './app-builder.mjs'
+import { responsesAppProvider, studioAppsMiddleware, validateAppFiles } from './app-builder.mjs'
 
 const goodFiles = [
   { path: 'index.html', content: '<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body><form id="f"><label>Имя <input name="name"></label></form><script src="platform.js"></script><script src="app.js"></script></body></html>' },
@@ -119,6 +119,11 @@ test('preview is sandboxed and platform.js is generated per app', async t => {
   assert.match(csp, /^sandbox allow-scripts/)
   assert.match(csp, /default-src 'none'/)
   assert.ok(!csp.includes('allow-same-origin'))
+  assert.ok(!csp.includes("'self'"))
+  const html = await page.text()
+  assert.ok(!/href="style\.css"|src="app\.js"|src="platform\.js"/.test(html), 'files are inlined')
+  assert.ok(html.includes('<style>body{font:16px system-ui}</style>'))
+  assert.ok(html.includes('Devlarion.form("zayavka"') && html.includes('window.Devlarion'))
   const script = await (await call(`/api/studio/apps/${created.id}/preview/platform.js`, { cookie: 'anonymous' })).text()
   assert.ok(script.includes(created.id) && script.includes('https://studio.example'))
   assert.equal((await call(`/api/studio/apps/${created.id}/preview/..%2Fapp.json`, { cookie: 'anonymous' })).status, 404)
@@ -215,4 +220,194 @@ test('form submissions notify the owner at most once per half minute', async t =
   assert.equal(notices.length, 2)
   assert.equal(notices[1].more, 2)
   assert.equal(notices[1].app.owner, 'alice')
+})
+
+const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)])
+const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 2)])
+const themedFiles = [
+  goodFiles[0],
+  { path: 'style.css', content: '/* dl-theme:start */\n:root{--dl-accent:#111111}\n/* dl-theme:end */\nbody{color:var(--dl-ink);background:var(--dl-bg);font-family:var(--dl-font)}' },
+  goodFiles[2],
+]
+
+async function upload(base, id, kind, body, { cookie = 'cookie-a', caption = '' } = {}) {
+  return fetch(`${base}/api/studio/apps/${id}/assets?kind=${kind}&caption=${encodeURIComponent(caption)}`, { method: 'POST', headers: { cookie, 'content-type': 'application/octet-stream' }, body })
+}
+
+test('a draft app takes photos, references and settings before the first build', async t => {
+  const seen = []
+  const { call, base, close } = await setup(async input => { seen.push(input); return { summary: 'ok', files: [{ path: 'index.html', content: '<img src="assets/photo-1.png" alt="Салон"><script src="platform.js"></script>' }, goodFiles[1]] } })
+  t.after(close)
+  const draft = await (await call('/api/studio/apps', { method: 'POST', body: { draft: true, settings: { style: 'warm', palette: { accent: '#C2410C' }, sections: ['about', 'prices'] } } })).json()
+  assert.equal(draft.status, 'draft')
+  assert.equal(draft.settings.palette.accent, '#c2410c')
+
+  assert.equal((await upload(base, draft.id, 'photo', Buffer.from('not an image at all, plain text bytes'))).status, 415)
+  assert.equal((await upload(base, draft.id, 'photo', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>'))).status, 415)
+  assert.equal((await upload(base, draft.id, 'logo', png)).status, 422)
+  assert.equal((await upload(base, draft.id, 'photo', png, { cookie: 'cookie-b' })).status, 404)
+  const withPhoto = await (await upload(base, draft.id, 'photo', png, { caption: 'Салон снаружи' })).json()
+  assert.deepEqual(withPhoto.assets, [{ name: 'photo-1.png', kind: 'photo', caption: 'Салон снаружи' }])
+  const withRef = await (await upload(base, draft.id, 'reference', jpeg, { caption: 'нравятся цвета' })).json()
+  assert.equal(withRef.assets.length, 2)
+  assert.equal(withRef.assets[1].name, 'ref-2.jpg')
+
+  const thumb = await call(`/api/studio/apps/${draft.id}/assets/ref-2.jpg`)
+  assert.equal(thumb.status, 200)
+  assert.equal(thumb.headers.get('content-type'), 'image/jpeg')
+  assert.equal((await call(`/api/studio/apps/${draft.id}/assets/ref-2.jpg`, { cookie: 'cookie-b' })).status, 404)
+  assert.equal((await call(`/api/studio/apps/${draft.id}/assets/..%2Fapp.json`)).status, 404)
+
+  assert.equal((await call(`/api/studio/apps/${draft.id}/turn`, { method: 'POST', body: { prompt: 'Сайт салона с записью' } })).status, 202)
+  await until(async () => (await (await call('/api/studio/apps/' + draft.id)).json()).status === 'ready')
+  const input = seen[0]
+  assert.equal(input.settings.style, 'warm')
+  assert.deepEqual(input.assets, [{ name: 'photo-1.png', caption: 'Салон снаружи' }])
+  assert.equal(input.references.length, 1)
+  assert.equal(input.references[0].caption, 'нравятся цвета')
+  assert.ok(input.references[0].data.length > 10)
+
+  const photoInPreview = await call(`/api/studio/apps/${draft.id}/preview/assets/photo-1.png`, { cookie: 'anonymous' })
+  assert.equal(photoInPreview.status, 200)
+  assert.equal(photoInPreview.headers.get('content-type'), 'image/png')
+  assert.equal((await call(`/api/studio/apps/${draft.id}/preview/assets/ref-2.jpg`, { cookie: 'anonymous' })).status, 404)
+
+  const removed = await (await call(`/api/studio/apps/${draft.id}/assets/photo-1.png`, { method: 'DELETE' })).json()
+  assert.deepEqual(removed.assets.map(item => item.name), ['ref-2.jpg'])
+  assert.equal((await call(`/api/studio/apps/${draft.id}/preview/assets/photo-1.png`, { cookie: 'anonymous' })).status, 404)
+})
+
+test('an app may only point at photos that were uploaded', () => {
+  const page = src => [{ path: 'index.html', content: `<img src="${src}" alt="">` }]
+  assert.deepEqual(validateAppFiles(page('assets/photo-1.jpg'), ['photo-1.jpg']), [])
+  assert.ok(validateAppFiles(page('assets/photo-9.jpg'), ['photo-1.jpg']).length)
+  assert.ok(validateAppFiles(page('assets/ref-1.jpg'), ['photo-1.jpg']).length)
+})
+
+test('uploads are capped by count and size', async t => {
+  const { call, base, close } = await setup(async () => ({ summary: 'ok', files: goodFiles }))
+  t.after(close)
+  const draft = await (await call('/api/studio/apps', { method: 'POST', body: { draft: true } })).json()
+  for (let i = 0; i < 4; i++) assert.equal((await upload(base, draft.id, 'reference', jpeg)).status, 201)
+  assert.equal((await upload(base, draft.id, 'reference', jpeg)).status, 422)
+  assert.equal((await upload(base, draft.id, 'photo', Buffer.concat([jpeg, Buffer.alloc(7 * 1024 * 1024)]))).status, 413)
+})
+
+test('settings are validated and merged', async t => {
+  const { call, close } = await setup(async () => ({ summary: 'ok', files: goodFiles }))
+  t.after(close)
+  const draft = await (await call('/api/studio/apps', { method: 'POST', body: { draft: true } })).json()
+  const post = settings => call(`/api/studio/apps/${draft.id}/settings`, { method: 'POST', body: { settings } })
+  assert.equal((await post({ style: 'neon-chaos' })).status, 422)
+  assert.equal((await post({ palette: { accent: 'red' } })).status, 422)
+  assert.equal((await post({ sections: ['about', 'hack'] })).status, 422)
+  assert.equal((await post({ contacts: { phone: '<script>' } })).status, 422)
+  await post({ style: 'premium', contacts: { phone: '+7 900 000-00-00' } })
+  const replaced = await (await post({ font: 'serif', contacts: { telegram: '@salon' } })).json()
+  assert.equal(replaced.settings.style, undefined)
+  assert.equal(replaced.settings.font, 'serif')
+  assert.deepEqual(replaced.settings.contacts, { telegram: '@salon' })
+})
+
+test('quick theme changes make a new version without calling the model', async t => {
+  let calls = 0
+  const { call, close } = await setup(async () => { calls++; return { summary: 'ok', files: themedFiles } })
+  t.after(close)
+  const created = await (await call('/api/studio/apps', { method: 'POST', body: { prompt: 'Сайт с управляемой темой' } })).json()
+  await until(async () => (await (await call('/api/studio/apps/' + created.id)).json()).status === 'ready')
+  assert.equal(calls, 1)
+  const changed = await (await call(`/api/studio/apps/${created.id}/theme`, { method: 'POST', body: { settings: { palette: { accent: '#0ea5e9', bg: '#0b1220' }, font: 'serif', radius: 'round', density: 'airy' } } })).json()
+  assert.equal(changed.applied, true)
+  assert.equal(changed.current, 2)
+  assert.equal(calls, 1)
+  const css = await (await call(`/api/studio/apps/${created.id}/preview/style.css`, { cookie: 'anonymous' })).text()
+  assert.match(css, /--dl-accent:#0ea5e9/)
+  assert.match(css, /--dl-radius:24px/)
+  assert.match(css, /--dl-font:Georgia/)
+  assert.equal((css.match(/dl-theme:start/g) ?? []).length, 1)
+  assert.match(css, /body\{color:var\(--dl-ink\)/)
+  const back = await (await call(`/api/studio/apps/${created.id}/rollback`, { method: 'POST', body: { version: 1 } })).json()
+  assert.equal(back.current, 1)
+})
+
+test('a stylesheet that ignores the theme variables asks for a rebuild instead', async t => {
+  const { call, close } = await setup(async () => ({ summary: 'ok', files: goodFiles }))
+  t.after(close)
+  const created = await (await call('/api/studio/apps', { method: 'POST', body: { prompt: 'Сайт без переменных темы' } })).json()
+  await until(async () => (await (await call('/api/studio/apps/' + created.id)).json()).status === 'ready')
+  const result = await (await call(`/api/studio/apps/${created.id}/theme`, { method: 'POST', body: { settings: { palette: { accent: '#0ea5e9' } } } })).json()
+  assert.equal(result.applied, false)
+  assert.equal(result.needsRebuild, true)
+  assert.equal(result.current, 1)
+  assert.equal(result.settings.palette.accent, '#0ea5e9')
+})
+
+test('the model receives reference screenshots as images and falls back to text when images are refused', async () => {
+  const bodies = []
+  const completed = { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ summary: 'Готово.', files: [] }) }] }] }
+  const make = refuseImages => responsesAppProvider({
+    key: 'k', provider: 'openai', model: 'gpt-5.3-codex',
+    fetchResponse: async (_url, init) => {
+      const body = JSON.parse(init.body)
+      bodies.push(body)
+      const hasImage = Array.isArray(body.input) && body.input[0].content.some(part => part.type === 'input_image')
+      return hasImage && refuseImages ? { ok: false, status: 400, json: async () => ({}) } : { ok: true, status: 200, json: async () => completed }
+    },
+  })
+  const input = { prompt: 'Сайт', history: [], files: [], guide: 'g', settings: { style: 'warm' }, assets: [{ name: 'photo-1.png', caption: 'Салон' }], references: [{ name: 'ref-2.jpg', caption: 'цвета', type: 'image/jpeg', data: 'AAAA' }] }
+  const ok = await make(false)(input, AbortSignal.timeout(2000))
+  assert.equal(ok.summary, 'Готово.')
+  assert.equal(bodies[0].input[0].content[1].image_url, 'data:image/jpeg;base64,AAAA')
+  assert.match(bodies[0].input[0].content[0].text, /"style":"warm"/)
+  bodies.length = 0
+  const fallback = await make(true)(input, AbortSignal.timeout(2000))
+  assert.equal(bodies.length, 2)
+  assert.equal(typeof bodies[1].input, 'string')
+  assert.match(fallback.summary, /Скриншоты-примеры/)
+})
+
+test('a photo caption can be edited after upload', async t => {
+  const { call, base, close } = await setup(async () => ({ summary: 'ok', files: goodFiles }))
+  t.after(close)
+  const draft = await (await call('/api/studio/apps', { method: 'POST', body: { draft: true } })).json()
+  await upload(base, draft.id, 'photo', png)
+  const edited = await (await call(`/api/studio/apps/${draft.id}/assets/photo-1.png`, { method: 'POST', body: { caption: 'Витрина <b>салона</b>' } })).json()
+  assert.equal(edited.assets[0].caption, 'Витрина  b салона /b')
+  assert.equal((await call(`/api/studio/apps/${draft.id}/assets/photo-1.png`, { method: 'POST', body: { caption: 'x' }, cookie: 'cookie-b' })).status, 404)
+})
+
+test('the preview inlines photos, svg images and style urls, and neutralises script endings', async t => {
+  const { call, base, close } = await setup(async () => ({ summary: 'ok', files: [
+    { path: 'index.html', content: '<link rel="stylesheet" href="style.css"><div class="hero"></div><img src="assets/photo-1.png" alt="a"><img src="logo.svg" alt="b"><script src="platform.js"></script><script src="app.js"></script>' },
+    { path: 'style.css', content: '.hero{background:url(assets/photo-1.png)} /* </style><p>x</p> */' },
+    { path: 'app.js', content: 'var x = "</script><b>"' },
+    { path: 'logo.svg', content: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>' },
+  ] }))
+  t.after(close)
+  const draft = await (await call('/api/studio/apps', { method: 'POST', body: { draft: true } })).json()
+  await upload(base, draft.id, 'photo', png)
+  await call(`/api/studio/apps/${draft.id}/turn`, { method: 'POST', body: { prompt: 'Страница с фото и логотипом' } })
+  await until(async () => (await (await call('/api/studio/apps/' + draft.id)).json()).status === 'ready')
+  const html = await (await call(`/api/studio/apps/${draft.id}/preview/`, { cookie: 'anonymous' })).text()
+  assert.ok(html.includes('src="data:image/png;base64,'))
+  assert.ok(html.includes('url("data:image/png;base64,'))
+  assert.ok(html.includes('src="data:image/svg+xml;base64,'))
+  assert.ok(!html.includes('assets/photo-1.png'))
+  assert.equal((html.match(/<\/script>/gi) ?? []).length, 2, 'only the two real script endings remain')
+  assert.ok(html.includes('"<\\/script><b>"'))
+  assert.equal((html.match(/<\/style>/gi) ?? []).length, 1)
+})
+
+test('the chosen palette and font win over whatever the model put in the theme block', async t => {
+  const { call, close } = await setup(async () => ({ summary: 'ok', files: themedFiles }))
+  t.after(close)
+  const draft = await (await call('/api/studio/apps', { method: 'POST', body: { draft: true, settings: { palette: { accent: '#c2410c', bg: '#fbf5ee' }, font: 'serif', radius: 'round' } } })).json()
+  await call(`/api/studio/apps/${draft.id}/turn`, { method: 'POST', body: { prompt: 'Сайт в выбранных мной цветах' } })
+  await until(async () => (await (await call('/api/studio/apps/' + draft.id)).json()).status === 'ready')
+  const css = await (await call(`/api/studio/apps/${draft.id}/preview/style.css`, { cookie: 'anonymous' })).text()
+  assert.match(css, /--dl-accent:#c2410c/)
+  assert.match(css, /--dl-bg:#fbf5ee/)
+  assert.match(css, /--dl-font:Georgia/)
+  assert.match(css, /--dl-radius:24px/)
+  assert.ok(!css.includes('#111111'))
 })

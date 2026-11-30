@@ -3,8 +3,9 @@
 // The generated code never runs on this server: it is served as files inside a sandboxed frame, and the
 // only back end it can reach is the platform API below (form submissions today, more services later).
 import { createHash, randomUUID } from 'node:crypto'
-import { appendFile, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { applyThemeBlock, assetMime, assetNamePattern, fontStacks, imageKinds, limits, mergeSettings, readRaw, sniffImage, themeBlock, validateSettings } from './app-assets.mjs'
 
 const appIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const filePathPattern = /^[a-z0-9][a-z0-9._-]{0,47}\.(html|css|js|svg)$/
@@ -27,7 +28,9 @@ export class AppError extends Error {
 export const platformGuide = [
   'Ты делаешь маленькое веб-приложение из статических файлов: index.html, style.css, app.js и при необходимости другие .html, .css, .js, .svg.',
   'Запрещено: внешние скрипты, шрифты, картинки и любые адреса http(s) в ссылках на ресурсы, eval, new Function, document.write, iframe, inline-обработчики (onclick=...) и теги <script> с кодом внутри HTML. Скрипты подключай только как отдельные файлы из этого же набора.',
-  'Картинки: рисуй встроенными SVG или CSS. Готовых фотографий нет.',
+  'Картинки: фотографии владельца подключай только как относительные пути assets/<имя> из списка assets во входных данных (например <img src="assets/photo-1.jpg" alt="...">), с осмысленным alt по подписи. Других фотографий нет: остальное рисуй встроенными SVG или CSS. Не придумывай фотографии, которых нет в списке.',
+  'Оформление задаёт объект settings во входных данных, он обязателен: стиль, палитра, шрифт, скругления, плотность, первый экран, нужные разделы, тон, язык, контакты (вставляй дословно) и заметки. Не добавляй разделы, которых нет в sections, и не выдумывай отзывы, награды, адреса и цены, которых нет в просьбе или контактах.',
+  'В начале style.css держи блок между /* dl-theme:start */ и /* dl-theme:end */ с :root{--dl-accent;--dl-bg;--dl-ink;--dl-font;--dl-radius;--dl-space}. Все цвета, шрифт, скругления и отступы бери только из этих переменных (var(--dl-accent) и так далее), тогда владелец сможет менять их мгновенно. Скриншоты-примеры (references) задают только настроение, композицию и стиль: не копируй чужой текст, логотипы и изображения.',
   'Данные и заявки отправляй только через платформу. Подключи <script src="platform.js"></script> и вызывай',
   '  Devlarion.form("имя-формы", { поле: значение }) — вернёт Promise; это заявка владельцу приложения.',
   'Никаких других обращений к серверу (fetch, XMLHttpRequest, WebSocket) использовать нельзя.',
@@ -53,7 +56,7 @@ const forbiddenPatterns = [
 ]
 
 /** Returns a list of problems; an empty list means the file set is acceptable. */
-export function validateAppFiles(files) {
+export function validateAppFiles(files, assetNames = []) {
   const problems = []
   if (!Array.isArray(files) || files.length === 0) return ['no files']
   if (files.length > maxFiles) problems.push(`too many files (${files.length})`)
@@ -86,6 +89,7 @@ export function validateAppFiles(files) {
       for (const match of file.content.matchAll(/\s(?:src|href|action|poster|data)\s*=\s*["']([^"']*)["']/gi)) {
         const target = match[1].trim()
         if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target) && !/^(?:mailto:|tel:|data:image\/(?:png|jpeg|webp|svg\+xml);)/i.test(target)) problems.push(`${file.path}: external address ${target.slice(0, 40)}`)
+        else if (target.startsWith('assets/') && !assetNames.includes(target.slice(7))) problems.push(`${file.path}: ${target} is not an uploaded photo`)
       }
     }
     if (extension === 'css' && /@import|url\(\s*["']?\s*(?:https?:)?\/\//i.test(file.content)) problems.push(`${file.path}: external CSS resources are not allowed`)
@@ -125,11 +129,46 @@ async function writeJsonFile(file, value) {
   await rename(temporary, file)
 }
 
+/**
+ * Builds one self-contained document: stylesheets, scripts, photos and the platform client are inlined.
+ * A sandboxed frame has no origin of its own, so the browser would not fetch separate files for it
+ * reliably; a single document needs no further requests and works everywhere.
+ */
+export function assemblePage({ html, files, photos, platformSource, origin = '' }) {
+  const text = path => files.find(file => file.path === path)?.content
+  const dataUri = (name) => { const photo = photos.get(name); return photo ? `data:${photo.type};base64,${photo.data.toString('base64')}` : null }
+  const inlineAssets = source => source
+    .replace(/url\(\s*(["']?)assets\/([a-z0-9.-]+)\1\s*\)/gi, (whole, _quote, name) => { const uri = dataUri(name); return uri ? `url("${uri}")` : whole })
+  const safeScript = code => code.replace(/<\/(script)/gi, '<\\/$1')
+  const safeStyle = code => code.replace(/<\/(style)/gi, '<\\/$1')
+  // The same policy as the response header, repeated inside the document so it also holds when the page is shown via srcdoc.
+  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src ${origin}; form-action 'none'; base-uri 'none'">`
+  const withPolicy = source => /<head\b[^>]*>/i.test(source) ? source.replace(/<head\b[^>]*>/i, tag => tag + policy)
+    : /<html\b[^>]*>/i.test(source) ? source.replace(/<html\b[^>]*>/i, tag => tag + '<head>' + policy + '</head>') : policy + source
+  return withPolicy(html)
+    .replace(/<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*>/gi, tag => {
+      const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]
+      const css = href && text(href)
+      return css === undefined || css === null ? tag : `<style>${safeStyle(inlineAssets(css))}</style>`
+    })
+    .replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, _before, src) => {
+      if (src === 'platform.js') return `<script>${safeScript(platformSource)}</script>`
+      const code = text(src)
+      return code === undefined || code === null ? tag : `<script>${safeScript(code)}</script>`
+    })
+    .replace(/\b(src)\s*=\s*["']assets\/([a-z0-9.-]+)["']/gi, (whole, attr, name) => { const uri = dataUri(name); return uri ? `${attr}="${uri}"` : whole })
+    .replace(/\b(src)\s*=\s*["']([a-z0-9][a-z0-9._-]*\.svg)["']/gi, (whole, attr, name) => {
+      const svg = text(name)
+      return svg === undefined || svg === null ? whole : `${attr}="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}"`
+    })
+}
+
 const publicApp = (app, queuePosition = 0) => ({
   id: app.id, title: app.title, status: app.status, error: app.error ?? null, current: app.current,
   stage: app.status === 'working' ? app.stage ?? 'queued' : null, startedAt: app.status === 'working' ? app.startedAt ?? null : null,
   queuePosition: app.status === 'working' ? queuePosition : 0,
   versions: app.versions.map(({ n, at, prompt, summary }) => ({ n, at, prompt, summary })),
+  settings: app.settings ?? {}, assets: (app.assets ?? []).map(({ name, kind, caption }) => ({ name, kind, caption })),
 })
 
 /**
@@ -183,6 +222,16 @@ export function studioAppsMiddleware({ dataDirectory, allowRequest, accountOf, g
     job.run().catch(() => {}).finally(() => { running = false; activeId = ''; drain() })
   }
 
+  const assetsDir = id => join(appDir(id), 'assets')
+  async function loadReferences(app) {
+    const references = []
+    for (const item of (app.assets ?? []).filter(entry => entry.kind === 'reference').slice(0, limits.reference)) {
+      const data = await readFile(join(assetsDir(app.id), item.name)).catch(() => null)
+      if (data) references.push({ name: item.name, caption: item.caption, type: item.type, data: data.toString('base64') })
+    }
+    return references
+  }
+
   function enqueueTurn(app, prompt) {
     app.status = 'working'
     app.error = null
@@ -194,8 +243,11 @@ export function studioAppsMiddleware({ dataDirectory, allowRequest, accountOf, g
         await saveApp(app)
         const current = app.current ? await readVersionFiles(app.id, app.current) : []
         const history = app.versions.slice(-6).map(({ prompt: earlier, summary }) => ({ prompt: earlier, summary }))
-        const result = await generate({ prompt, history, files: current, guide: platformGuide }, AbortSignal.timeout(generationTimeoutMs))
-        let problems = validateAppFiles(result?.files)
+        const photos = (app.assets ?? []).filter(item => item.kind === 'photo')
+        const assetNames = photos.map(item => item.name)
+        const context = { settings: app.settings ?? {}, assets: photos.map(({ name, caption }) => ({ name, caption })), references: await loadReferences(app) }
+        const result = await generate({ prompt, history, files: current, guide: platformGuide, ...context }, AbortSignal.timeout(generationTimeoutMs))
+        let problems = validateAppFiles(result?.files, assetNames)
         let outcome = result
         app.stage = 'checking'
         await saveApp(app)
@@ -203,10 +255,15 @@ export function studioAppsMiddleware({ dataDirectory, allowRequest, accountOf, g
           app.stage = 'fixing'
           await saveApp(app)
           // One automatic repair attempt: the model sees exactly what failed.
-          outcome = await generate({ prompt, history, files: result?.files ?? current, guide: platformGuide, problems }, AbortSignal.timeout(generationTimeoutMs))
-          problems = validateAppFiles(outcome?.files)
+          outcome = await generate({ prompt, history, files: result?.files ?? current, guide: platformGuide, problems, ...context }, AbortSignal.timeout(generationTimeoutMs))
+          problems = validateAppFiles(outcome?.files, assetNames)
         }
         if (problems.length) throw new AppError(502, 'invalid_app', 'Не удалось собрать безопасную версию. Попробуйте переформулировать просьбу.')
+        // The owner's colours, font, corners and spacing are authoritative: whatever the model wrote in the theme block is replaced.
+        const chosen = app.settings ?? {}
+        if (chosen.palette || chosen.font || chosen.radius || chosen.density || chosen.mode) {
+          outcome.files = outcome.files.map(file => file.path === 'style.css' && file.content.includes('/* dl-theme:start */') ? { ...file, content: applyThemeBlock(file.content, chosen).css } : file)
+        }
         const n = (app.versions.at(-1)?.n ?? 0) + 1
         await writeVersionFiles(app.id, n, outcome.files)
         app.versions.push({ n, at: new Date(now()).toISOString(), prompt: prompt.slice(0, maxPromptLength), summary: String(outcome.summary ?? '').slice(0, 400) })
@@ -254,11 +311,21 @@ export function studioAppsMiddleware({ dataDirectory, allowRequest, accountOf, g
       const account = await accountOf(request)
       if (!account) return sendJson(response, 401, { error: 'Войдите в кабинет, чтобы собирать приложения.', code: 'auth' })
       const body = await readBody(request, 16 * 1024)
+      const settings = body.settings === undefined ? {} : validateSettings(body.settings)
+      if (settings === null) throw new AppError(422, 'bad_settings', 'Проверьте настройки оформления.')
+      if (body.draft === true) {
+        // An empty app: lets the person upload photos and pick a look before the first build.
+        const draftId = randomUUID()
+        await mkdir(appDir(draftId), { recursive: true, mode: 0o700 })
+        const draft = { id: draftId, owner: account, title: String(body.title ?? '').trim().slice(0, 80) || 'Новое приложение', status: 'draft', error: null, current: 0, versions: [], settings, assets: [], assetSeq: 0, createdAt: new Date(now()).toISOString() }
+        await saveApp(draft)
+        return sendJson(response, 201, publicApp(draft))
+      }
       const prompt = checkPrompt(body.prompt)
       if (!turnAllowed(account)) return sendJson(response, 429, { error: 'Дневной лимит сборок исчерпан. Продолжите завтра или напишите нам.', code: 'daily_limit' })
       const id = randomUUID()
       await mkdir(appDir(id), { recursive: true, mode: 0o700 })
-      const app = { id, owner: account, title: String(body.title ?? '').trim().slice(0, 80) || 'Новое приложение', status: 'working', error: null, current: 0, versions: [], createdAt: new Date(now()).toISOString() }
+      const app = { id, owner: account, title: String(body.title ?? '').trim().slice(0, 80) || 'Новое приложение', status: 'working', error: null, current: 0, versions: [], settings, assets: [], assetSeq: 0, createdAt: new Date(now()).toISOString() }
       await saveApp(app)
       enqueueTurn(app, prompt)
       return sendJson(response, 202, publicApp(app, positionOf(app.id)))
@@ -284,12 +351,12 @@ export function studioAppsMiddleware({ dataDirectory, allowRequest, accountOf, g
         return sendJson(response, 200, { ready: true, questions: [] })
       }
     }
-    const match = /^\/api\/studio\/apps\/([0-9a-f-]{36})(?:\/(turn|rollback|submissions|preview(?:\/[^/]*)?))?$/.exec(path)
+    const match = /^\/api\/studio\/apps\/([0-9a-f-]{36})(?:\/(turn|rollback|submissions|settings|theme|assets(?:\/[a-z0-9.-]{1,40})?|preview(?:\/[^/]*(?:\/[^/]*)?)?))?$/.exec(path)
     if (!match) return false
     const [, id, action] = match
     if (action?.startsWith('preview')) return preview(request, response, id, action.slice('preview'.length).replace(/^\//, ''))
-    if (!request.method || !['GET', 'POST'].includes(request.method)) throw new AppError(405, 'method', 'Метод не поддерживается.')
-    if (request.method === 'POST' && !allowRequest(request)) throw new AppError(403, 'forbidden', 'Запрос отклонён.')
+    if (!request.method || !['GET', 'POST', 'DELETE'].includes(request.method)) throw new AppError(405, 'method', 'Метод не поддерживается.')
+    if (request.method !== 'GET' && !allowRequest(request)) throw new AppError(403, 'forbidden', 'Запрос отклонён.')
     const access = await owned(request, response, id)
     if (!access) return true
     const { account, app } = access
@@ -297,6 +364,77 @@ export function studioAppsMiddleware({ dataDirectory, allowRequest, accountOf, g
     if (request.method === 'GET' && action === 'submissions') {
       const lines = (await readFile(join(appDir(id), 'forms.jsonl'), 'utf8').catch(() => '')).trim().split('\n').filter(Boolean).slice(-200)
       return sendJson(response, 200, { submissions: lines.map(line => JSON.parse(line)).reverse() })
+    }
+    if (action === 'assets' && request.method === 'POST') {
+      const kind = url.searchParams.get('kind')
+      if (!imageKinds.includes(kind)) throw new AppError(422, 'bad_kind', 'Укажите, что это: фото или пример сайта.')
+      const caption = String(url.searchParams.get('caption') ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 140)
+      app.assets ??= []
+      if (app.assets.filter(item => item.kind === kind).length >= limits[kind]) throw new AppError(422, 'asset_limit', kind === 'photo' ? `Можно загрузить до ${limits.photo} фото.` : `Можно загрузить до ${limits.reference} примеров.`)
+      const buffer = await readRaw(request, limits.uploadBytes, (status, code, message) => new AppError(status, code, message))
+      const image = sniffImage(buffer)
+      if (!image) throw new AppError(415, 'bad_image', 'Подойдут JPEG, PNG и WebP.')
+      if (app.assets.reduce((sum, item) => sum + item.bytes, 0) + buffer.length > limits.totalBytes) throw new AppError(413, 'asset_total', 'Слишком много файлов в одном приложении.')
+      const seq = (app.assetSeq ?? 0) + 1
+      const name = `${kind === 'photo' ? 'photo' : 'ref'}-${seq}.${image.extension}`
+      await mkdir(assetsDir(id), { recursive: true, mode: 0o700 })
+      await writeFile(join(assetsDir(id), name), buffer, { mode: 0o600 })
+      app.assets.push({ name, kind, caption, type: image.type, bytes: buffer.length, at: new Date(now()).toISOString() })
+      app.assetSeq = seq
+      await saveApp(app)
+      return sendJson(response, 201, publicApp(app, positionOf(app.id)))
+    }
+    if (action?.startsWith('assets/')) {
+      const name = action.slice(7)
+      const item = assetNamePattern.test(name) ? (app.assets ?? []).find(entry => entry.name === name) : null
+      if (!item) return sendJson(response, 404, { error: 'Файл не найден.' })
+      if (request.method === 'DELETE') {
+        app.assets = app.assets.filter(entry => entry !== item)
+        await rm(join(assetsDir(id), name), { force: true })
+        await saveApp(app)
+        return sendJson(response, 200, publicApp(app, positionOf(app.id)))
+      }
+      if (request.method === 'POST') {
+        item.caption = String((await readBody(request, 2 * 1024)).caption ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 140)
+        await saveApp(app)
+        return sendJson(response, 200, publicApp(app, positionOf(app.id)))
+      }
+      const data = await readFile(join(assetsDir(id), name)).catch(() => null)
+      if (!data) return sendJson(response, 404, { error: 'Файл не найден.' })
+      response.writeHead(200, { 'Content-Type': item.type, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" })
+      return response.end(data)
+    }
+    if (action === 'settings' && request.method === 'POST') {
+      const patch = validateSettings((await readBody(request, 16 * 1024)).settings)
+      if (patch === null) throw new AppError(422, 'bad_settings', 'Проверьте настройки оформления.')
+      // The form sends the whole picture, so clearing a choice really clears it.
+      app.settings = patch
+      await saveApp(app)
+      return sendJson(response, 200, publicApp(app, positionOf(app.id)))
+    }
+    if (action === 'theme' && request.method === 'POST') {
+      // Colours, font, corners and spacing change instantly: no model call and no daily turn spent.
+      const patch = validateSettings((await readBody(request, 16 * 1024)).settings)
+      if (patch === null) throw new AppError(422, 'bad_settings', 'Проверьте настройки оформления.')
+      if (app.status === 'working') return sendJson(response, 409, { error: 'Сначала дождитесь сборки.', code: 'busy' })
+      app.settings = validateSettings(mergeSettings(app.settings, patch)) ?? app.settings ?? {}
+      let applied = false
+      if (app.current) {
+        const files = await readVersionFiles(id, app.current)
+        const sheet = files.find(file => file.path === 'style.css')
+        const result = sheet ? applyThemeBlock(sheet.content, app.settings) : null
+        if (result?.usesVariables) {
+          const next = files.map(file => file.path === 'style.css' ? { ...file, content: result.css } : file)
+          const n = (app.versions.at(-1)?.n ?? 0) + 1
+          await writeVersionFiles(id, n, next)
+          app.versions.push({ n, at: new Date(now()).toISOString(), prompt: 'Быстрые настройки оформления', summary: 'Обновили цвета, шрифт, скругления и отступы без пересборки.' })
+          if (app.versions.length > maxVersions) app.versions.shift()
+          app.current = n
+          applied = true
+        }
+      }
+      await saveApp(app)
+      return sendJson(response, 200, { ...publicApp(app, positionOf(app.id)), applied, needsRebuild: Boolean(app.current) && !applied })
     }
     if (request.method === 'POST' && action === 'turn') {
       if (app.status === 'working') return sendJson(response, 409, { error: 'Предыдущая версия ещё собирается.', code: 'busy' })
@@ -326,17 +464,36 @@ export function studioAppsMiddleware({ dataDirectory, allowRequest, accountOf, g
       response.writeHead(200, { 'Content-Type': mimeByExtension.js, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
       return response.end(platformClientSource(id, publicOrigin))
     }
+    if (name.startsWith('assets/')) {
+      const file = name.slice(7)
+      const item = (app.assets ?? []).find(entry => entry.name === file && entry.kind === 'photo')
+      const data = item && assetNamePattern.test(file) ? await readFile(join(assetsDir(id), file)).catch(() => null) : null
+      if (!data) return sendJson(response, 404, { error: 'Файл не найден.' })
+      response.writeHead(200, { 'Content-Type': item.type, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" })
+      return response.end(data)
+    }
     if (!filePathPattern.test(name)) return sendJson(response, 404, { error: 'Файл не найден.' })
-    const content = await readFile(join(versionDir(id, app.current), name), 'utf8').catch(() => null)
+    let content = await readFile(join(versionDir(id, app.current), name), 'utf8').catch(() => null)
     if (content === null) return sendJson(response, 404, { error: 'Файл не найден.' })
+    const extension = name.split('.').pop()
+    if (extension === 'html') {
+      const files = await readVersionFiles(id, app.current)
+      const photos = new Map()
+      for (const item of (app.assets ?? []).filter(entry => entry.kind === 'photo')) {
+        const data = await readFile(join(assetsDir(id), item.name)).catch(() => null)
+        if (data) photos.set(item.name, { type: item.type, data })
+      }
+      content = assemblePage({ html: content, files, photos, platformSource: platformClientSource(id, publicOrigin), origin: publicOrigin })
+    }
     response.writeHead(200, {
-      'Content-Type': mimeByExtension[name.split('.').pop()],
+      'Content-Type': mimeByExtension[extension],
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'X-Robots-Tag': 'noindex, nofollow',
       'Referrer-Policy': 'no-referrer',
-      // Opaque origin: no cookies, no storage shared with Studio. Only own files plus the platform API.
-      'Content-Security-Policy': `sandbox allow-scripts allow-forms allow-popups; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src ${publicOrigin}; form-action 'none'; base-uri 'none'; frame-ancestors ${publicOrigin}`,
+      // Opaque origin: no cookies and no storage shared with Studio. Everything is inline, nothing external is allowed,
+      // and the only network target is the platform API on the Studio origin.
+      'Content-Security-Policy': `sandbox allow-scripts allow-forms allow-popups; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src ${publicOrigin}; form-action 'none'; base-uri 'none'; frame-ancestors ${publicOrigin}`,
     })
     response.end(content)
   }
@@ -402,24 +559,37 @@ export function responsesAppProvider({ key, provider = 'clodex', model, fetchRes
       files: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['path', 'content'], properties: { path: { type: 'string' }, content: { type: 'string' } } } },
     },
   }
-  return async ({ prompt, history, files, guide, problems }, signal) => {
+  return async ({ prompt, history, files, guide, problems, settings, assets, references }, signal) => {
     if (!key) throw new AppError(503, 'provider_unconfigured', 'Генерация пока не настроена на сервере.')
     const design = readGuidance ? await readGuidance() : ''
     const instructions = [guide, design, problems?.length ? `Предыдущий вариант отклонён проверкой. Исправь: ${problems.join('; ')}.` : ''].filter(Boolean).join('\n\n')
-    const response = await fetchResponse(urls[provider], {
+    const text = JSON.stringify({ request: prompt, earlier_requests: history, current_files: files, settings: settings ?? {}, assets: assets ?? [] })
+    const notes = (references ?? []).map((reference, index) => `Пример ${index + 1}: ${reference.caption || 'без подписи'}`).join('\n')
+    const images = (references ?? []).map(reference => ({ type: 'input_image', image_url: `data:${reference.type};base64,${reference.data}` }))
+    const call = input => fetchResponse(urls[provider], {
       method: 'POST', redirect: 'error', signal,
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model, instructions, input: JSON.stringify({ request: prompt, earlier_requests: history, current_files: files }),
+        model, instructions, input,
         tools: [], tool_choice: 'none', store: false, reasoning: { effort: 'low' }, max_output_tokens: 16000,
         text: { format: { type: 'json_schema', name: 'studio_app', strict: true, schema } },
       }),
     }).catch(error => { if (signal.aborted) throw error; throw new AppError(502, 'provider_failed', 'Провайдер генерации недоступен.') })
+    let response = await call(images.length ? [{ role: 'user', content: [{ type: 'input_text', text: `${text}\n\n${notes}` }, ...images] }] : text)
+    let ignoredReferences = false
+    if (!response.ok && images.length && response.status !== 429 && response.status < 500) {
+      // The gateway or model may not accept images: build from the text brief alone and say so.
+      ignoredReferences = true
+      response = await call(`${text}\n\n${notes}`)
+    }
     if (!response.ok) throw new AppError(response.status === 429 ? 503 : 502, 'provider_failed', 'Провайдер генерации недоступен.')
     const value = await response.json()
     if (value?.status !== 'completed' || !Array.isArray(value.output)) throw new AppError(502, 'provider_output', 'Модель не вернула результат.')
-    const text = value.output.filter(item => item?.type === 'message').flatMap(item => item.content ?? []).filter(part => part?.type === 'output_text').map(part => part.text).join('')
-    try { return JSON.parse(text) } catch { throw new AppError(502, 'provider_output', 'Модель вернула некорректный результат.') }
+    const out = value.output.filter(item => item?.type === 'message').flatMap(item => item.content ?? []).filter(part => part?.type === 'output_text').map(part => part.text).join('')
+    let result
+    try { result = JSON.parse(out) } catch { throw new AppError(502, 'provider_output', 'Модель вернула некорректный результат.') }
+    if (ignoredReferences && result && typeof result.summary === 'string') result.summary += ' Скриншоты-примеры модель прочитать не смогла: учтены только подписи.'
+    return result
   }
 }
 
