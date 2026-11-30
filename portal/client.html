@@ -7,9 +7,9 @@
   <title>Личный кабинет — Devlarion</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
   <link rel="stylesheet" href="/assets/brand/fonts.css">
-  <link rel="stylesheet" href="%%BASE%%static/account.css?v=workspace-2">
+  <link rel="stylesheet" href="%%BASE%%static/account.css?v=workspace-3">
   <script src="/assets/theme.js"></script>
-  <script defer src="%%BASE%%static/client.js?v=workspace-2"></script>
+  <script defer src="%%BASE%%static/client.js?v=workspace-3"></script>
 </head>
 <body class="ac-workspace-page" data-base="%%BASE%%">
   <a class="ac-skip" href="#main">К содержанию</a>
@@ -51,8 +51,11 @@
           <div class="ac-project-select-wrap"><select id="ac-project-select" data-project-select></select></div>
         </div>
         <div class="ac-workspace-tabs" data-workspace-tabs hidden></div>
-        <nav class="ac-workspace-tools" aria-label="Другие действия">
-          <button type="button" class="ac-btn ac-btn--outline" aria-haspopup="dialog" data-new-request hidden><span aria-hidden="true">+</span> Новая заявка</button>
+        <div class="ac-workspace-actions" data-workspace-actions hidden>
+          <button type="button" class="ac-btn ac-btn--outline" aria-haspopup="dialog" data-new-request>Новая заявка</button>
+          <a class="ac-btn ac-btn--ghost" data-package-order referrerpolicy="no-referrer">Заказать пакет</a>
+        </div>
+        <nav class="ac-workspace-tools" aria-label="Другие разделы">
           <a href="#studio-projects" data-studio-nav hidden>Проекты Studio <span aria-hidden="true">↓</span></a>
           <a href="%%SUPPORT%%" aria-label="Поддержка в Telegram">Поддержка <span aria-hidden="true">↗</span></a>
         </nav>
@@ -105,6 +108,7 @@
   <dialog class="ac-dialog" data-request-dialog aria-labelledby="ac-request-title">
     <form method="dialog" class="ac-stack" data-request-form>
       <h2 id="ac-request-title">Новая заявка</h2>
+      <p class="ac-note">Опишите задачу. Обсудим объём работ и смету в кабинете.</p>
       <fieldset class="ac-topics"><legend>Что нужно</legend>
         <label><input type="radio" name="topic" value="Сайт" checked><span>Сайт</span></label>
         <label><input type="radio" name="topic" value="Бот или мини-приложение"><span>Бот</span></label>

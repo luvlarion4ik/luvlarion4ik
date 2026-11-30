@@ -8,9 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
   <link rel="stylesheet" href="/assets/brand/fonts.css">
   <link rel="stylesheet" href="%%ADMIN_BASE%%static/account.css">
-  <link rel="stylesheet" href="%%ADMIN_BASE%%static/admin.css?v=studio-launch">
+  <link rel="stylesheet" href="%%ADMIN_BASE%%static/admin.css?v=package-orders">
   <script src="/assets/theme.js"></script>
-  <script defer src="%%ADMIN_BASE%%static/admin.js?v=studio-launch"></script>
+  <script defer src="%%ADMIN_BASE%%static/admin.js?v=package-orders"></script>
 </head>
 <body data-base="%%ADMIN_BASE%%">
   <a class="ac-skip" href="#main">К содержанию</a>
@@ -32,6 +32,13 @@
         </div>
         <dl data-summary class="ad-summary" aria-label="Сводка по кабинету"></dl>
       </div>
+      <details class="ac-card ad-package-orders" data-package-orders>
+        <summary>Заказы готовых пакетов</summary>
+        <div class="ad-orders-body">
+          <button class="ac-btn ac-btn--ghost ad-small" type="button" data-package-order-refresh>Обновить список заказов</button>
+          <div data-package-order-list aria-live="polite"></div>
+        </div>
+      </details>
       <details class="ac-card ad-studio-launches" data-studio-launches>
         <summary>Запуски Studio</summary>
         <div class="ad-studio-launches-body" data-studio-launch-list aria-live="polite"></div>

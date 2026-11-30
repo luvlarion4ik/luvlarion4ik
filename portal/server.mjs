@@ -13,6 +13,7 @@ import { CaptchaError, createStudioCaptcha } from './captcha.mjs';
 import { createTelegramLogin } from './telegram-login.mjs';
 import { telegramCopy } from './telegram-copy.mjs';
 import { createTelegramPreferences } from './telegram-preferences.mjs';
+import { readPackageOrders } from './order-inbox.mjs';
 import { createStudioAccount } from './studio-account.mjs';
 import { createStudioProjectStore, studioEditorReturn } from './studio-projects.mjs';
 import { createStudioLaunch, createStudioPaymentProvider, createStudioTrialStarter, StudioLaunchError, studioLaunchRoute, studioPublicationRoute } from './studio-launch.mjs';
@@ -31,6 +32,7 @@ const STUDIO_HOME = new URL('/', STUDIO_ORIGIN || 'https://studio.devlarion.ru')
 const SITE = env.PORTAL_SITE || 'https://devlarion.ru/ru/';
 const SUPPORT = env.PORTAL_SUPPORT || 'https://t.me/LuvLarion4ik';
 const DATA_DIR = env.PORTAL_DATA || new URL('./data/', import.meta.url).pathname;
+const PACKAGE_ORDERS_DIR = env.PORTAL_ORDERS_DATA_DIR || env.ORDERS_DATA_DIR;
 const BOT_TOKEN = (env.TELEGRAM_BOT_TOKEN || '').trim();
 const BOT_NAME = (env.TELEGRAM_BOT_USERNAME || '').trim().replace(/^@/, '');
 const certHits = new Map();
@@ -623,6 +625,9 @@ async function adminHandler(req, res) {
   const path = u.pathname;
   if (req.method === 'GET' && path === '/') return send(res, 200, await renderShell('admin.html', { BASE, ADMIN_BASE }), 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP_ADMIN, 'X-Frame-Options': 'DENY' });
   if (req.method === 'GET' && path.startsWith('/static/')) return serveStatic(res, path.slice(8));
+  if (req.method === 'GET' && path === '/api/package-orders') {
+    return send(res, 200, await readPackageOrders(PACKAGE_ORDERS_DIR));
+  }
   if (req.method === 'GET' && path === '/api/studio-launches') {
     const records = studioLaunch ? await studioLaunch.listForAdmin() : [];
     const launches = records.map(({ clientId, ...record }) => ({ ...record, customer: db.clients.find(client => client.id === clientId)?.name || 'Клиент Studio' }));

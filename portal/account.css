@@ -597,6 +597,11 @@ h1, h2, h3 { font-family:'Bureau Sans', system-ui, sans-serif; letter-spacing:-.
   color:var(--accent);
   flex:none;
 }
+.ac-workspace-actions {
+  display:grid;
+  gap:.4rem;
+}
+.ac-workspace-actions .ac-btn { justify-content:flex-start; }
 .ac-workspace-tools {
   display:grid;
   gap:.45rem;
@@ -604,14 +609,12 @@ h1, h2, h3 { font-family:'Bureau Sans', system-ui, sans-serif; letter-spacing:-.
   border-top:1px solid var(--rule);
 }
 .ac-workspace-page .ac-btn { min-height:44px; border-radius:10px; }
-.ac-workspace-tools .ac-btn--outline {
-  justify-content:flex-start;
+.ac-workspace-actions .ac-btn--outline {
   color:var(--accent);
   border-color:var(--rule-strong);
   background:var(--paper);
 }
-.ac-workspace-tools .ac-btn--outline:hover { border-color:var(--accent); filter:none; }
-.ac-workspace-tools button > span { margin-inline-end:.15rem; font-size:1.2rem; line-height:1; }
+.ac-workspace-actions .ac-btn--outline:hover { border-color:var(--accent); filter:none; }
 .ac-workspace-tools a {
   display:flex;
   align-items:center;
@@ -707,7 +710,7 @@ h1, h2, h3 { font-family:'Bureau Sans', system-ui, sans-serif; letter-spacing:-.
 .ac-studio-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.55rem 1rem; }
 .ac-studio-project .ac-btn { border-radius:8px; }
 .ac-workspace-main .ac-welcome { padding:clamp(1.1rem, 4vw, 2.5rem); }
-.ac-welcome .ac-btn { justify-self:start; margin-top:.3rem; }
+.ac-welcome-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.3rem; }
 .ac-starter-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; margin-top:.8rem; }
 .ac-starter-links a {
   display:flex;
@@ -741,8 +744,9 @@ h1, h2, h3 { font-family:'Bureau Sans', system-ui, sans-serif; letter-spacing:-.
   .ac-tabs { grid-template-columns:repeat(5, minmax(0,1fr)); gap:.3rem; }
   .ac-tabs button { flex-direction:column; justify-content:flex-start; gap:.22rem; min-height:55px; padding:.38rem .1rem; font-size:.75rem; text-align:center; }
   .ac-tabs .ac-badge { position:absolute; top:.16rem; right:.3rem; }
+  .ac-workspace-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ac-workspace-actions .ac-btn { justify-content:center; padding:.35rem .6rem; font-size:.86rem; }
   .ac-workspace-tools { display:flex; flex-wrap:wrap; gap:.3rem .7rem; align-items:center; padding-top:.45rem; }
-  .ac-workspace-tools .ac-btn--outline { padding:.35rem .6rem; font-size:.86rem; }
   .ac-workspace-tools a { padding-inline:.2rem; gap:.3rem; font-size:.8rem; }
   .ac-client-info { display:none; }
   .ac-project-head { margin-bottom:1rem; }

@@ -18,6 +18,7 @@ const studioOrigin = 'http://localhost:' + ports.studio;
 const directory = await mkdtemp(join(tmpdir(), 'devlarion-review-'));
 const shell = { PATH: process.env.PATH, LANG: 'en_US.UTF-8' };
 const portalData = join(directory, 'portal');
+const ordersData = join(directory, 'orders');
 if (demo) {
   const sample = JSON.parse(await readFile(new URL('fixtures/redesign/account.json', import.meta.url), 'utf8'));
   const user = sample.clients[0];
@@ -44,14 +45,14 @@ function start(script, env, cwd = site, args = []) {
   children.push(child);
 }
 start('server/orders/server.mjs', {
-  HOST: host, PORT: String(ports.order), ORDERS_DATA_DIR: join(directory,'orders'),
+  HOST: host, PORT: String(ports.order), ORDERS_DATA_DIR: ordersData,
   ALLOWED_ORIGINS: [origin(ports.ru), origin(ports.en)].join(','),
   PAYMENT_PROVIDER_RU:'manual', PAYMENT_PROVIDER_EN:'manual',
   TELEGRAM_BOT_TOKEN:'', OWNER_CHAT_ID:'', YOOKASSA_SHOP_ID:'', YOOKASSA_SECRET_KEY:'', XROCKET_API_KEY:'',
 });
 start('portal/server.mjs', {
   PORTAL_DEV:'1', PORTAL_ORIGIN:origin(ports.ru), PORTAL_SITE:origin(ports.ru),
-  PORTAL_PORT:String(ports.account), PORTAL_ADMIN_PORT:String(ports.admin), PORTAL_DATA:portalData,
+  PORTAL_PORT:String(ports.account), PORTAL_ADMIN_PORT:String(ports.admin), PORTAL_DATA:portalData, PORTAL_ORDERS_DATA_DIR:ordersData,
   PORTAL_STUDIO_ORIGIN:studioOrigin, PORTAL_STUDIO_PORT:String(ports.studioAccount),
   PORTAL_STUDIO_RUNTIME:origin(ports.studio),
 });

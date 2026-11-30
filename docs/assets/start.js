@@ -5,6 +5,17 @@
   const form = root.querySelector('form');
   const config = JSON.parse(root.querySelector('[data-start-config]').textContent);
   const ru = config.lang === 'ru';
+  const t = (rus, eng) => ru ? rus : eng;
+  const status = root.querySelector('[data-start-status]');
+  const pay = root.querySelector('[data-start-payment]');
+  const draft = root.querySelector('[data-start-draft]');
+  const reference = root.querySelector('[data-start-reference]');
+  const button = form.querySelector('button[type="submit"]');
+  const marketing = form.querySelector('[data-start-marketing]');
+  const extraFields = [...form.querySelectorAll('.st-check')].map(label => {
+    const input = label.querySelector('input');
+    return { label, input, item: config.addons.find(addon => addon.id === input.value) };
+  });
   const fmt = rub => {
     const region = window.devlarionRegion;
     const currency = region?.currency ?? 'RUB';
@@ -12,27 +23,84 @@
     return (currency === 'RUB' ? '' : '≈ ') + value;
   };
   const byId = (list, id) => list.find(item => item.id === id);
-  const state = () => {
-    const data = new FormData(form);
-    return { plan: data.get('plan'), design: data.get('design'), hosting: data.get('hosting'), addons: data.getAll('addons') };
+  const chooseRadio = (name, value) => {
+    const field = [...form.querySelectorAll('input[type="radio"]')].find(input => input.name === name && input.value === value);
+    if (field) field.checked = true;
   };
+  const preset = new URLSearchParams(location.search);
+  chooseRadio('plan', preset.get('plan'));
+  chooseRadio('design', preset.get('design'));
+  chooseRadio('hosting', preset.get('hosting'));
+  const picked = new Set(preset.getAll('addons'));
+  for (const { input } of extraFields) {
+    if (picked.has(input.value)) input.checked = true;
+  }
+
+  const requestedAddon = field => field.included ? field.requested : field.input.checked;
+
+  function writePackage(url) {
+    const data = new FormData(form);
+    ['plan', 'design', 'hosting'].forEach(key => url.searchParams.set(key, data.get(key)));
+    url.searchParams.delete('addons');
+    extraFields.forEach(field => {
+      if (requestedAddon(field) && !field.label.hidden) url.searchParams.append('addons', field.input.value);
+    });
+    return url;
+  }
+
+  function syncLanguageLinks() {
+    for (const link of document.querySelectorAll('a[hreflang]')) {
+      const url = writePackage(new URL(link.href));
+      url.hash = 'order';
+      link.href = url.href;
+    }
+  }
+
+  function rememberPackage() {
+    const url = writePackage(new URL(location.href));
+    try { history.replaceState(history.state, '', url); } catch { /* The form still works. */ }
+    syncLanguageLinks();
+  }
 
   function render() {
-    const s = state();
-    form.querySelectorAll('.st-check').forEach(label => {
-      const allowed = label.dataset.plans.split(' ').includes(s.plan);
+    const initial = new FormData(form);
+    const plan = byId(config.plans, initial.get('plan'));
+    const host = byId(config.hosting, initial.get('hosting'));
+    const design = initial.get('design');
+    const selected = new Set(extraFields.filter(field => requestedAddon(field) && field.item.plans.includes(plan.id)).map(({ item }) => item.id));
+    for (const field of extraFields) {
+      const { label, input, item } = field;
+      const allowed = item.plans.includes(plan.id);
+      const included = selected.has(item.includedWith);
+      field.requested = allowed && requestedAddon(field);
+      field.included = included;
       label.hidden = !allowed;
-      if (!allowed) label.querySelector('input').checked = false;
-    });
-    const plan = byId(config.plans, s.plan);
-    const extras = config.addons.filter(a => s.addons.includes(a.id) && a.plans.includes(s.plan));
-    const host = byId(config.hosting, s.hosting);
-    const once = plan.price + extras.reduce((sum, a) => sum + a.price, 0);
+      input.disabled = !allowed || included;
+      input.checked = field.requested || included;
+      if (item.includedWith) {
+        label.querySelector('[data-addon-included]').hidden = !included;
+        label.querySelector('[data-addon-price]').hidden = included;
+      }
+    }
+    const extras = config.addons.filter(item => selected.has(item.id) && !selected.has(item.includedWith));
+    const reviewRequired = extras.some(item => item.price === null);
+    const showMarketing = selected.has('smm');
+    marketing.hidden = marketing.disabled = !showMarketing;
+    root.querySelector('[data-start-max-included]').hidden = plan.id !== 'business';
+
+    const once = plan.price + extras.reduce((sum, item) => sum + (item.price ?? 0), 0);
     const monthly = host.price ? ' + ' + fmt(host.price) + (ru ? ' / мес' : ' / mo') : '';
-    for (const amount of root.querySelectorAll('[data-start-once], [data-start-mobile-once]')) amount.textContent = fmt(once);
+    root.dataset.review = String(reviewRequired);
+    root.querySelector('[data-start-total-label]').textContent = reviewRequired
+      ? t('Позиции с фиксированной ценой', 'Fixed-price items')
+      : t('Разовая оплата', 'One-off total');
+    root.querySelector('[data-start-quote-note]').hidden = !reviewRequired;
+    button.textContent = reviewRequired ? t('Запросить смету', 'Request a quote') : t('Оформить заказ', 'Place order');
+    root.querySelector('[data-start-once]').textContent = fmt(once);
+    root.querySelector('[data-start-mobile-once]').textContent = reviewRequired ? t('От ', 'From ') + fmt(once) : fmt(once);
     for (const amount of root.querySelectorAll('[data-start-monthly], [data-start-mobile-monthly]')) amount.textContent = monthly;
     root.querySelector('[data-start-lines]').replaceChildren(...[
-      [plan.name + ' · ' + byId(config.designs, s.design).name, plan.price],
+      [plan.name + ' · ' + byId(config.designs, design).name, plan.price],
       ...extras.map(a => [a.name, a.price]),
       ...(host.price ? [[host.name, host.price, true]] : []),
     ].map(([name, price, monthly]) => {
@@ -40,11 +108,15 @@
       const label = document.createElement('span');
       const amount = document.createElement('b');
       label.textContent = name;
-      amount.textContent = fmt(price) + (monthly ? (ru ? '/мес' : '/mo') : '');
+      amount.textContent = price === null ? t('По смете', 'By quote') : fmt(price) + (monthly ? t('/мес', '/mo') : '');
       line.append(label, amount);
       return line;
     }));
-    return { ...s, once, monthly: host.price, plan };
+    const data = new FormData(form);
+    return {
+      plan, design, hosting: host.id, addons: extras.map(item => item.id), once, monthly: host.price, reviewRequired,
+      ...(showMarketing ? { marketing: { service: data.get('marketing-service'), channels: data.getAll('marketing-channels') } } : {}),
+    };
   }
 
   const amounts = root.querySelectorAll('.st-sum, .st-mobile-summary > p');
@@ -56,6 +128,7 @@
   root.addEventListener('change', event => {
     const old = root.querySelector('[data-start-once]').textContent;
     render();
+    if (['plan', 'design', 'hosting', 'addons'].includes(event.target.name)) rememberPackage();
     if (directSelection && old !== root.querySelector('[data-start-once]').textContent &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       amounts.forEach(amount => {
@@ -68,19 +141,26 @@
   });
   document.addEventListener('devlarion:regionchange', render);
   document.querySelectorAll('a[data-plan]').forEach(link => link.addEventListener('click', () => {
-    const input = form.querySelector('input[name="plan"][value="' + link.dataset.plan + '"]');
-    if (input) { input.checked = true; render(); input.dispatchEvent(new Event('input', { bubbles: true })); }
+    chooseRadio('plan', link.dataset.plan);
+    render();
+    rememberPackage();
+    form.dispatchEvent(new Event('input', { bubbles: true }));
   }));
+  document.querySelector('[data-add-marketing]').addEventListener('click', event => {
+    event.preventDefault();
+    extraFields.find(({ item }) => item.id === 'smm').input.checked = true;
+    render();
+    rememberPackage();
+    form.dispatchEvent(new Event('input', { bubbles: true }));
+    location.hash = 'order';
+  });
   render();
+  if (['plan', 'design', 'hosting', 'addons'].some(key => preset.has(key))) syncLanguageLinks();
 
-  const status = root.querySelector('[data-start-status]');
-  const pay = root.querySelector('[data-start-payment]');
-  const draft = root.querySelector('[data-start-draft]');
-  const button = form.querySelector('button[type="submit"]');
   button.disabled = false;
   let attempt;
   form.addEventListener('input', () => {
-    pay.hidden = draft.hidden = true;
+    pay.hidden = draft.hidden = reference.hidden = true;
     if (!button.disabled) status.textContent = '';
   });
   function telegramDraft(order, fields) {
@@ -88,8 +168,12 @@
       ru ? 'Заказ: сайт и бот' : 'Order: website and bot',
       (ru ? 'Тариф: ' : 'Plan: ') + order.plan.name + ', ' + (ru ? 'дизайн: ' : 'design: ') + byId(config.designs, order.design).name,
       ...(order.addons.length ? [(ru ? 'Доп.: ' : 'Extras: ') + config.addons.filter(a => order.addons.includes(a.id)).map(a => a.name).join(', ')] : []),
+      ...(order.marketing ? [
+        'SMM: ' + byId(config.marketingServices, order.marketing.service).name,
+        ...(order.marketing.channels.length ? [t('Площадки: ', 'Channels: ') + order.marketing.channels.map(id => byId(config.marketingChannels, id).name).join(', ')] : []),
+      ] : []),
       (ru ? 'Хостинг: ' : 'Hosting: ') + byId(config.hosting, order.hosting).name,
-      (ru ? 'Итого: ' : 'Total: ') + fmt(order.once) + (order.monthly ? ' + ' + fmt(order.monthly) + (ru ? '/мес' : '/mo') : ''),
+      (order.reviewRequired ? t('Фиксированные позиции: ', 'Fixed-price items: ') : t('Итого: ', 'Total: ')) + fmt(order.once) + (order.monthly ? ' + ' + fmt(order.monthly) + t('/мес', '/mo') : ''),
       fields.get('name') + ', ' + fields.get('business'), fields.get('contact') + ', ' + fields.get('email'),
       ...(fields.get('notes') ? [fields.get('notes')] : []),
     ];
@@ -103,6 +187,7 @@
     const fields = new FormData(form);
     const data = JSON.stringify({
       lang: config.lang, plan: order.plan.id, design: order.design, addons: order.addons, hosting: order.hosting,
+      ...(order.marketing ? { marketing: order.marketing } : {}),
       name: fields.get('name'), business: fields.get('business'), contact: fields.get('contact'),
       email: fields.get('email'), notes: fields.get('notes'), consent: fields.has('agree'),
     });
@@ -111,7 +196,7 @@
     button.disabled = true;
     const fieldsInProgress = form.querySelectorAll('.st-group');
     fieldsInProgress.forEach(fieldset => { fieldset.inert = true; });
-    pay.hidden = draft.hidden = true;
+    pay.hidden = draft.hidden = reference.hidden = true;
     status.textContent = ru ? 'Создаём заказ…' : 'Creating your order…';
     try {
       const response = await fetch(config.endpoint, {
@@ -121,8 +206,13 @@
       });
       const result = await response.json();
       if (!response.ok || !result.id) throw new Error('order');
+      reference.href = location.pathname + '#payment=' + encodeURIComponent(result.id);
+      reference.textContent = t('Статус заказа ', 'Order status ') + result.id.slice(0, 8);
+      reference.hidden = false;
       if (result.status === 'paid') {
         status.textContent = ru ? 'Оплата подтверждена.' : 'Payment confirmed.';
+      } else if (result.status === 'quote_requested') {
+        status.textContent = t('Заявка на смету принята. Согласуем стоимость и сроки до оплаты.', 'Quote requested. We’ll agree the price and timing with you before payment.');
       } else if (result.status === 'canceled') {
         status.textContent = ru ? 'Платёж отменён. Измените заказ или запросите новую ссылку.' : 'This payment was cancelled. Edit the order or request a new link.';
         draft.href = telegramDraft(order, fields);
@@ -163,6 +253,7 @@
       paid: ru ? 'Оплата подтверждена.' : 'Payment confirmed.',
       canceled: ru ? 'Платёж отменён. Свяжитесь с Ильёй, чтобы получить новую ссылку.' : 'Payment cancelled. Contact Ilia for a new link.',
       new: ru ? 'Заказ оформлен. Ссылка на оплату ещё не выдана.' : 'Order received. A payment link has yet to be issued.',
+      quote_requested: t('Заявка на смету принята. Стоимость и сроки согласуем до оплаты.', 'Quote requested. We’ll agree the price and timing before payment.'),
       awaiting_payment: ru ? 'Платёж ещё ожидает подтверждения. Проверьте статус чуть позже.' : 'Payment is awaiting confirmation. Check again shortly.',
     };
     try {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createOrderHandler } from '../server/orders/handler.mjs';
 import { quote } from '../content/start.mjs';
 
-function setup(env = {}, paymentState = 'succeeded') {
+function setup(env = {}, paymentState = 'succeeded', { rejectEmoji = false } = {}) {
   const rows = [];
   const calls = [];
   const store = {
@@ -18,6 +18,9 @@ function setup(env = {}, paymentState = 'succeeded') {
       const payment = calls.find(call => call.url.endsWith('/v3/payments'));
       const metadata = JSON.parse(payment.init.body).metadata;
       return new Response(JSON.stringify({ id: 'pay_1', status: paymentState, amount: { value: '17980.00', currency: 'RUB' }, metadata }), { status: 200 });
+    }
+    if (rejectEmoji && url.endsWith('/sendMessage') && JSON.parse(init.body).entities) {
+      return Response.json({ ok: false, error_code: 400, description: 'Bad Request: custom emoji not allowed' }, { status: 400 });
     }
     return new Response('{}', { status: 200 });
   };
@@ -34,6 +37,55 @@ test('the price is computed on the server, not taken from the browser', () => {
   assert.deepEqual(quote({ plan: 'start', addons: ['max', 'unknown'], hosting: 'care' }), { plan: 'start', once: 17980, monthly: 1490, addons: ['max'], hosting: 'care' });
   assert.equal(quote({ plan: 'company' }), null);
   assert.deepEqual(quote({ plan: 'business', addons: ['max'] }).addons, [], 'MAX is already part of Business');
+});
+
+test('the fixed extras use catalogue rates and SEO covers indexing once', async () => {
+  const { rows, calls, send } = setup({ YOOKASSA_SHOP_ID: 's', YOOKASSA_SECRET_KEY: 'k' });
+  const response = await send({ ...valid, addons: ['max', 'seo', 'indexing', 'geo', 'geo'], hosting: 'none' });
+  const order = await response.json();
+  assert.equal(order.status, 'awaiting_payment');
+  assert.deepEqual(rows[0].addons, ['max', 'seo', 'geo']);
+  assert.equal(rows[0].once, 52980);
+  assert.equal(rows[0].monthly, 0);
+  assert.equal(JSON.parse(calls[0].init.body).amount.value, '52980.00');
+});
+
+test('custom options save a SMM quote without charging the known subtotal or duplicating a retry', async () => {
+  const { rows, calls, send, status } = setup({
+    YOOKASSA_SHOP_ID: 's', YOOKASSA_SECRET_KEY: 'k', XROCKET_API_KEY: 'r', TELEGRAM_BOT_TOKEN: 't', OWNER_CHAT_ID: '1',
+    ORDER_TG_EMOJI: '{"quote":"5234567890123456789"}',
+  }, 'succeeded', { rejectEmoji: true });
+  const payload = {
+    ...valid, requestId: '8b248122-dd49-4b95-a395-b21ddf4560a0', lang: 'en',
+    addons: ['max', 'vk', 'seo', 'indexing', 'smm'], marketing: { channels: ['vk', 'telegram', 'vk', 'unknown'], service: 'launch' },
+    once: 1, reviewRequired: false,
+  };
+  const result = await (await send(payload, '/api/order', 'https://devlarion.com')).json();
+  assert.deepEqual(result, { id: payload.requestId, status: 'quote_requested', paymentUrl: '' });
+  assert.deepEqual(await (await send(payload, '/api/order', 'https://devlarion.com')).json(), result);
+  assert.deepEqual(await (await status(result.id)).json(), { status: 'quote_requested' });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].once, 32980);
+  assert.equal(rows[0].reviewRequired, true);
+  assert.deepEqual(rows[0].addons, ['max', 'vk', 'seo', 'smm']);
+  assert.deepEqual(rows[0].marketing, { channels: ['telegram', 'vk'], service: 'launch' });
+  assert.deepEqual(calls.map(call => new URL(call.url).pathname), ['/bott/sendMessage', '/bott/sendMessage']);
+  const [rich, fallback] = calls.map(call => JSON.parse(call.init.body));
+  assert.deepEqual(rich.entities, [{ type: 'custom_emoji', offset: 0, length: 2, custom_emoji_id: '5234567890123456789' }]);
+  assert.equal(fallback.entities, undefined);
+  assert.equal(fallback.text, rich.text);
+  assert.match(fallback.text, /Позиции с фиксированной ценой: 32980 ₽/);
+  assert.match(fallback.text, /SMM: Запуск канала\nПлощадки: Telegram, ВКонтакте/);
+  assert.equal((await send({ ...payload, marketing: { service: 'monthly' } })).status, 409);
+});
+
+test('indexing alone requests a quote and unrelated marketing fields are discarded', async () => {
+  const { rows, calls, send } = setup({ YOOKASSA_SHOP_ID: 's', YOOKASSA_SECRET_KEY: 'k' });
+  const result = await (await send({ ...valid, addons: ['indexing'], marketing: { service: 'launch' } })).json();
+  assert.equal(result.status, 'quote_requested');
+  assert.equal(rows[0].once, 12990);
+  assert.equal(rows[0].marketing, undefined);
+  assert.deepEqual(calls, []);
 });
 
 test('an order without payment keys is stored and sent to the owner', async () => {

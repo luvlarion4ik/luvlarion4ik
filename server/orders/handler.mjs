@@ -14,6 +14,7 @@
 //   TELEGRAM_BOT_TOKEN, OWNER_CHAT_ID          (owner notifications)
 //   TELEGRAM_API_BASE=http://127.0.0.1:8088    (the server in Russia reaches Telegram through the Riga bridge)
 import { quote, plans, addons, hosting, designs } from '../../content/start.mjs';
+import { marketingChannels, marketingServices, normalizeMarketing } from '../../content/package-offer.mjs';
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
@@ -21,6 +22,7 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
 const text = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const rub = value => (Math.round(value * 100) / 100).toFixed(2);
 const orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const notificationIcons = { order: '🧾', quote: '📝', paid: '✅' };
 const responseFor = order => json({
   id: order.id,
   paymentUrl: order.status === 'awaiting_payment' ? order.paymentUrl || '' : '',
@@ -43,14 +45,27 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
     return recent.length > 5;
   };
 
-  async function notify(env, message) {
+  async function notify(env, kind, message) {
     if (!env.TELEGRAM_BOT_TOKEN || !env.OWNER_CHAT_ID) return;
+    const icon = notificationIcons[kind];
+    let emojiId;
+    try { emojiId = JSON.parse(env.ORDER_TG_EMOJI || '{}')?.[kind]; } catch { /* Use the standard emoji. */ }
+    const entity = typeof emojiId === 'string' && /^\d{5,25}$/.test(emojiId)
+      ? { type: 'custom_emoji', offset: 0, length: icon.length, custom_emoji_id: emojiId } : null;
+    const body = { chat_id: env.OWNER_CHAT_ID, text: icon + ' ' + message, link_preview_options: { is_disabled: true } };
+    const endpoint = String(env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '') + '/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage';
+    const send = entities => http(endpoint, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(entities ? { ...body, entities } : body), signal: AbortSignal.timeout(5000),
+    });
     try {
-      const response = await http(String(env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '') + '/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ chat_id: env.OWNER_CHAT_ID, text: message, link_preview_options: { is_disabled: true } }),
-        signal: AbortSignal.timeout(5000),
-      });
+      let response = await send(entity ? [entity] : null);
+      if (response.status === 400 && entity) {
+        const failure = await response.json().catch(() => null);
+        if (failure?.ok === false && failure.error_code === 400 && /custom[ _-]+emoji|tg-emoji/i.test(failure.description || '')) {
+          response = await send(null);
+        }
+      }
       if (!response.ok) console.error('Order notification failed:', response.status);
     } catch { console.error('Order notification failed'); }
   }
@@ -58,11 +73,17 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
   function summary(order, head) {
     const name = (list, key) => list.find(item => item.id === key);
     const plan = name(plans, order.plan).ru.name;
-    const extras = order.addons.map(key => name(addons, key).ru).join(', ');
+    const extras = order.addons.map(key => {
+      const addon = name(addons, key);
+      return addon ? addon.ru + (addon.price === null ? ' (по смете)' : '') : key;
+    }).join(', ');
+    const marketing = order.marketing && normalizeMarketing(order.marketing);
     return [
       head, `Заказ ${order.id.slice(0, 8)} · ${plan} · дизайн «${name(designs, order.design).ru[0]}»`,
       extras && 'Доп.: ' + extras, 'Хостинг: ' + name(hosting, order.hosting).ru.name + (order.monthly ? ` (${order.monthly} ₽/мес)` : ''),
-      `Сумма: ${order.once} ₽`, `${order.name}, ${order.business}`, `${order.contact} · ${order.email}`, order.notes && 'Пожелания: ' + order.notes,
+      marketing && 'SMM: ' + name(marketingServices, marketing.service).ru[0],
+      marketing?.channels.length ? 'Площадки: ' + marketing.channels.map(id => name(marketingChannels, id).ru).join(', ') : '',
+      `${order.reviewRequired ? 'Позиции с фиксированной ценой' : 'Сумма'}: ${order.once} ₽`, `${order.name}, ${order.business}`, `${order.contact} · ${order.email}`, order.notes && 'Пожелания: ' + order.notes,
     ].filter(Boolean).join('\n');
   }
 
@@ -129,7 +150,7 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
           await store.update(orderId, { status: 'canceled' });
         } else {
           await store.update(orderId, { status: 'paid', paidAt: new Date(now()).toISOString() });
-          await notify(env, summary(order, '✅ Оплачен заказ'));
+          await notify(env, 'paid', summary(order, 'Оплачен заказ'));
         }
         return json({ ok: true });
       });
@@ -151,7 +172,7 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
         if (!order || order.status !== 'awaiting_payment' || order.provider !== 'xrocket' ||
           String(order.paymentId) !== String(invoice.id)) return json({ ok: true });
         await store.update(orderId, { status: 'paid', paidAt: new Date(now()).toISOString() });
-        await notify(env, summary(order, '✅ Оплачен заказ (крипто)'));
+        await notify(env, 'paid', summary(order, 'Оплачен заказ (крипто)'));
         return json({ ok: true });
       });
     }
@@ -183,7 +204,10 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
     if (input.consent !== true) return json({ error: 'consent_required' }, 400);
 
     const orderId = requestId ?? id();
-    const details = { lang: input.lang === 'en' ? 'en' : 'ru', design, ...priced, ...fields };
+    const details = {
+      lang: input.lang === 'en' ? 'en' : 'ru', design, ...priced, ...fields,
+      ...(priced.addons.includes('smm') ? { marketing: normalizeMarketing(input.marketing) } : {}),
+    };
     return serialize(orderId, async () => {
       const existing = await store.get(orderId);
       if (existing) {
@@ -192,8 +216,13 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
       }
 
       const createdAt = new Date(now()).toISOString();
-      const order = { id: orderId, createdAt, consentAt: createdAt, status: 'new', ...details };
+      const order = { id: orderId, createdAt, consentAt: createdAt, status: priced.reviewRequired ? 'quote_requested' : 'new', ...details };
       await store.add(order);
+
+      if (order.reviewRequired) {
+        await notify(env, 'quote', summary(order, 'Новая заявка на смету'));
+        return responseFor(order);
+      }
 
       const provider = order.lang === 'en'
         ? env.PAYMENT_PROVIDER_EN || (env.XROCKET_API_KEY ? 'xrocket' : 'manual')
@@ -218,7 +247,7 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
         await store.update(orderId, patch);
         Object.assign(order, patch);
       }
-      await notify(env, summary(order, payment ? '🧾 Новый заказ, ждёт оплаты' : '🧾 Новый заказ (без онлайн-оплаты, пришлите ссылку)'));
+      await notify(env, 'order', summary(order, payment ? 'Новый заказ, ждёт оплаты' : 'Новый заказ (без онлайн-оплаты, пришлите ссылку)'));
       return responseFor(order);
     });
   };

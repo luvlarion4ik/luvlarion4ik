@@ -8,6 +8,7 @@ const engine = process.env.BROWSER || 'chromium';
 const site = 'http://127.0.0.1:4821';
 const english = 'http://127.0.0.1:4822';
 const studio = 'http://localhost:4823';
+const admin = 'http://127.0.0.1:4826';
 const allowed = [site, english, studio];
 const evidence = resolve(process.env.EVIDENCE_DIR || '../evidence/flows', engine);
 const mobile = {width:390,height:844};
@@ -41,6 +42,29 @@ async function run() {
 
   try {
     await page.goto(site);
+    const builder = page.locator('[data-package-builder]');
+    const builderSubmit = builder.locator('button[type="submit"]');
+    const firstFold = await builderSubmit.boundingBox();
+    assert.ok(firstFold && firstFold.y + firstFold.height <= mobile.height);
+    await shot('package-builder-ru');
+    for (const id of ['max', 'seo', 'geo', 'indexing']) await builder.locator(`input[value="${id}"]`).check();
+    assert.match(compact(await builder.locator('[data-package-subtotal]').textContent()), /52980/);
+    assert.match(await builderSubmit.textContent(), /Перейти к заказу/);
+    await builderSubmit.click();
+    assert.equal(new URL(page.url()).hash, '#order');
+    const checkout = page.locator('[data-start-order]');
+    await checkout.locator('[data-start-once]').waitFor({state:'attached'});
+    assert.match(compact(await checkout.locator('[data-start-once]').textContent()), /52980/);
+    assert.equal(await checkout.locator('input[value="indexing"]').isDisabled(), true);
+    assert.equal(await checkout.locator('input[name="hosting"][value="none"]').isChecked(), true);
+    const toEnglish = new URL(await page.locator('header a[hreflang="en"]').getAttribute('href'));
+    assert.equal(toEnglish.origin, english);
+    assert.equal(toEnglish.hash, '#order');
+    assert.deepEqual(new Set(toEnglish.searchParams.getAll('addons')), new Set(['max', 'seo', 'geo', 'indexing']));
+    await page.goBack();
+    await builder.waitFor();
+    assert.equal(await builder.locator('input[value="seo"]').isChecked(), true);
+    console.log('PASS first-fold package, MAX + SEO + GEO amount, covered indexing, handoff and back');
     await page.locator('[data-case-path]').click();
     await page.locator('.studio-project-path').waitFor();
     assert.equal(await page.locator('[data-case-path]').getAttribute('aria-pressed'), 'true');
@@ -94,10 +118,10 @@ async function run() {
     assert.doesNotMatch(await page.locator('[data-start-return-status]').textContent(), /Оплата прошла|подтверждена/);
     const start = page.locator('form.st-form');
     await page.locator('#plans a[data-plan="start"]').click();
-    await start.locator('label:has(input[value="max"])').click();
+    await start.locator('label:has(input[name="addons"][value="max"])').click();
     assert.match(compact(await start.locator('[data-start-once]').textContent()), /17980/);
     await start.locator('label:has(input[name="plan"][value="business"])').click();
-    assert.equal(await start.locator('label:has(input[value="max"])').isVisible(),false);
+    assert.equal(await start.locator('label:has(input[name="addons"][value="max"])').isVisible(),false);
     assert.match(compact(await start.locator('[data-start-once]').textContent()), /29990/);
     for (const [key,value] of Object.entries({name:'Локальный тест',business:'Тестовая студия',contact:'@testfixture',email:'fixture@example.test'})) {
       await start.locator('[name="' + key + '"]').fill(value);
@@ -181,8 +205,40 @@ async function run() {
     assert.equal(result.status, 'new', `HTTP ${response.status()} ${JSON.stringify(result)}`);
     await en.getByText('Order received.', {exact:false}).waitFor();
     await shot('english-checkout', en);
+
+    await en.goto(english);
+    const enBuilder = en.locator('[data-package-builder]');
+    for (const id of ['vk', 'smm', 'indexing']) await enBuilder.locator(`input[value="${id}"]`).check();
+    const quoteButton = enBuilder.getByRole('button',{name:'Request a quote'});
+    await quoteButton.waitFor();
+    await shot('package-builder-en-quote', en);
+    await quoteButton.click();
+    const enOrder = en.locator('[data-start-order]');
+    await enOrder.locator('[data-start-marketing]').waitFor();
+    await enOrder.locator('label:has(input[name="marketing-service"][value="launch"])').click();
+    await enOrder.locator('input[name="marketing-channels"][value="vk"]').check();
+    await enOrder.locator('input[name="marketing-channels"][value="telegram"]').check();
+    for (const [key,value] of Object.entries({name:'Package quote demo',business:'Synthetic Media Ltd',contact:'@sfquote',email:'quote@example.test'})) {
+      await enOrder.locator(`[name="${key}"]`).fill(value);
+    }
+    await enOrder.locator('[name="agree"]').check();
+    const quoted = en.waitForResponse(res => res.url() === english + '/api/order' && res.request().method() === 'POST');
+    await enOrder.getByRole('button',{name:'Request a quote'}).click();
+    const quoteResponse = await quoted;
+    const quoteResult = await quoteResponse.json();
+    assert.equal(quoteResult.status, 'quote_requested');
+    assert.equal(quoteResult.paymentUrl, '');
+    await enOrder.locator('[data-start-reference]').click();
+    await en.locator('[data-start-return][data-state="quote_requested"]').waitFor();
+    await shot('english-quote-status', en);
+    const packageInbox = await (await page.request.get(admin + '/api/package-orders')).json();
+    const inboxOrder = packageInbox.orders.find(entry => entry.id === quoteResult.id);
+    assert.equal(inboxOrder.status, 'quote_requested');
+    assert.equal(inboxOrder.once, 12990);
+    assert.deepEqual(inboxOrder.marketing, {service:'launch',channels:['telegram','vk']});
+    assert.equal((await page.request.get(site + '/account/api/package-orders')).status(), 404);
     await en.close();
-    console.log('PASS English project flow, enterprise brief, EUR persistence, route alternate and local package order');
+    console.log('PASS English enterprise and order flows, EUR, VK/SMM quote, status and private order inbox');
 
     await page.goto(studio + '/?view=editor');
     await page.getByRole('button',{name:'Mini App',exact:true}).first().click();

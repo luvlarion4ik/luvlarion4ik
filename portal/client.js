@@ -6,6 +6,9 @@
   const projectPicker = document.querySelector('[data-project-picker]');
   const projectSelect = document.querySelector('[data-project-select]');
   const workspaceTabs = document.querySelector('[data-workspace-tabs]');
+  const packageOrder = document.querySelector('[data-package-order]');
+  const packageUrl = new URL('/start/#order', document.querySelector('.ac-brand').href).href;
+  packageOrder.href = packageUrl;
   const narrow = matchMedia('(max-width: 840px)');
   const studioProjects = document.querySelector('[data-studio-projects]');
   const studioList = document.querySelector('[data-studio-project-list]');
@@ -324,7 +327,7 @@
     loginId.hidden = !loginId.textContent || Boolean(preview);
     document.querySelector('[data-preview]').hidden = !preview;
     document.querySelector('[data-open-profile]').hidden = Boolean(preview);
-    document.querySelector('[data-new-request]').hidden = Boolean(preview) || !state.projects.length;
+    document.querySelector('[data-workspace-actions]').hidden = Boolean(preview) || !state.projects.length;
     document.querySelector('[data-studio-nav]').hidden = Boolean(preview);
     sidebar.hidden = false;
   }
@@ -547,7 +550,8 @@
     const ev = events(p);
     if (!ev.length) return null;
     return h('section', { class: 'ac-card ac-stack' },
-      h('div', { class: 'ac-card-head' }, h('h2', { text: 'Последние события' }), ev.length > 5 ? h('button', { type: 'button', class: 'ac-link-btn', text: 'Вся история', onclick: () => openTab('history', p) }) : null),
+      h('div', { class: 'ac-card-head' }, h('h2', { text: 'Последние события' }),
+        h('button', { type: 'button', class: 'ac-link-btn', text: 'Вся история', onclick: () => openTab('history', p, '#ac-history') })),
       h('ol', { class: 'ac-feed' }, ev.slice(0, 5).map(e => feedItem(e))));
   }
   function historyPanel(p) {
@@ -555,7 +559,7 @@
     if (!ev.length) return [empty('Событий пока нет.')];
     const days = new Map();
     for (const e of ev) { const d = fmtDate(e[0].slice(0, 10)); if (!days.has(d)) days.set(d, []); days.get(d).push(e); }
-    return [h('section', { class: 'ac-card ac-stack' }, h('h2', { text: 'История' }),
+    return [h('section', { class: 'ac-card ac-stack' }, h('h2', { id: 'ac-history', tabindex: '-1', text: 'История' }),
       ...[...days].map(([day, list]) => h('div', { class: 'ac-day' }, h('h4', { class: 'ac-day-title', text: day }), h('ol', { class: 'ac-feed ac-feed--full' }, list.map(e => feedItem(e, true))))))];
   }
 
@@ -696,8 +700,10 @@
     const hero = h('section', { class: 'ac-card ac-welcome' },
       h('div', { class: 'ac-stack' },
         h('h1', { text: 'Ваши проекты' }),
-        h('p', { class: 'ac-note', text: state.preview ? 'У клиента пока нет проектов.' : 'Проектов пока нет. Первый можно начать с заявки.' }),
-        !state.preview ? h('button', { type: 'button', class: 'ac-btn', onclick: openRequest, text: 'Оставить заявку' }) : null));
+        h('p', { class: 'ac-note', text: state.preview ? 'У клиента пока нет проектов.' : 'Опишите задачу или выберите готовый пакет с сайтом и Telegram-ботом.' }),
+        !state.preview ? h('div', { class: 'ac-welcome-actions' },
+          h('button', { type: 'button', class: 'ac-btn', onclick: openRequest, text: 'Оставить заявку' }),
+          h('a', { class: 'ac-btn ac-btn--ghost', href: packageUrl, referrerpolicy: 'no-referrer', text: packageOrder.textContent })) : null));
     if (state.preview) return [hero];
     return [hero, h('div', { class: 'ac-starter-links' },
       team.shop ? h('a', { href: team.shop }, icon('shop'), 'Магазин услуг и оборудования', icon('arrow')) : null,
