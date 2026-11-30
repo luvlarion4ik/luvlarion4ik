@@ -68,13 +68,30 @@
 
 .package-builder-option > span { min-width: 0; }
 .package-builder-option input {
-  flex: 0 0 1rem;
-  width: 1rem;
-  height: 1rem;
+  appearance: none;
+  flex: 0 0 1.15rem;
+  display: grid;
+  width: 1.15rem;
+  height: 1.15rem;
+  place-items: center;
   margin: 0;
-  accent-color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--sub) 77%, var(--surface));
+  border-radius: .32rem;
+  background: var(--paper);
+  color: var(--on-accent);
   cursor: pointer;
 }
+.package-builder-option input:checked { border-color: var(--accent); background: var(--accent); }
+.package-builder-option input:checked::after {
+  width: .52rem;
+  height: .32rem;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+  content: "";
+}
+.package-builder-option input:disabled { cursor: default; opacity: .6; }
+.package-builder-option:has(input:disabled) { cursor: default; }
 .package-builder-option strong, .package-builder-option small { display: block; line-height: 1.25; }
 .package-builder-option strong { font-size: .91rem; font-weight: 630; }
 .package-builder-option small { color: var(--sub); font-size: .76rem; }
@@ -82,6 +99,11 @@
 .package-builder-option [data-option-included] { color: var(--accent); }
 .package-builder .package-builder-submit { justify-self: start; min-height: 46px; }
 .studio-package-hero .studio-package-jump {display:none;color:var(--accent)}
+
+@media (forced-colors:active) {
+  .package-builder-option input { appearance: auto; }
+  .package-builder-option input:checked::after { content: none; }
+}
 
 @media (max-width: 950px) {
   .studio-hero-area .studio-package-hero { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-block: 1.65rem 1.4rem; }

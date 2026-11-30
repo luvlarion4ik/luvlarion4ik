@@ -25,10 +25,18 @@
     }
   }
 
+  function updateThemeImages(theme) {
+    for (const image of document.querySelectorAll('img[data-theme-image]')) {
+      const src = `${image.dataset.themeImage}-${theme}.webp`;
+      if (image.getAttribute('src') !== src) image.src = src;
+    }
+  }
+
   function apply() {
     const theme = choice === 'auto' ? (system.matches ? 'midnight' : 'copper') : choice;
     document.documentElement.dataset.theme = theme;
     updateBotLinks(theme);
+    updateThemeImages(theme);
   }
   apply();
   if (system.addEventListener) system.addEventListener('change', apply);
@@ -36,6 +44,7 @@
 
   addEventListener('DOMContentLoaded', () => {
     updateBotLinks(document.documentElement.dataset.theme);
+    updateThemeImages(document.documentElement.dataset.theme);
     const picker = document.querySelector('.theme-picker');
     if (!picker) return;
     const button = picker.querySelector('button');

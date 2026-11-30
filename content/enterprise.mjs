@@ -5,7 +5,8 @@ import { esc } from './site.mjs';
 import { renderGrowthMapServiceButton } from './growth-map.mjs';
 import { packageStartingPrice } from './pricing.mjs';
 import { parts, segments as segmentPages } from './segments.mjs';
-import { renderShop, hardware, deviceArt, PHOTO } from './shop.mjs';
+import { renderShop, hardware, deviceArt } from './shop.mjs';
+import { shopProductImage } from './shop-visuals.mjs';
 import { directions, scenarios, beforeOrder } from './directions.mjs';
 
 const { hero, trustStrip, renderCapacity, renderFAQ, section, priceMarkup, estimateLink, telegramLink, pick } = parts;
@@ -194,10 +195,10 @@ export const enterprisePages = [
     card: 'Покупка или аренда GPU-серверов с нашей настройкой под вашу модель.',
     title: 'GPU-серверы и DGX с настройкой',
     description: 'Подбираем сервер под вашу модель ИИ. Поставляем через партнёров или настраиваем арендованные мощности в российском ЦОД.',
-    optionsTitle: 'Два варианта',
+    optionsTitle: 'Поставка или аренда',
     options: [
-      { title: 'Покупка', badge: 'В собственность', text: 'Сервер ставится на ваш баланс и в вашу серверную или ЦОД. Подходит, если данные нельзя выносить даже к подрядчику.', priceLabel: 'Цена и срок по запросу', items: ['Подбор конфигурации под модель', 'Поставка под заказ через партнёров', 'Монтаж и запуск', 'Документы для подтверждения размещения'] },
-      { title: 'Аренда', badge: 'Без закупки', text: 'Мощности стоят в российском ЦОД партнёра, вы платите помесячно. Можно начать с пилота без капитальных затрат.', priceLabel: 'Помесячно, по запросу', items: ['Выделенные GPU под вашу компанию', 'Изолированная сеть и хранилище', 'Масштабирование по мере роста', 'Договор аренды с площадкой в РФ'] },
+      { title: 'Покупка', text: 'Сервер ставится на ваш баланс и в вашу серверную или ЦОД. Подходит, если данные нельзя выносить даже к подрядчику.', items: ['Подбор конфигурации под модель', 'Поставка под заказ через партнёров', 'Монтаж и запуск', 'Документы для подтверждения размещения'] },
+      { title: 'Аренда', text: 'Подберём почасовой тариф для пилота или помесячный для постоянной нагрузки в российском ЦОД партнёра.', items: ['Выделенные GPU под вашу компанию', 'Изолированная сеть и хранилище', 'Масштабирование по мере роста', 'Договор аренды с площадкой в РФ'] },
     ],
     includedTitle: 'Что входит в нашу настройку',
     included: [
@@ -206,12 +207,6 @@ export const enterprisePages = [
       ['Дообучение', 'Адаптируем модель под ваши документы, термины и стиль ответов.'],
       ['Сопровождение', 'Обновляем модели, следим за нагрузкой и безопасностью, реагируем по SLA.'],
     ],
-    lineup: [
-      ['DGX-класс', 'Флагманские системы на 8 GPU для обучения и тяжёлого inference.'],
-      ['GPU-сервер 4–8 карт', 'Подходит для поиска по документам и одновременного запуска нескольких моделей.'],
-      ['Рабочая станция 1–2 GPU', 'Пилот, отдел или локальная модель для одного процесса.'],
-    ],
-    lineupTitle: 'Классы оборудования',
     lineupNote: 'Конкретные модели, сроки поставки и цены зависят от доступности у партнёров. Называем их после подбора конфигурации.',
     closeTitle: 'Подберём сервер под вашу нагрузку',
     closeText: 'Опишите задачу и объём данных. Предложим конфигурацию, вариант покупки или аренды и смету на настройку.',
@@ -224,12 +219,12 @@ export const enterprisePages = [
     eyebrow: 'Hardware for AI',
     label: 'GPU servers and DGX',
     card: 'Buy or rent GPU servers, set up for your model.',
-    title: 'GPU server and DGX purchase or rental with set-up',
+    title: 'GPU servers and DGX with setup',
     description: 'We select a server for your AI model and supply it through partners or configure rented capacity in a Russian data centre.',
-    optionsTitle: 'Two options',
+    optionsTitle: 'Purchase or rental',
     options: [
-      { title: 'Purchase', badge: 'Owned', text: 'The server goes on your balance sheet and into your server room or data centre.', priceLabel: 'Price and lead time on request', items: ['Configuration sized to the model', 'Supply to order through partners', 'Installation and launch', 'Documents evidencing location'] },
-      { title: 'Rental', badge: 'No purchase', text: 'Capacity sits in a partner’s Russian data centre and you pay monthly.', priceLabel: 'Monthly, on request', items: ['Dedicated GPUs for your company', 'Isolated network and storage', 'Scale as you grow', 'Rental contract with a Russian site'] },
+      { title: 'Purchase', text: 'The server goes on your balance sheet and into your server room or data centre.', items: ['Configuration sized to the model', 'Supply to order through partners', 'Installation and launch', 'Documents evidencing location'] },
+      { title: 'Rental', text: 'We can arrange an hourly rate for a pilot or a monthly plan for steady workloads in a partner’s Russian data centre.', items: ['Dedicated GPUs for your company', 'Isolated network and storage', 'Scale as you grow', 'Rental contract with a Russian site'] },
     ],
     includedTitle: 'What our set-up includes',
     included: [
@@ -238,12 +233,6 @@ export const enterprisePages = [
       ['Fine-tuning', 'We adapt the model to your documents, terms and tone.'],
       ['Support', 'Model updates, load and security monitoring, SLA response.'],
     ],
-    lineup: [
-      ['DGX class', 'Flagship 8-GPU systems for training and heavy inference.'],
-      ['4–8 GPU server', 'For document search and running several models at once.'],
-      ['1–2 GPU workstation', 'A pilot, a department or one local model.'],
-    ],
-    lineupTitle: 'Hardware classes',
     lineupNote: 'Exact models, lead times and prices depend on partner availability. We name them after sizing.',
     closeTitle: 'Choose a server for your workload',
     closeText: 'Describe the task and data volume. We will propose a configuration, purchase or rental, and a set-up quote.',
@@ -360,14 +349,13 @@ export const enterprisePages = [
     card: 'Калькулятор видеопамяти и сравнение покупки с арендой.',
     title: 'Купить или арендовать мощности для ИИ',
     description: 'Подберите объём памяти под модели и нагрузку, затем сравните покупку и аренду.',
-    story: [
-      ['01', 'Начинается с одного устройства', 'DGX Spark размером с книгу запускает модели до ~200 млрд параметров. Для пилота и небольшого отдела этого хватает.', ['Свой ИИ без облака', 'Работает от обычной розетки', 'Стоимость владения зависит от нагрузки'], 'spark'],
-      ['02', 'Потом — сервер под отдел', 'Стоечный сервер с несколькими GPU держит десятки пользователей и несколько моделей одновременно.', ['До 384 ГБ видеопамяти', 'Резервное питание и мониторинг', 'Данные остаются в вашем контуре'], 'server'],
-      ['03', 'Затем — стойка для компании', 'Платформа уровня DGX: единая система, где обучение и inference не конкурируют за ресурсы.', ['NVLink между картами', 'Планировщик задач', 'Своя инфраструктура под NDA'], 'rack'],
-      ['04', 'А иногда лучше не покупать', 'Если нагрузка скачет или нужен быстрый старт, арендуйте у честного провайдера: платите за факт, договор и размещение в РФ, настройка наша.', ['Без капитальных затрат', 'Масштабирование по месяцам', 'Размещение и документы в России'], 'park'],
+    startingPoints: [
+      ['Аренда на пилот', 'Проверьте модель и нагрузку до закупки оборудования.', 'rent-h100', 'Аренда H100'],
+      ['Локальная разработка', 'Проверьте, поместится ли модель в компактный DGX Spark для работы на своём оборудовании.', 'dgx-spark', 'NVIDIA DGX Spark'],
+      ['Многокарточный сервер', 'Сравните стоечные конфигурации для постоянной нагрузки или нескольких моделей.', 'hgx-h200', 'NVIDIA HGX H200'],
     ],
     compareTitle: 'Купить или арендовать',
-    compare: [['Стартовые затраты', 'Высокие', 'Низкие'], ['Если нагрузка стабильная', 'Сравните покупку, питание и обслуживание', 'Сравните ежемесячную плату'], ['Если нагрузка скачет', 'Часть мощности простаивает', 'Платите за факт'], ['Данные', 'Полностью у вас', 'В ЦОД партнёра в РФ по договору'], ['Скорость старта', 'Поставка под заказ', 'Дни'], ['Обновление железа', 'На вас', 'На провайдере']],
+    compare: [['Стартовые затраты', 'Закупка и монтаж', 'Почасовой или месячный тариф'], ['Если нагрузка стабильная', 'Сравните покупку, питание и обслуживание', 'Сравните ежемесячную плату'], ['Если нагрузка скачет', 'Часть мощности может простаивать', 'Объём и условия — по тарифу'], ['Размещение', 'В вашей серверной или ЦОД', 'В ЦОД партнёра в РФ по договору'], ['Срок запуска', 'Зависит от поставки и монтажа', 'Зависит от наличия GPU'], ['Обновление железа', 'На вашей стороне', 'На стороне провайдера']],
     compareHead: ['', 'Своё железо', 'Аренда'],
     fairTitle: 'Условия аренды',
     fair: [['Прозрачный договор', 'Цена, объём, SLA и ответственность записаны, без скрытых платежей.'], ['Размещение в РФ с документами', 'Договор с площадкой и описание контура: то, что спрашивает служба безопасности.'], ['Вы можете уйти', 'Данные и конфигурации выгружаются, привязки нет.'], ['Что входит в настройку', 'Что включено в цену, указано заранее.']],
@@ -380,14 +368,13 @@ export const enterprisePages = [
     card: 'Estimate GPU memory requirements and compare purchase with rental.',
     title: 'Buy or rent compute for AI',
     description: 'Estimate how much memory your models and workloads need, then compare purchase with rental.',
-    story: [
-      ['01', 'It starts with one device', 'A book-sized DGX Spark runs models up to ~200B parameters. Enough for a pilot or a small team.', ['Your own AI without the cloud', 'Runs from a normal socket', 'Ownership costs depend on workload'], 'spark'],
-      ['02', 'Then a server for the department', 'A rack server with several GPUs serves dozens of users and several models at once.', ['Up to 384 GB of GPU memory', 'Redundant power and monitoring', 'Data stays in your perimeter'], 'server'],
-      ['03', 'Then a rack for the company', 'A DGX-class platform: one system where training and inference do not fight over resources.', ['NVLink between cards', 'Job scheduler', 'Your own infrastructure under NDA'], 'rack'],
-      ['04', 'And sometimes it is better not to buy', 'If load swings or you need a fast start, rent from a fair provider: pay for what you use, with a contract and hosting in Russia. The set-up is ours.', ['No capital outlay', 'Scale month by month', 'Hosting and documents in Russia'], 'park'],
+    startingPoints: [
+      ['Rent for a pilot', 'Test the model and workload before buying equipment.', 'rent-h100', 'H100 rental'],
+      ['Local development', 'Check whether the model fits on a compact DGX Spark for development on your own hardware.', 'dgx-spark', 'NVIDIA DGX Spark'],
+      ['Multi-GPU server', 'Compare rack systems for steady workloads or several models.', 'hgx-h200', 'NVIDIA HGX H200'],
     ],
     compareTitle: 'Buy or rent',
-    compare: [['Upfront cost', 'High', 'Low'], ['Steady load', 'Compare purchase, power and maintenance', 'Compare the monthly rental charge'], ['Spiky load', 'Some capacity sits idle', 'Pay for use'], ['Data', 'Entirely yours', 'In a partner data centre in Russia, by contract'], ['Speed to start', 'Supplied to order', 'Days'], ['Hardware refresh', 'On you', 'On the provider']],
+    compare: [['Upfront cost', 'Purchase and installation', 'Hourly or monthly rate'], ['Steady load', 'Compare purchase, power and maintenance', 'Compare the monthly rental charge'], ['Spiky load', 'Some capacity may sit idle', 'Capacity and terms depend on the plan'], ['Hosting', 'In your server room or data centre', 'In a partner data centre in Russia, by contract'], ['Time to launch', 'Depends on supply and installation', 'Depends on GPU availability'], ['Hardware refresh', 'Your responsibility', 'Provider responsibility']],
     compareHead: ['', 'Own hardware', 'Rental'],
     fairTitle: 'Rental terms',
     fair: [['A transparent contract', 'Price, scope, SLA and liability in writing, no hidden fees.'], ['Hosting in Russia with documents', 'A site contract and a perimeter description, the things security teams ask for.'], ['You can leave', 'Data and configurations can be exported; no lock-in.'], ['What setup includes', 'What is included in the price is stated upfront.']],
@@ -496,14 +483,14 @@ export const enterprisePages = [
     label: 'Магазин услуг',
     card: 'Соберите корзину услуг и оборудования для заявки.',
     title: 'Услуги и оборудование Devlarion',
-    description: 'Добавьте услуги и оборудование в корзину. Из неё можно отправить запрос на смету в Telegram.',
-    faq: [['Как оплатить?', 'После заявки уточним детали и пришлём договор и счёт. Онлайн-оплаты на сайте нет.'], ['Корзина — это окончательный заказ?', 'Нет, это заявка. Можно менять состав до подписания договора.']],
+    description: 'Выберите оборудование, аренду или услуги. Соберите позиции в заявку, чтобы получить цену, сроки и условия поставки.',
+    faq: [['Как оплатить?', 'Для позиций из этого каталога оплату согласуем после заявки. После согласования пришлём договор и счёт. Готовые пакеты оплачиваются отдельно на странице пакетов.'], ['Можно изменить подборку?', 'Да. Состав заявки можно уточнить до подписания договора.']],
   }, {
     label: 'Service shop',
     card: 'Add services and equipment to prepare an enquiry.',
     title: 'Devlarion services and equipment',
-    description: 'Add services and equipment to the basket, then send a request for a quote on Telegram.',
-    faq: [['How do I pay?', 'After the enquiry we confirm details and send a contract and invoice. There is no online payment on the site.'], ['Is the basket a final order?', 'No, it is an enquiry. You can change it before signing.']],
+    description: 'Choose hardware, GPU rental or services. Put your selection together to get a quote, lead time and delivery terms.',
+    faq: [['How do I pay?', 'We agree payment terms for catalogue items after your enquiry, then send a contract and invoice. Ready packages have separate checkout on the packages page.'], ['Can I change my selection?', 'Yes. You can refine the enquiry before signing the contract.']],
   }),
 ];
 
@@ -526,23 +513,112 @@ function rack3d(lang) {
   </div>`;
 }
 
-function calculator(lang) {
-  const models = [['7', 'Qwen 7B / Llama 8B'], ['14', 'Qwen 14B'], ['32', 'Qwen 32B'], ['70', 'Llama 3.3 70B / Qwen 72B'], ['120', 'gpt-oss-120B'], ['235', 'Qwen3 235B (MoE)'], ['405', 'Llama 3.1 405B'], ['671', 'DeepSeek V3 / R1 671B']];
-  return `<section class="section wrap audience-section gpu-calc" data-gpucalc data-lang="${lang}"><h2>${pick(lang, 'Калькулятор видеопамяти и оборудования', 'GPU memory and hardware calculator')}</h2>
-    <p class="loss-lead">${pick(lang, 'Выберите модель, квантизацию, длину контекста и число одновременных пользователей. Калькулятор покажет расход видеопамяти и примерные цены оборудования.', 'Choose a model, quantisation, context length and concurrent users. The calculator estimates GPU memory use and equipment prices.')}</p>
+function capacityHero(lang, p, ctx) {
+  const c = p[lang];
+  const compute = p.route === 'compute/';
+  const photo = compute ? 'nvidia-dgx-spark-desk.jpg' : 'nvidia-gb200-nvl72.jpg';
+  const subject = compute ? 'NVIDIA DGX Spark' : 'NVIDIA GB200 NVL72';
+  const imageDescription = compute
+    ? pick(lang, 'Компьютер DGX Spark рядом с ноутбуком', 'A DGX Spark next to a laptop')
+    : pick(lang, 'Стойка NVIDIA GB200 NVL72', 'An NVIDIA GB200 NVL72 rack');
+  const primary = compute ? ['#memory-calculator', pick(lang, 'Рассчитать видеопамять', 'Estimate GPU memory')] : ['#hardware-catalogue', pick(lang, 'К моделям и ценам', 'Browse models and prices')];
+  const secondary = compute ? ['#buy-or-rent', pick(lang, 'Сравнить покупку и аренду', 'Compare buying and renting')] : [ctx.home + 'compute/#memory-calculator', pick(lang, 'Рассчитать видеопамять', 'Estimate GPU memory')];
+  return `<section class="capacity-hero" aria-labelledby="capacity-title"><div class="wrap capacity-hero-grid">
+    <div class="capacity-hero-copy"><p class="capacity-kicker">${esc(c.eyebrow)}</p><h1 id="capacity-title">${esc(c.title)}</h1><p class="capacity-deck">${esc(c.description)}</p>
+    <div class="actions"><a class="button" href="${primary[0]}">${primary[1]} <span aria-hidden="true">↓</span></a><a class="ghost" href="${secondary[0]}">${secondary[1]}</a></div></div>
+    <figure><img src="${ctx.asset}photos/${photo}" width="1600" height="900" alt="${imageDescription}" fetchpriority="high"><figcaption><strong>${subject}</strong><span>${pick(lang, 'Фото NVIDIA', 'Photo by NVIDIA')}</span></figcaption></figure>
+  </div></section>`;
+}
+
+function computeChoices(lang, ctx, c) {
+  return `<section class="section wrap audience-section capacity-choices" aria-labelledby="capacity-choice-title">
+    <h2 id="capacity-choice-title">${pick(lang, 'С чего начать', 'Where to start')}</h2>
+    <div class="capacity-choice-grid">${c.startingPoints.map(([title, description, sku, action]) => `<article><h3>${esc(title)}</h3><p>${esc(description)}</p><a class="capacity-link" href="${ctx.home}shop/#${sku}">${esc(action)} <span aria-hidden="true">↗</span></a></article>`).join('')}</div>
+  </section>`;
+}
+
+function capacityComparison(c) {
+  return `<section id="buy-or-rent" class="section wrap audience-section capacity-comparison" aria-labelledby="capacity-compare-title">
+    <h2 id="capacity-compare-title">${esc(c.compareTitle)}</h2><div class="bundle-table" role="table" aria-labelledby="capacity-compare-title">
+    <div role="row" class="bundle-row bundle-head">${c.compareHead.map(x => `<span role="columnheader">${esc(x)}</span>`).join('')}</div>
+    ${c.compare.map(row => `<div role="row" class="bundle-row">${row.map((value, i) => `<span role="${i ? 'cell' : 'rowheader'}"${i ? ` data-label="${esc(c.compareHead[i])}"` : ''}>${esc(value)}</span>`).join('')}</div>`).join('')}
+    </div>
+  </section>`;
+}
+
+function hardwareOptions(lang, c) {
+  const links = [['#hardware-catalogue', pick(lang, 'Смотреть модели', 'Browse hardware')], ['#hardware-rental', pick(lang, 'Смотреть тарифы', 'View rental rates')]];
+  return `<section class="section wrap audience-section capacity-choices" aria-labelledby="capacity-options-title">
+    <h2 id="capacity-options-title">${esc(c.optionsTitle)}</h2>
+    <div class="capacity-choice-grid capacity-choice-grid--two">${c.options.map((item, i) => `<article>
+      <h3>${esc(item.title)}</h3><p>${esc(item.text)}</p><ul>${item.items.map(text => `<li>${esc(text)}</li>`).join('')}</ul>
+      <a class="capacity-link" href="${links[i][0]}">${links[i][1]} <span aria-hidden="true">↓</span></a>
+    </article>`).join('')}</div>
+  </section>`;
+}
+
+function hardwareCatalogue(lang, ctx, c) {
+  const [title, rentalTitle, otherTitle] = lang === 'ru' ? ['Оборудование на заказ', 'Аренда GPU', 'Рабочие устройства и сеть'] : ['Hardware to order', 'GPU rental', 'Work devices and networking'];
+  const cards = items => `<div class="hw-lineup">${items.map(h => {
+    const price = h.rub == null ? pick(lang, 'По запросу', 'On request') : priceMarkup(lang, h.rub, h.unit === 'hour' ? pick(lang, ' / час', ' / hour') : h.unit === 'month' ? pick(lang, ' / мес.', ' / month') : '');
+    return `<a class="hw-pick" href="${ctx.home}shop/#${h.id}"><span class="hw-pick-img" aria-hidden="true">${shopProductImage(h, lang, ctx.asset) || deviceArt(h.art)}</span><strong>${esc(h[lang][0])}</strong><span>${price}</span></a>`;
+  }).join('')}</div>`;
+  const other = new Set(['mac-mini', 'mac-studio', 'macbook-air', 'macbook-pro', 'nas-ds925', 'switch-crs312']);
+  return `<section id="hardware-catalogue" class="section wrap audience-section capacity-catalogue" aria-labelledby="capacity-catalogue-title">
+    <div class="capacity-section-heading"><h2 id="capacity-catalogue-title">${title}</h2><a class="capacity-link" href="${ctx.home}shop/#dgx-spark">${pick(lang, 'Открыть магазин', 'Open the shop')} <span aria-hidden="true">↗</span></a></div>
+    <p class="audience-note-line">${esc(c.lineupNote)}</p>${cards(hardware.filter(h => h.mode === 'buy' && !other.has(h.id)))}
+    <section id="hardware-rental" aria-labelledby="capacity-rental-title"><h3 id="capacity-rental-title">${rentalTitle}</h3>${cards(hardware.filter(h => h.mode === 'rent'))}</section>
+    <details class="capacity-other"><summary>${otherTitle}</summary>${cards(hardware.filter(h => other.has(h.id)))}</details>
+  </section>`;
+}
+
+function computeViewer(lang, ctx) {
+  const models = [
+    ['spark', 'DGX Spark', pick(lang, 'Компактный компьютер для локальной разработки ИИ.', 'A compact computer for local AI development.'), 'nvidia-dgx-spark-desk.jpg', 'dgx-spark'],
+    ['workstation', pick(lang, 'Рабочая станция', 'Workstation'), pick(lang, 'Рабочая станция с дискретным GPU.', 'A workstation with a discrete GPU.'), 'cut-workstation.png', 'rtx-pro-ws'],
+    ['gpu-server', pick(lang, 'GPU-сервер 4U', '4U GPU server'), pick(lang, 'Многокарточный сервер для установки в стойку.', 'A rack-mounted multi-GPU server.'), 'frame-2-server-960.jpg', 'rtx-pro-server'],
+    ['hgx', 'HGX 8 GPU', pick(lang, 'Серверная платформа для обучения и ресурсоёмкого инференса.', 'A server platform for training and demanding inference.'), 'cut-hgx.png', 'hgx-h200'],
+    ['rack', pick(lang, 'Стойка 42U', '42U rack'), pick(lang, 'Схема размещения оборудования для собственного парка.', 'An example rack layout for a private fleet.'), 'frame-3-rack-960.jpg', 'park-l'],
+  ];
+  return `<section class="section wrap audience-section capacity-explorer v3d" aria-labelledby="capacity-explorer-title">
+    <h2 id="capacity-explorer-title">${pick(lang, 'Оборудование в 3D', 'Explore the hardware in 3D')}</h2>
+    <div class="capacity-viewer">
+      <div class="v3d-box" data-model3d="spark">
+        ${models.map(([id, name, , photo]) => `<img class="capacity-fallback" data-model-preview="${id}" src="${ctx.asset}photos/${photo}" width="960" height="540" alt="${esc(name)}" loading="lazy">`).join('')}
+        <div class="v3d-canvas"></div><p class="v3d-hint">${pick(lang, 'Перетаскивайте, чтобы вращать. Используйте прокрутку для масштаба.', 'Drag to rotate and scroll to zoom.')}</p>
+      </div>
+      <div class="capacity-viewer-controls">
+        <div class="v3d-picks" role="group" aria-label="${pick(lang, 'Модель', 'Model')}">${models.map(([id, name, caption], i) => `<button type="button" data-model-pick="${id}" data-caption="${esc(caption)}" aria-pressed="${i === 0}">${esc(name)}</button>`).join('')}</div>
+        <p class="v3d-caption" data-model-caption aria-live="polite">${esc(models[0][2])}</p>
+        ${models.map(([id, name, , , sku]) => `<a class="capacity-link" data-model-link="${id}" href="${ctx.home}shop/#${sku}">${esc(name)} ${pick(lang, 'в магазине', 'in the shop')} <span aria-hidden="true">↗</span></a>`).join('')}
+      </div>
+    </div>
+    <details class="capacity-other capacity-film"><summary>${pick(lang, 'Посмотреть видеообзор оборудования', 'Watch the hardware overview')}</summary>
+      <video controls playsinline preload="none" poster="${ctx.asset}photos/frame-1-spark-960.jpg"><source src="${ctx.asset}video/compute-loop-sm.mp4" media="(max-width: 860px)" type="video/mp4"><source src="${ctx.asset}video/compute-loop.mp4" type="video/mp4"></video>
+    </details>
+  </section>`;
+}
+
+function calculator(lang, ctx) {
+  const models = [['7', 'Qwen 7B'], ['8', 'Llama 8B'], ['14', 'Qwen 14B'], ['32', 'Qwen 32B'], ['70', 'Llama 3.3 70B'], ['72', 'Qwen 72B'], ['120', 'gpt-oss-120B'], ['235', 'Qwen3 235B (MoE)'], ['405', 'Llama 3.1 405B'], ['671', 'DeepSeek V3 / R1 671B']];
+  return `<section id="memory-calculator" class="section wrap audience-section gpu-calc" data-gpucalc data-lang="${lang}" data-calc-shop="${ctx.home}shop/" aria-labelledby="memory-calculator-title">
+    <h2 id="memory-calculator-title">${pick(lang, 'Калькулятор видеопамяти и оборудования', 'GPU memory and hardware calculator')}</h2>
+    <p class="loss-lead">${pick(lang, 'Укажите модель и нагрузку. Получите оценку памяти и сравните ориентиры по ценам.', 'Enter your model and workload to estimate memory use and compare indicative prices.')}</p>
+    <noscript><p>${pick(lang, 'Для расчёта нужен JavaScript. Модели и тарифы доступны в магазине.', 'The calculator requires JavaScript. Models and rental rates are available in the shop.')} <a class="capacity-link" href="${ctx.home}shop/#rent-h100">${pick(lang, 'Открыть магазин', 'Open the shop')}</a></p></noscript>
     <form class="calc-grid" onsubmit="return false">
-      <label><span>${pick(lang, 'Модель', 'Model')}</span><select name="m">${models.map(([p, t], i) => `<option value="${p}"${i === 3 ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label><span>${pick(lang, 'Квантизация весов', 'Weight quantisation')}</span><select name="q"><option value="2">${pick(lang, "FP16 / BF16 — без потерь", "FP16 / BF16 — lossless")}</option><option value="1" selected>${pick(lang, "FP8 / INT8 — почти без потерь", "FP8 / INT8 — near lossless")}</option><option value="0.55">${pick(lang, "4 бит (AWQ, GPTQ, FP4) — экономно", "4-bit (AWQ, GPTQ, FP4) — compact")}</option></select></label>
+      <label><span>${pick(lang, 'Модель', 'Model')}</span><select name="m">${models.map(([p, t]) => `<option value="${p}"${p === '70' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label><span>${pick(lang, 'Квантизация весов', 'Weight quantisation')}</span><select name="q"><option value="2">FP16 / BF16</option><option value="1" selected>FP8 / INT8</option><option value="0.55">${pick(lang, '4 бита (AWQ, GPTQ, FP4)', '4-bit (AWQ, GPTQ, FP4)')}</option></select></label>
       <label><span>${pick(lang, 'Длина контекста', 'Context length')}</span><select name="c"><option value="4096">${pick(lang, "4 тыс. токенов", "4k tokens")}</option><option value="8192" selected>8k</option><option value="32768">32k</option><option value="131072">128k</option></select></label>
       <label><span>${pick(lang, 'Одновременных пользователей', 'Concurrent users')}: <b data-u>10</b></span><input type="range" name="u" min="1" max="200" value="10"></label>
     </form>
     <div class="calc-result" aria-live="polite">
-      <div class="calc-total"><small>${pick(lang, 'Нужно видеопамяти', 'GPU memory needed')}</small><b data-mem>—</b><div class="calc-bars"><i data-bar="w"></i><i data-bar="k"></i><i data-bar="o"></i></div><p class="calc-why" data-why></p></div>
+      <div class="calc-total"><small>${pick(lang, 'Оценка видеопамяти', 'Estimated GPU memory')}</small><b data-mem>—</b><div class="calc-bars"><i data-bar="w"></i><i data-bar="k"></i><i data-bar="o"></i></div><p class="calc-why" data-why></p></div>
       <div class="calc-matrix"><small>${pick(lang, 'Та же модель при разной квантизации', 'The same model at other quantisations')}</small><div data-matrix></div></div>
     </div>
-    <div class="calc-options"><h3>${pick(lang, 'Варианты оборудования', 'Hardware options')}</h3><div class="calc-table" data-options role="table"></div>
-    <p class="audience-note-line">${pick(lang, 'Расчёт приблизительный: веса = параметры × байты на параметр; кэш контекста ≈ 0,035 ГБ на миллиард параметров на пользователя при 8 тыс. токенов; плюс 10% запаса. Точную конфигурацию подбираем на пилоте.', 'An estimate: weights = parameters × bytes per parameter; context cache ≈ 0.035 GB per billion parameters per user at 8k tokens; plus a 10% margin. We size precisely during a pilot.')}</p>
-    <a class="button" data-calc-link href="#">${pick(lang, 'Обсудить расчёт в Telegram', 'Discuss this on Telegram')}</a></div>
+    <div class="calc-options"><h3 id="capacity-estimate-title">${pick(lang, 'Ориентиры по оборудованию', 'Indicative hardware costs')}</h3><div class="calc-table" data-options role="table" aria-labelledby="capacity-estimate-title"></div>
+    <p class="audience-note-line">${pick(lang, 'Месячная аренда рассчитана на 720 часов. Перед выбором проверяем, как модель распределяется по GPU, совместимость и скорость на вашем сценарии.', 'Monthly rental assumes 720 hours of use. Before choosing hardware, we check how the model can be split across GPUs, compatibility and performance on your workload.')}</p>
+    <details class="capacity-other"><summary>${pick(lang, 'Как считаем память', 'How we estimate memory')}</summary><p>${pick(lang, 'Учитываем число параметров и байты на параметр, примерный кэш контекста и 10% запаса. Реальный расход зависит от модели и движка запуска.', 'The estimate uses the parameter count and bytes per parameter, a rough context cache estimate and a 10% margin. Actual usage depends on the model and runtime.')}</p></details>
+    <div class="actions"><a class="button" data-calc-contact data-calc-link href="${telegramLink(lang, ctx, pick(lang, 'Подбор GPU', 'GPU sizing'))}">${pick(lang, 'Обсудить расчёт в Telegram', 'Discuss the estimate on Telegram')}</a><a class="ghost" href="${ctx.home}hardware/#hardware-catalogue">${pick(lang, 'Модели и поставка', 'Models and supply')}</a></div></div>
   </section>`;
 }
 function cloudCompare(lang) {
@@ -687,33 +763,22 @@ export function renderEnterprisePage(lang, route, ctx) {
       ${section(pick(lang, 'Другие услуги', 'Related services'), links(lang, ctx, ['hardware/', 'shop/', 'enterprise/']), 'audience-next')}
       ${close(lang, p, ctx, c.closeTitle, c.closeText)}`;
   } else if (route === 'hardware/') {
-    body = `${trustStrip(lang)}
-      ${section(c.optionsTitle, cards(lang, ctx, c.options, { label, cls: 'two-up' }))}
+    body = `${hardwareOptions(lang, c)}
+      ${hardwareCatalogue(lang, ctx, c)}
       ${section(c.includedTitle, grid(c.included), 'audience-loss')}
-      ${section(pick(lang, 'Как это выглядит', 'What it looks like'), `<div class="photo-grid"><figure><img src="${ctx.asset}photos/nvidia-dgx-spark-desk.jpg" alt="${pick(lang, 'NVIDIA DGX Spark на рабочем столе рядом с ноутбуком', 'NVIDIA DGX Spark on a desk next to a laptop')}" width="1600" height="900" loading="lazy"><figcaption>${pick(lang, 'DGX Spark на рабочем столе. Фото: NVIDIA', 'DGX Spark on a desk. Photo: NVIDIA')}</figcaption></figure><figure><img src="${ctx.asset}photos/nvidia-gb200-nvl72.jpg" alt="${pick(lang, 'Стойки NVIDIA GB200 NVL72', 'NVIDIA GB200 NVL72 racks')}" width="1600" height="900" loading="lazy"><figcaption>${pick(lang, 'Стойка уровня GB200 NVL72. Фото: NVIDIA', 'A GB200 NVL72-class rack. Photo: NVIDIA')}</figcaption></figure><figure><img src="${ctx.asset}photos/frame-4-park.jpg" data-theme-frame="frame-4-park" alt="${pick(lang, 'Ряды серверных стоек в тёмном зале', 'Rows of server racks in a dark hall')}" width="1672" height="941" loading="lazy"><figcaption>${pick(lang, 'Парк серверных стоек', 'A fleet of server racks')}</figcaption></figure></div><p class="audience-note-line">${pick(lang, 'Фото NVIDIA — из официального пресс-центра компании. Оборудование поставляется под заказ.', 'NVIDIA photos are from the company’s official newsroom. Hardware is supplied to order.')}</p>`)}
-      ${section(pick(lang, 'Модели в каталоге', 'Models in the catalogue'), `<div class="hw-lineup">${[...hardware].sort((x, y) => (/^mac/.test(y.id) - /^mac/.test(x.id))).map(h => `<a class="hw-pick" href="${ctx.home}shop/#${h.id}"><span class="hw-pick-img${PHOTO[h.id]?.endsWith('.png') ? ' is-cut' : ''}">${PHOTO[h.id] ? `<img src="${ctx.asset}photos/${PHOTO[h.id]}" alt="" width="1200" height="900" loading="lazy">` : deviceArt(h.art)}</span><strong>${esc(h[lang][0])}</strong><span>${h.rub == null ? pick(lang, 'По запросу', 'On request') : priceMarkup(lang, h.rub, h.unit === 'hour' ? pick(lang, ' / час', ' / hour') : h.unit === 'month' ? pick(lang, ' / мес.', ' / month') : '')}</span></a>`).join('')}</div><p class="audience-note-line">${esc(c.lineupNote)} ${pick(lang, 'Все цены на технику — «от» и по запросу: это ориентир, не финальная цена. Точную рассчитаем под вашу конфигурацию и сроки.', 'All hardware prices are “from” and on request: a guide, not the final price. We calculate the exact figure for your configuration and timing.')}</p>`)}
+      ${trustStrip(lang)}
       ${renderCapacity(lang, p, ctx)}
       ${renderFAQ(lang, p, ctx)}
       ${section(pick(lang, 'Другие услуги', 'Related services'), links(lang, ctx, ['import/', 'compute/', 'shop/']), 'audience-next')}
       ${close(lang, p, ctx, c.closeTitle, c.closeText)}`;
   } else if (route === 'compute/') {
-    const v = n => `${ctx.asset}video/${n}`;
-    const picks = [['spark', 'DGX Spark', pick(lang, 'Персональный ИИ-компьютер: 128 ГБ памяти, 1,2 кг.', 'A personal AI computer: 128 GB memory, 1.2 kg.')], ['workstation', pick(lang, 'Рабочая станция', 'Workstation'), pick(lang, 'Станция с RTX PRO 6000 или RTX 5090 для офиса.', 'An RTX PRO 6000 or RTX 5090 workstation for the office.')], ['gpu-server', pick(lang, 'GPU-сервер 4U', '4U GPU server'), pick(lang, 'Четыре GPU в стоечном корпусе: отдел или компания.', 'Four GPUs in a rack chassis: a department or company.')], ['hgx', 'HGX 8 GPU', pick(lang, 'Восемь GPU с NVLink: обучение и тяжёлый inference.', 'Eight NVLink GPUs: training and heavy inference.')], ['rack', pick(lang, 'Стойка 42U', '42U rack'), pick(lang, 'Целая стойка: основа собственного ИИ-парка.', 'A whole rack: the base of your own AI fleet.')]];
-    body = `
-      <section class="cine" aria-label="${esc(c.title)}">
-        <div class="cine-bg" aria-hidden="true"><video autoplay muted loop playsinline preload="metadata" poster="${ctx.asset}photos/frame-1-spark-960.jpg"><source src="${v('compute-loop-sm.mp4')}" media="(max-width: 860px)" type="video/mp4"><source src="${v('compute-loop.mp4')}" type="video/mp4"></video><div class="cine-shade"></div></div>
-        <div class="cine-panels">${c.story.map(([n, t, d, pts], i) => `<article class="cine-panel ${i % 2 ? 'is-right' : 'is-left'}"><span class="story-n">${n}</span><h2>${esc(t)}</h2><p>${esc(d)}</p><ul class="package-includes">${pts.map(x => `<li><span aria-hidden="true">✓</span>${esc(x)}</li>`).join('')}</ul></article>`).join('')}</div>
-      </section>
-      ${trustStrip(lang)}
-      <section class="section wrap audience-section v3d"><h2>${pick(lang, 'Рассмотрите оборудование в 3D', 'Explore the hardware in 3D')}</h2>
-        <div class="v3d-picks" role="group" aria-label="${pick(lang, 'Модель', 'Model')}">${picks.map(([id, name, cap], i) => `<button type="button" data-model-pick="${id}" data-caption="${esc(cap)}" aria-pressed="${i ? 'false' : 'true'}">${esc(name)}</button>`).join('')}</div>
-        <div class="v3d-box" data-model3d="spark"><div class="v3d-canvas"></div><p class="v3d-hint">${pick(lang, 'Перетаскивайте для вращения, прокручивайте для масштаба. Модель схематичная.', 'Drag to rotate and scroll to zoom. The model is schematic.')}</p></div>
-        <p class="v3d-caption" data-model-caption>${esc(picks[0][2])}</p>
-      </section>
-      ${calculator(lang)}
-      ${cloudCompare(lang)}
-      ${section(c.compareTitle, `<div class="bundle-table" role="table"><div role="row" class="bundle-row bundle-head">${c.compareHead.map(x => `<span role="columnheader">${esc(x)}</span>`).join('')}</div>${c.compare.map(r => `<div role="row" class="bundle-row">${r.map((x, i) => `<span role="${i ? 'cell' : 'rowheader'}"${i ? ` data-label="${esc(c.compareHead[i])}"` : ''}>${esc(x)}</span>`).join('')}</div>`).join('')}</div>`)}
+    body = `${computeChoices(lang, ctx, c)}
+      ${calculator(lang, ctx)}
+      ${capacityComparison(c)}
+      ${computeViewer(lang, ctx)}
       ${section(c.fairTitle, grid(c.fair), 'audience-loss')}
+      ${trustStrip(lang)}
+      ${cloudCompare(lang)}
       ${section(pick(lang, 'Модели и аренда в каталоге', 'Models and rental in the catalogue'), links(lang, ctx, ['hardware/', 'shop/', 'import/']), 'audience-next')}
       ${renderCapacity(lang, p, ctx)}
       ${renderFAQ(lang, p, ctx)}
@@ -753,7 +818,7 @@ export function renderEnterprisePage(lang, route, ctx) {
       ${renderFAQ(lang, p, ctx)}
       ${leadForm(lang)}`;
   } else if (route === 'shop/') {
-    body = `${trustStrip(lang)}${renderShop(lang, ctx)}${renderFAQ(lang, p, ctx)}
+    body = `<div id="shop-catalogue">${renderShop(lang, ctx)}</div>${trustStrip(lang)}${renderFAQ(lang, p, ctx)}
       ${section(pick(lang, 'Не нашли нужное?', 'Can’t find it?'), links(lang, ctx, ['private-ai/', 'hardware/']), 'audience-next')}`;
   } else if (p.industry) {
     const k = c.example;
@@ -773,6 +838,7 @@ export function renderEnterprisePage(lang, route, ctx) {
       ${section(pick(lang, 'Другие отрасли', 'Other industries'), links(lang, ctx, industries.filter(r => r !== route).slice(0, 3)), 'audience-next')}
       ${close(lang, p, ctx, pick(lang, 'Обсудим пилот для вашей компании', 'Let’s discuss a pilot for your company'), pick(lang, 'Начинаем с бесплатной диагностики одного процесса. Решение о пилоте принимаете после.', 'We start with a free discovery of one process. You decide on a pilot afterwards.'))}`;
   }
-  const dc = ['hardware/', 'compute/', 'private-ai/'].includes(route);
-  return `<article class="audience-page enterprise-page${dc ? ' dc-page' : ''}">${hero(lang, p, ctx)}${body}</article>`;
+  const capacity = ['hardware/', 'compute/'].includes(route);
+  const dc = capacity || route === 'private-ai/';
+  return `<article class="audience-page enterprise-page${dc ? ' dc-page' : ''}${capacity ? ' capacity-page' : ''}">${capacity ? capacityHero(lang, p, ctx) : hero(lang, p, ctx)}${body}</article>`;
 }
