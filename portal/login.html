@@ -8,6 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
   <link rel="stylesheet" href="/assets/brand/fonts.css">
   <link rel="stylesheet" href="%%BASE%%static/account.css">
+  <link rel="stylesheet" href="%%BASE%%static/sign-in.css">
   <script src="/assets/theme.js"></script>
   <script defer src="%%BASE%%static/login.js"></script>
 </head>
@@ -15,9 +16,25 @@
   <a class="ac-skip" href="#signin">К форме входа</a>
   <header class="ac-bar">
     <div class="ac-wrap">
-      <a class="ac-brand" href="%%SITE%%"><img src="/assets/brand/logo-horizontal-copper-light.svg" width="140" height="32" alt="Devlarion"></a>
-      <nav aria-label="Ссылки студии">
-        <a href="%%SITE%%" class="ac-hide-sm">Сайт студии</a>
+      <a class="ac-brand" href="%%SITE%%" aria-label="Devlarion, главная">
+        <img class="ac-brand-light" src="/assets/brand/logo-horizontal-copper.svg" width="140" height="32" alt="">
+        <img class="ac-brand-dark" src="/assets/brand/logo-horizontal-copper-light.svg" width="140" height="32" alt="">
+      </a>
+      <nav aria-label="Ссылки и настройки кабинета">
+        <div class="theme-picker ac-theme-picker" hidden>
+          <button type="button" aria-label="Цветовая тема" aria-expanded="false" aria-controls="theme-choices">
+            <svg class="ac-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9H12V3Z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5"/></svg>
+          </button>
+          <div id="theme-choices" hidden>
+            <fieldset class="ac-theme-options">
+              <legend>Цветовая тема</legend>
+              <label><input type="radio" name="theme-choice" value="auto"> Системная</label>
+              <label><input type="radio" name="theme-choice" value="copper"> Медь</label>
+              <label><input type="radio" name="theme-choice" value="sky"> Небо</label>
+              <label><input type="radio" name="theme-choice" value="midnight"> Тёмная</label>
+            </fieldset>
+          </div>
+        </div>
         <a href="%%SUPPORT%%">Поддержка</a>
       </nav>
     </div>
@@ -25,9 +42,8 @@
   <main class="ac-main ac-auth-main" id="main">
     <div class="ac-wrap ac-login">
       <section class="ac-login-copy" aria-labelledby="ac-intro-title">
-        <p class="ac-eyebrow">Личный кабинет Devlarion</p>
-        <h1 id="ac-intro-title">Проекты и документы в одном месте</h1>
-        <p class="ac-lead">Следите за этапами, открывайте файлы и счета, общайтесь с командой проекта.</p>
+        <h1 id="ac-intro-title">Личный кабинет</h1>
+        <p class="ac-lead">Этапы проектов, файлы, счета и переписка с командой.</p>
         <p class="ac-note" %%STUDIO_PENDING%%>После входа откроется DevLarion Studio.</p>
       </section>
       <section class="ac-card ac-auth" aria-labelledby="signin" data-auth-mode="%%MODE%%" data-base="%%BASE%%" data-bot-available="%%BOT_AVAILABLE%%">
@@ -45,8 +61,8 @@
           <fieldset class="ac-auth-fields" disabled>
             <label class="ac-field" for="ac-identifier">
               <span>Логин</span>
-              <input id="ac-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="anna_sever, @username или 123456789" aria-describedby="ac-identifier-hint" required>
-              <small class="ac-note" id="ac-identifier-hint">Подойдёт логин кабинета, имя пользователя в Telegram (с @ или без) или числовой Telegram ID.</small>
+              <input id="ac-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="ac-identifier-hint" required>
+              <small class="ac-note" id="ac-identifier-hint">Логин кабинета, @username или Telegram ID.</small>
             </label>
             <div class="ac-field">
               <label for="ac-password">Пароль</label>

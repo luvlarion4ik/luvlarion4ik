@@ -1,0 +1,53 @@
+.ac-auth-page {
+  --auth-art:url('/assets/brand/themes/ready-copper.webp');
+}
+[data-theme=sky] .ac-auth-page { --auth-art:url('/assets/brand/themes/ready-sky.webp'); }
+[data-theme=midnight] .ac-auth-page { --auth-art:url('/assets/brand/themes/ready-midnight.webp'); }
+
+.ac-auth-page .ac-bar { background:var(--paper); border-color:var(--rule); color:var(--ink); }
+.ac-auth-page .ac-bar nav :is(a,button) { color:var(--ink); border-radius:999px; }
+.ac-auth-page .ac-bar nav :is(a,button):hover { background:var(--surface); }
+.ac-auth-page .ac-bar :focus-visible { outline-color:var(--accent); }
+.ac-auth-page .ac-brand-dark, [data-theme=midnight] .ac-auth-page .ac-brand-light { display:none; }
+[data-theme=midnight] .ac-auth-page .ac-brand-dark { display:block; }
+.ac-auth-page .ac-theme-picker > button { background:var(--surface); }
+.ac-auth-page .ac-auth-main { background:var(--canvas); }
+.ac-auth-page .ac-login { max-width:1100px; }
+.ac-auth-page .ac-login-copy { padding:0; }
+.ac-auth-page .ac-login-copy::before { content:none; }
+.ac-auth-page .ac-login-copy h1 { font-family:inherit; font-weight:650; letter-spacing:-.06em; }
+.ac-auth-page .ac-auth { background:var(--paper); border-radius:20px; }
+.ac-auth-page .ac-auth h2 { font-family:inherit; font-weight:650; letter-spacing:-.045em; }
+.ac-auth-page .ac-auth-switch { margin:0; }
+.ac-auth-page .ac-auth-links a { display:inline-flex; align-items:center; min-height:44px; }
+
+@media (min-width:761px) {
+  .ac-auth-page .ac-login-copy::after {
+    content:'';
+    display:block;
+    aspect-ratio:16/9;
+    margin-top:.75rem;
+    border:1px solid var(--rule);
+    border-radius:20px;
+    background:var(--surface) var(--auth-art) center / cover no-repeat;
+  }
+}
+
+@media (max-width:760px) {
+  .ac-auth-page .ac-bar .ac-wrap { min-height:54px; }
+  .ac-auth-page .ac-auth-main { align-items:start; padding-block:1.2rem 1.6rem; }
+  .ac-auth-page .ac-login { gap:1rem; }
+  .ac-auth-page .ac-login-copy { gap:.45rem; }
+  .ac-auth-page .ac-login-copy h1 { max-width:none; font-size:clamp(1.85rem, 6vw, 2.65rem); }
+  .ac-auth-page .ac-login-copy .ac-lead { max-width:34ch; font-size:.94rem; }
+  .ac-auth-page .ac-auth { gap:.75rem; }
+  .ac-auth-page .ac-auth h2 { font-size:1.3rem; }
+  .ac-auth-page .ac-auth-links { gap:.1rem .8rem; }
+}
+
+@media (max-width:600px) and (max-height:650px) {
+  .ac-auth-page .ac-auth-main { padding-block:.9rem 1.2rem; }
+  .ac-auth-page .ac-login { gap:.8rem; }
+  .ac-auth-page .ac-auth { padding:.8rem; gap:.58rem; }
+  .ac-auth-page .ac-auth-form, .ac-auth-page .ac-auth-fields { gap:.63rem; }
+}

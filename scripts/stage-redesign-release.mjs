@@ -102,12 +102,13 @@ async function stageRelease() {
     };
     const files = (await fileInventory(staged)).sort(comparePaths);
     const paths = new Set(files.map(file => file.path));
+    const emojiNames = ['folder', 'card', 'chat', 'globe', 'settings', 'shield', 'shop', 'map', 'key', 'lock', 'about', 'account'];
     for (const expected of [
       ...Object.values(roots).flatMap(root => [root + '/index.html', root + '/start/index.html', root + '/assets/package-builder.js']),
       ...Object.values(services),
-      'runtime/content/start.mjs', 'runtime/content/package-offer.mjs', 'runtime/portal/order-inbox.mjs',
+      'runtime/content/start.mjs', 'runtime/content/package-offer.mjs', 'runtime/portal/order-inbox.mjs', 'runtime/portal/sign-in.css',
       ...['', '-en', '-account', '-account-en'].map(suffix => 'runtime/portal/banner' + suffix + '.jpg'),
-      ...['folder', 'card', 'chat', 'globe', 'settings', 'shield'].map(name => 'telegram-emoji/' + name + '.png'),
+      ...['', 'sky/', 'midnight/'].flatMap(theme => emojiNames.map(name => 'telegram-emoji/' + theme + name + '.png')),
     ]) {
       if (!paths.has(expected)) throw new Error('Expected release file is missing: ' + expected);
     }

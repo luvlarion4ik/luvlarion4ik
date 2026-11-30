@@ -6,6 +6,8 @@
   const projectPicker = document.querySelector('[data-project-picker]');
   const projectSelect = document.querySelector('[data-project-select]');
   const workspaceTabs = document.querySelector('[data-workspace-tabs]');
+  const sidebarLinks = document.querySelector('[data-sidebar-links]');
+  const sidebarToggle = sidebarLinks.querySelector('summary');
   const packageOrder = document.querySelector('[data-package-order]');
   const packageUrl = new URL('/start/#order', document.querySelector('.ac-brand').href).href;
   packageOrder.href = packageUrl;
@@ -377,7 +379,33 @@
   function setTabOrientation() {
     workspaceTabs.querySelector('[role=tablist]')?.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
   }
-  narrow.addEventListener('change', setTabOrientation);
+  function syncSidebarLayout() {
+    if (narrow.matches) projectPicker.after(sidebarLinks);
+    else workspaceTabs.after(sidebarLinks);
+    sidebarLinks.open = !narrow.matches;
+    setTabOrientation();
+  }
+
+  function closeSidebarLinks(restoreFocus = false) {
+    if (!narrow.matches || !sidebarLinks.open) return;
+    sidebarLinks.open = false;
+    if (restoreFocus) sidebarToggle.focus({ preventScroll: true });
+  }
+
+  narrow.addEventListener('change', syncSidebarLayout);
+  syncSidebarLayout();
+  document.addEventListener('pointerdown', event => {
+    if (!sidebarLinks.contains(event.target)) closeSidebarLinks();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && narrow.matches && sidebarLinks.open) {
+      event.preventDefault();
+      closeSidebarLinks(true);
+    }
+  });
+  sidebarLinks.addEventListener('click', event => {
+    if (event.target.closest('a[href]')) closeSidebarLinks();
+  });
 
   function renderNavigator(project) {
     projectPicker.hidden = !project;
@@ -713,6 +741,7 @@
   // ---- Диалоги: профиль и заявка ----
   const profileDialog = document.querySelector('[data-profile-dialog]');
   const requestDialog = document.querySelector('[data-request-dialog]');
+  profileDialog.querySelector('[data-profile-close]').addEventListener('click', () => profileDialog.close());
   for (const d of [profileDialog, requestDialog]) {
     d.querySelector('[data-close-dialog]').addEventListener('click', () => d.close());
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -739,7 +768,10 @@
     if (!confirm('Выйти из кабинета на всех устройствах, включая это?')) return;
     try { await post('api/logout-all', {}); location.href = base; } catch (e) { toast(e.message); }
   });
-  document.querySelector('[data-new-request]').addEventListener('click', openRequest);
+  document.querySelector('[data-new-request]').addEventListener('click', () => {
+    closeSidebarLinks(true);
+    openRequest();
+  });
   async function post(path, body) {
     const r = await fetch(base + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));

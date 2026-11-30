@@ -67,6 +67,7 @@ async function run() {
     console.log('PASS first-fold package, MAX + SEO + GEO amount, covered indexing, handoff and back');
 
     const shortScreen = await context.newPage();
+    await shortScreen.emulateMedia({ colorScheme:'light' });
     for (const [language, base] of [['ru', site], ['en', english]]) {
       for (const viewport of [{width:320,height:560}, {width:390,height:640}, {width:844,height:390}]) {
         await shortScreen.setViewportSize(viewport);
@@ -92,14 +93,38 @@ async function run() {
         }
       }
       const bot = 'https://t.me/devlarion_ai?start=menu_' + language;
-      assert.equal(await shortScreen.locator('footer [data-goal="bot"]').getAttribute('href'), bot);
+      assert.equal(await shortScreen.locator('footer [data-goal="bot"]').getAttribute('href'), bot + '_copper');
       await shortScreen.goto(base + '/links/');
-      assert.equal(await shortScreen.locator('main [data-goal="bot"]').getAttribute('href'), bot);
+      assert.equal(await shortScreen.locator('main [data-goal="bot"]').getAttribute('href'), bot + '_copper');
       await shortScreen.goto(base + '/cabinet/');
-      assert.equal(await shortScreen.locator('main [data-goal="bot"]').getAttribute('href'), bot);
+      assert.equal(await shortScreen.locator('main [data-goal="bot"]').getAttribute('href'), bot + '_copper');
+
+      await shortScreen.emulateMedia({ colorScheme:'light', reducedMotion:language === 'ru' ? 'reduce' : 'no-preference' });
+      await shortScreen.goto(base + '/growth-map/salon/');
+      const mapBot = shortScreen.locator('main a[href^="https://t.me/devlarion_ai?start=map_"]');
+      const menuBot = shortScreen.locator('#commands [data-goal="bot"]');
+      const personal = shortScreen.locator('footer a[href="https://t.me/LuvLarion4ik"]').first();
+      const map = 'https://t.me/devlarion_ai?start=map_' + language;
+      const checkTheme = async theme => {
+        await shortScreen.waitForFunction(value => document.documentElement.dataset.theme === value, theme);
+        assert.equal(await mapBot.getAttribute('href'), map + '_' + theme);
+        assert.equal(await menuBot.getAttribute('href'), bot + '_' + theme);
+        assert.equal(await personal.getAttribute('href'), 'https://t.me/LuvLarion4ik');
+      };
+      await checkTheme('copper');
+      for (const [choice, resolved] of [['sky','sky'], ['midnight','midnight'], ['auto','copper']]) {
+        await shortScreen.locator('#theme').click();
+        await shortScreen.locator(`input[name="theme-choice"][value="${choice}"]`).check();
+        await shortScreen.keyboard.press('Escape');
+        await checkTheme(resolved);
+      }
+      await shortScreen.emulateMedia({ colorScheme:'dark' });
+      await checkTheme('midnight');
+      await shortScreen.emulateMedia({ colorScheme:'light' });
+      await checkTheme('copper');
     }
     await shortScreen.close();
-    console.log('PASS short iPhone-sized viewports, opaque mobile header and correct localized bot links');
+    console.log('PASS short iPhone-sized viewports, opaque mobile header and theme-aware bot links');
 
     await page.locator('[data-case-path]').click();
     await page.locator('.studio-project-path').waitFor();

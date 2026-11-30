@@ -7,9 +7,9 @@
   <title>Личный кабинет — Devlarion</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
   <link rel="stylesheet" href="/assets/brand/fonts.css">
-  <link rel="stylesheet" href="%%BASE%%static/account.css?v=workspace-3">
+  <link rel="stylesheet" href="%%BASE%%static/account.css?v=workspace-4">
   <script src="/assets/theme.js"></script>
-  <script defer src="%%BASE%%static/client.js?v=workspace-3"></script>
+  <script defer src="%%BASE%%static/client.js?v=workspace-4"></script>
 </head>
 <body class="ac-workspace-page" data-base="%%BASE%%">
   <a class="ac-skip" href="#main">К содержанию</a>
@@ -51,14 +51,19 @@
           <div class="ac-project-select-wrap"><select id="ac-project-select" data-project-select></select></div>
         </div>
         <div class="ac-workspace-tabs" data-workspace-tabs hidden></div>
-        <div class="ac-workspace-actions" data-workspace-actions hidden>
-          <button type="button" class="ac-btn ac-btn--outline" aria-haspopup="dialog" data-new-request>Новая заявка</button>
-          <a class="ac-btn ac-btn--ghost" data-package-order referrerpolicy="no-referrer">Заказать пакет</a>
-        </div>
-        <nav class="ac-workspace-tools" aria-label="Другие разделы">
-          <a href="#studio-projects" data-studio-nav hidden>Проекты Studio <span aria-hidden="true">↓</span></a>
-          <a href="%%SUPPORT%%" aria-label="Поддержка в Telegram">Поддержка <span aria-hidden="true">↗</span></a>
-        </nav>
+        <details class="ac-sidebar-links" data-sidebar-links open>
+          <summary>Действия</summary>
+          <div class="ac-sidebar-links-body">
+            <div class="ac-workspace-actions" data-workspace-actions hidden>
+              <button type="button" class="ac-btn ac-btn--outline" aria-haspopup="dialog" data-new-request>Новая заявка</button>
+              <a class="ac-btn ac-btn--ghost" data-package-order referrerpolicy="no-referrer">Заказать пакет</a>
+            </div>
+            <nav class="ac-workspace-tools" aria-label="Другие разделы">
+              <a href="#studio-projects" data-studio-nav hidden>Проекты Studio <span aria-hidden="true">↓</span></a>
+              <a href="%%SUPPORT%%" aria-label="Поддержка в Telegram">Поддержка <span aria-hidden="true">↗</span></a>
+            </nav>
+          </div>
+        </details>
         <div class="ac-client-info">
           <strong data-hello></strong>
           <small data-company hidden></small>
@@ -90,17 +95,32 @@
     </header>
     <div class="ac-launch-body" data-launch-body></div>
   </dialog>
-  <dialog class="ac-dialog" data-profile-dialog aria-labelledby="ac-profile-title">
+  <dialog class="ac-dialog ac-profile-dialog" data-profile-dialog aria-labelledby="ac-profile-title">
     <form method="dialog" class="ac-stack" data-profile-form>
-      <h2 id="ac-profile-title">Профиль</h2>
-      <p class="ac-note">Можно входить по логину, @username или Telegram ID.</p>
-      <label class="ac-field"><span>Логин</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="например, anna_sever"></label>
-      <small class="ac-note">Начните с буквы. 3–32 символа: латиница, цифры и подчёркивание.</small>
-      <label class="ac-field"><span>Как к вам обращаться</span><input name="name" maxlength="80"></label>
-      <label class="ac-field"><span>Компания</span><input name="company" maxlength="120"></label>
-      <label class="ac-check"><input type="checkbox" name="notify" checked><span>Уведомления в Telegram</span></label>
-      <a href="%%BASE%%?mode=reset" data-password-settings>Изменить пароль</a>
-      <div class="ac-danger"><button type="button" class="ac-btn ac-btn--ghost ac-btn--sm" data-logout-all>Выйти на всех устройствах</button></div>
+      <header class="ac-profile-head">
+        <h2 id="ac-profile-title">Профиль</h2>
+        <button type="button" class="ac-profile-close" aria-label="Закрыть профиль" data-profile-close>
+          <svg class="ac-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="ac-profile-fields">
+        <label class="ac-field"><span>Логин</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="например, anna_sever" aria-describedby="ac-profile-login-hint"></label>
+        <small class="ac-note ac-profile-login-hint" id="ac-profile-login-hint">3–32 символа, начиная с латинской буквы. Допустимы латиница, цифры и подчёркивание.</small>
+        <label class="ac-field"><span>Как к вам обращаться</span><input name="name" autocomplete="name" maxlength="80"></label>
+        <label class="ac-field"><span>Компания</span><input name="company" autocomplete="organization" maxlength="120"></label>
+      </div>
+      <label class="ac-check ac-profile-notify">
+        <input type="checkbox" name="notify" checked>
+        <span><strong>Уведомления о проектах</strong><small class="ac-note">Этапы, сметы, счета и сообщения в Telegram</small></span>
+      </label>
+      <section class="ac-profile-access" aria-labelledby="ac-profile-access-title">
+        <h3 id="ac-profile-access-title">Доступ к кабинету</h3>
+        <p class="ac-note">Можно войти по логину, @username или Telegram ID.</p>
+        <div>
+          <a class="ac-btn ac-btn--ghost" href="%%BASE%%?mode=reset" data-password-settings>Изменить пароль</a>
+          <button type="button" class="ac-btn ac-btn--ghost" data-logout-all>Выйти на всех устройствах</button>
+        </div>
+      </section>
       <p class="ac-form-error" data-profile-error role="alert"></p>
       <div class="ac-dialog-actions"><button class="ac-btn" type="submit" value="save">Сохранить</button><button class="ac-btn ac-btn--ghost" type="button" data-close-dialog>Отмена</button></div>
     </form>

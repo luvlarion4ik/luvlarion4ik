@@ -309,7 +309,7 @@ test('portal profile login, requests and Telegram menu', async t => {
   assert.equal(messages.slice(enLinked).find(item => item.method === 'sendPhoto')?.photo,
     checksum(await readFile(new URL('../portal/banner-account-en.jpg', import.meta.url))));
   assert.equal(buttons(enMenu).find(item => item.url?.includes('/shop/')).url, 'https://devlarion.com/shop/');
-  assert.equal(buttons(enMenu).find(item => item.text === 'About the account').url, 'https://devlarion.com/cabinet/');
+  assert.equal(buttons(enMenu).find(item => item.text === '📖 About the account').url, 'https://devlarion.com/cabinet/');
   assert.ok(buttons(enMenu).some(item => item.url === account));
   assert.ok(commandSets.some(set => set.language_code === 'en' && set.scope.type === 'all_private_chats'));
 
@@ -386,7 +386,11 @@ test('portal profile login, requests and Telegram menu', async t => {
   await beforeRestart;
   const verifiedShield = '4958900559139570572';
   const verifiedCheck = '5219899949281453881';
-  await start({ hello: verifiedCheck, folder: verifiedShield, globe: verifiedShield, accountBanner: verifiedShield, banner: verifiedCheck, certificate: verifiedCheck });
+  const themedRoles = ['about', 'map', 'shop', 'key', 'account', 'lock', 'settings'];
+  const themeIds = Object.fromEntries(['copper', 'sky', 'midnight'].map((theme, index) => [theme,
+    Object.fromEntries(themedRoles.map((role, roleIndex) => [role, String(100000 + index * 100 + roleIndex)])),
+  ]));
+  await start({ ...themeIds, hello: verifiedCheck, folder: verifiedShield, globe: verifiedShield, accountBanner: verifiedShield, banner: verifiedCheck, certificate: verifiedCheck });
   const afterRestart = messages.length;
   message(guest, '/start', 'guest', 'ru-RU');
   await since(afterRestart, guest, item => item.text?.includes('Create an account to get started'), 'guest explicit locale after restart');
@@ -397,6 +401,40 @@ test('portal profile login, requests and Telegram menu', async t => {
   assert.ok(richMenu.text.includes(`<tg-emoji emoji-id="${verifiedCheck}">`));
   assert.ok(buttons(richMenu).some(button => button.icon_custom_emoji_id === verifiedShield && button.text === 'Your projects'));
   assert.ok(messages.slice(rich).some(item => item.caption?.includes(`<tg-emoji emoji-id="${verifiedShield}">`) && item.caption.includes('Devlarion client account')));
+
+  const accents = {
+    'About the account': 'about', 'Growth Map': 'map', 'Services and equipment': 'shop',
+    'Change password': 'key', 'Open account': 'account', 'Settings': 'settings',
+  };
+  function checkTheme(menu, theme) {
+    for (const [label, role] of Object.entries(accents)) {
+      assert.equal(buttons(menu).find(button => button.text === label)?.icon_custom_emoji_id, themeIds[theme][role], `${label} uses ${theme}`);
+    }
+  }
+  checkTheme(richMenu, 'copper');
+  const sky = messages.length;
+  message(1001, '/start menu_ru_sky', 'new_client', 'ru-RU');
+  checkTheme(await since(sky, 1001, item => item.text?.includes('Sign-in name'), 'website sky theme in English account'), 'sky');
+  const themeSettings = messages.length;
+  callback(1001, 'theme', 'ru-RU');
+  const themePicker = await since(themeSettings, 1001, item => buttons(item).some(button => button.callback_data === 'theme_midnight'), 'theme picker');
+  assert.ok(buttons(themePicker).some(button => button.text === '✓ Match website'));
+  callback(1001, 'theme_copper', 'ru-RU');
+  await since(themeSettings, 1001, item => item.text?.includes('Saved'), 'manual theme override');
+  const overridden = messages.length;
+  message(1001, '/start menu_en_midnight', 'new_client', 'ru-RU');
+  checkTheme(await since(overridden, 1001, item => item.text?.includes('Sign-in name'), 'manual theme stays selected'), 'copper');
+  callback(1001, 'theme_site', 'ru-RU');
+  await since(overridden, 1001, item => item.text?.includes('Saved'), 'resume website theme');
+  const midnight = messages.length;
+  message(1001, '/menu', 'new_client', 'ru-RU');
+  checkTheme(await since(midnight, 1001, item => item.text?.includes('Sign-in name'), 'latest website theme restores'), 'midnight');
+  const mapTheme = messages.length;
+  message(4245, '/start map_en_sky', 'themed_visitor', 'en');
+  await since(mapTheme, 4245, item => item.reply_markup?.force_reply, 'themed map still opens its prompt');
+  message(4245, '/menu', 'themed_visitor', 'en');
+  const themedGuest = await since(mapTheme, 4245, item => item.text?.includes('Create an account to get started'), 'guest menu remembers map theme');
+  assert.equal(buttons(themedGuest).find(button => button.text === 'Sign in')?.icon_custom_emoji_id, themeIds.sky.lock);
 
   const alerts = messages.length;
   const signin = await challenge('code');

@@ -29,7 +29,7 @@ const ORIGIN = env.PORTAL_ORIGIN || 'https://devlarion.ru';
 const captcha = createStudioCaptcha({ hostname: new URL(ORIGIN).hostname });
 const STUDIO_ORIGIN = env.PORTAL_STUDIO_ORIGIN;
 const STUDIO_HOME = new URL('/', STUDIO_ORIGIN || 'https://studio.devlarion.ru');
-const SITE = env.PORTAL_SITE || 'https://devlarion.ru/ru/';
+const SITE = env.PORTAL_SITE || new URL('/', ORIGIN).href;
 const SUPPORT = env.PORTAL_SUPPORT || 'https://t.me/LuvLarion4ik';
 const DATA_DIR = env.PORTAL_DATA || new URL('./data/', import.meta.url).pathname;
 const PACKAGE_ORDERS_DIR = env.PORTAL_ORDERS_DATA_DIR || env.ORDERS_DATA_DIR;
@@ -605,7 +605,7 @@ const projectHasFile = (p, name) => [...p.files, ...p.estimates, ...p.invoices].
 
 async function serveStatic(res, name) {
   const safe = basename(name);
-  if (!['account.css', 'client.js', 'login.js', 'admin.js', 'admin.css'].includes(safe)) throw new HttpError(404, 'Нет такого файла.');
+  if (!['account.css', 'sign-in.css', 'client.js', 'login.js', 'admin.js', 'admin.css'].includes(safe)) throw new HttpError(404, 'Нет такого файла.');
   const body = await readFile(new URL(safe, here));
   return send(res, 200, body, types[extname(safe)], { 'Cache-Control': 'no-cache' });
 }

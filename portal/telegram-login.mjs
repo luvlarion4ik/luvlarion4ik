@@ -13,6 +13,8 @@ const HINT_INTERVAL = 5_000;
 const COMMAND = /^\/(start|change|menu|projects|invoices|help|map|language|settings|emoji)(?:@([a-zA-Z0-9_]+))?(?: ([A-Za-z0-9_-]{1,64}))?$/;
 const LOGIN_PAYLOAD = /^dl_([A-Za-z0-9_-]{32})$/;
 const COMMAND_NAMES = ['menu', 'map', 'projects', 'invoices', 'settings', 'language', 'change'];
+const SITE_THEMES = ['copper', 'sky', 'midnight'];
+const ENTRY = /^(menu|map)(?:_(ru|en)(?:_(copper|sky|midnight))?)?$/;
 // Verified IDs from Telegram's own @BotNews posts.
 const SHIELD_ID = '4958900559139570572'; // https://t.me/BotNews/118
 const CHECK_ID = '5219899949281453881'; // https://t.me/BotNews/106
@@ -65,14 +67,22 @@ export function createTelegramLogin({
   emoji = {}, account = () => null, banners = {}, certificate = async () => null,
   preferences, setNotifications = async () => false,
 }) {
-  const E = (name, unicode, verified = null) => [telegramEmojiId(emoji?.[name]) ? emoji[name] : verified, unicode];
   const ICON = {
-    hello: E('hello', '👋'), folder: E('folder', '📂'), card: E('card', '🧾'), chat: E('chat', '💬'), key: E('key', '🔑'),
-    shop: E('shop', '🛍'), rocket: E('rocket', '🚀'), bell: E('bell', '🔔'), lock: E('lock', '🔐'),
-    map: E('map', '🗺'), settings: E('settings', '⚙'), globe: E('globe', '🌐'),
-    shield: E('shield', '🛡', SHIELD_ID), check: E('check', '✅', CHECK_ID), banner: E('banner', '👋'),
-    accountBanner: E('accountBanner', '🔐'), certificate: E('certificate', '🏅'),
+    hello: ['👋'], folder: ['📂'], card: ['🧾'], chat: ['💬'], key: ['🔑'],
+    shop: ['🛍'], rocket: ['🚀'], bell: ['🔔'], lock: ['🔐'], account: ['↗️'], about: ['📖'],
+    map: ['🗺'], settings: ['⚙'], globe: ['🌐'],
+    shield: ['🛡', SHIELD_ID], check: ['✅', CHECK_ID], banner: ['👋'],
+    accountBanner: ['🔐'], certificate: ['🏅'],
   };
+  function iconFor(theme, name) {
+    const [unicode, verified] = ICON[name] || [];
+    const custom = [emoji?.[theme]?.[name], emoji?.[name], emoji?.copper?.[name]].find(telegramEmojiId);
+    return [custom || verified, unicode];
+  }
+  function themeFor(config) {
+    if (SITE_THEMES.includes(config.theme)) return config.theme;
+    return SITE_THEMES.includes(config.entryTheme) ? config.entryTheme : 'copper';
+  }
   const requests = new Map();
   const lastDelivery = new Map();
   const lastHint = new Map();
@@ -115,14 +125,16 @@ export function createTelegramLogin({
   }
 
   async function withEmoji(chatId, leadingIcon, text, buttons, send) {
-    const rich = preferences.get(chatId).richEmoji !== false;
-    let richText = rich && Boolean(ICON[leadingIcon]?.[0]);
-    let richButtons = rich && Boolean(buttons?.some(row => row.some(({ icon }) => ICON[icon]?.[0])));
+    const config = preferences.get(chatId);
+    const iconForTheme = name => iconFor(themeFor(config), name);
+    const [id, unicode] = iconForTheme(leadingIcon);
+    const rich = config.richEmoji !== false;
+    let richText = rich && Boolean(id);
+    let richButtons = rich && Boolean(buttons?.some(row => row.some(({ icon }) => iconForTheme(icon)[0])));
     for (;;) {
-      const [id, unicode] = ICON[leadingIcon] || [];
       const leading = richText ? `<tg-emoji emoji-id="${id}">${unicode}</tg-emoji>` : unicode;
       const keyboard = buttons?.map(row => row.map(({ icon, text: label, ...action }) => {
-        const [custom, standard] = ICON[icon] || [];
+        const [custom, standard] = iconForTheme(icon);
         if (richButtons && custom) return { ...action, text: label, icon_custom_emoji_id: custom };
         return { ...action, text: standard ? standard + ' ' + label : label };
       }));
@@ -197,7 +209,8 @@ export function createTelegramLogin({
   async function sendPhoto(chatId, file, caption, buttons, leadingIcon) {
     const data = await readFile(file);
     // A caption without a configured custom visual remains plain.
-    return withEmoji(chatId, ICON[leadingIcon]?.[0] ? leadingIcon : null, caption, buttons, (message, keyboard) => {
+    const [captionIcon] = iconFor(themeFor(preferences.get(chatId)), leadingIcon);
+    return withEmoji(chatId, captionIcon ? leadingIcon : null, caption, buttons, (message, keyboard) => {
       const form = new FormData();
       form.append('chat_id', String(chatId));
       form.append('caption', message);
@@ -213,7 +226,7 @@ export function createTelegramLogin({
     url.searchParams.set('mode', mode);
     return url.href;
   };
-  const accountButton = (w, url = accountUrl) => button('lock', w.cabinet, { url });
+  const accountButton = (w, url = accountUrl) => button('account', w.cabinet, { url });
   const back = w => [[{ text: '← ' + w.menu, callback_data: 'menu' }, accountButton(w)]];
   const settingsButton = w => button('settings', w.settings, { callback_data: 'settings' });
 
@@ -231,7 +244,7 @@ export function createTelegramLogin({
     rows.push(
       [button('map', w.map, { callback_data: 'map' }), button('globe', w.language, { callback_data: 'language' })],
       [settingsButton(w)],
-      [button('globe', w.site, { url: sites[lang] }), { text: w.about, url: new URL('cabinet/', sites[lang]).href }],
+      [button('globe', w.site, { url: sites[lang] }), button('about', w.about, { url: new URL('cabinet/', sites[lang]).href })],
     );
     return rows;
   }
@@ -322,15 +335,26 @@ export function createTelegramLogin({
     const w = telegramCopy[lang];
     const config = preferences.get(from.id);
     const acc = account(from.id);
+    const theme = SITE_THEMES.includes(config.theme) ? w.themes[config.theme] : `${w.themes.site} · ${w.themes[themeFor(config)]}`;
     const toggle = (enabled, label, icon, key) => button(icon, `${label}: ${enabled ? w.on : w.off}`, { callback_data: `${key}_${enabled ? 'off' : 'on'}` });
     const rows = [
       [button('globe', `${w.language}: ${lang === 'ru' ? 'Русский' : 'English'}`, { callback_data: 'language' })],
+      [button('settings', `${w.theme}: ${theme}`, { callback_data: 'theme' })],
       [toggle(config.banners !== false, w.banners, 'banner', 'banner')],
       [button('hello', `${w.appearance}: ${config.richEmoji === false ? w.standard : w.rich}`, { callback_data: config.richEmoji === false ? 'emoji_on' : 'emoji_off' })],
       ...(acc ? [[toggle(acc.client.notify !== false, w.notify, 'bell', 'notify')]] : []),
       ...back(w),
     ];
     return sendMessage(from.id, 'settings', [`<b>${w.settings}</b>`, w.settingsIntro, acc ? w.notifySecurity : w.notifyPending, note].filter(Boolean).join('\n\n'), rows, editId);
+  }
+
+  function showTheme(from, editId) {
+    const w = telegramCopy[fromLocale(from)];
+    const config = preferences.get(from.id);
+    const selected = SITE_THEMES.includes(config.theme) ? config.theme : 'site';
+    const choice = theme => ({ text: (selected === theme ? '✓ ' : '') + w.themes[theme], callback_data: 'theme_' + theme });
+    return sendMessage(from.id, 'settings', `<b>${w.theme}</b>\n\n${w.themeIntro}`,
+      [[choice('site')], SITE_THEMES.map(choice), [settingsButton(w)], ...back(w)], editId);
   }
 
   const commands = lang => COMMAND_NAMES.map((command, index) => ({ command, description: telegramCopy[lang].commands[index] }));
@@ -354,6 +378,14 @@ export function createTelegramLogin({
     if (query.data === 'password') return resetPassword(from, editId);
     if (query.data === 'settings') return showSettings(from, editId);
     if (query.data === 'language') return showLanguage(from, editId);
+    if (query.data === 'theme') return showTheme(from, editId);
+    const changeTheme = /^theme_(site|copper|sky|midnight)$/.exec(query.data || '');
+    if (changeTheme) {
+      const w = telegramCopy[fromLocale(from)];
+      try { await preferences.save(from.id, { theme: changeTheme[1] }); }
+      catch { return showSettings(from, editId, w.saveError); }
+      return showSettings(from, editId, w.saved);
+    }
     const changeLanguage = /^language_(ru|en)$/.exec(query.data || '');
     const toggle = /^(banner|emoji|notify)_(on|off)$/.exec(query.data || '');
     if (changeLanguage) {
@@ -408,9 +440,21 @@ export function createTelegramLogin({
     if (!match) return;
     const [, command, target, payload] = match;
     if (target && target.toLowerCase() !== username.toLowerCase()) return;
-    const map = /^map(?:_(ru|en))?$/.exec(payload || '');
-    if (command === 'map' || (command === 'start' && map)) {
-      await telegram('sendMessage', { chat_id: from.id, ...growth.promptMessage(map?.[1] || lang) });
+    const entry = command === 'start' && ENTRY.exec(payload || '');
+    if (entry) {
+      const [, intent, entryLanguage, entryTheme] = entry;
+      const { language } = preferences.get(from.id);
+      const patch = {};
+      if (entryTheme) patch.entryTheme = entryTheme;
+      if (intent === 'menu' && entryLanguage && language !== 'ru' && language !== 'en') patch.entryLanguage = entryLanguage;
+      if (Object.keys(patch).length) {
+        try { await preferences.save(from.id, patch); } catch { /* Keep the requested entrance available. */ }
+      }
+      if (intent === 'menu') return showMenu(from, undefined, true, entryLanguage);
+      return telegram('sendMessage', { chat_id: from.id, ...growth.promptMessage(entryLanguage || lang) });
+    }
+    if (command === 'map') {
+      await telegram('sendMessage', { chat_id: from.id, ...growth.promptMessage(lang) });
       return;
     }
     if (command === 'emoji' && String(from.id) === ownerChat) {
@@ -436,16 +480,6 @@ export function createTelegramLogin({
       return;
     }
     if (command === 'start' && !payload) return showMenu(from, undefined, true);
-    const menu = /^menu(?:_(ru|en))?$/.exec(payload || '');
-    if (command === 'start' && menu) {
-      const [, entryLanguage] = menu;
-      const { language } = preferences.get(from.id);
-      if (entryLanguage && language !== 'ru' && language !== 'en') {
-        try { await preferences.save(from.id, { entryLanguage }); }
-        catch { /* The menu still opens in the requested language. */ }
-      }
-      return showMenu(from, undefined, true, entryLanguage);
-    }
     if (command === 'menu' || command === 'help') return showMenu(from);
     if (command !== 'start') return;
     const login = LOGIN_PAYLOAD.exec(payload);
