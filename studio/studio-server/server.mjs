@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
-import { studioAppsMiddleware, responsesAppProvider } from './app-builder.mjs'
+import { studioAppsMiddleware, responsesAppProvider, responsesClarifyProvider } from './app-builder.mjs'
 import { studioAssistMiddleware } from './assist.mjs'
 import { createStudioCaptcha } from './captcha.mjs'
 import { studioGenerationMiddleware } from './generate-site.mjs'
@@ -107,10 +107,25 @@ const login = studioLoginMiddleware({ account, captcha, allowRequest })
 const assist = studioAssistMiddleware({ allowRequest, canUseProvider, captcha })
 const generate = studioGenerationMiddleware({ allowRequest, canUseProvider, captcha })
 const clodexKey = process.env.CLODEX_API_KEY?.trim()
+const providerKey = clodexKey || process.env.OPENAI_API_KEY?.trim()
+const providerName = clodexKey ? 'clodex' : 'openai'
+const internalSecret = process.env.STUDIO_INTERNAL_SECRET?.trim()
+
+// Tells the cabinet that a visitor submitted a form, so the owner gets a Telegram message.
+async function notifyOwner({ app, record, more }) {
+  if (!account || !internalSecret) return
+  await fetch(new URL('/internal/studio-notify', account), {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(3000),
+    headers: { 'Content-Type': 'application/json', 'X-Studio-Internal': internalSecret },
+    body: JSON.stringify({ accountId: app.owner, appId: app.id, title: app.title, form: record.form, fields: record.fields, more }),
+  })
+}
+
 const apps = studioAppsMiddleware({
-  dataDirectory, allowRequest, accountOf, publicOrigin: site.origin,
+  dataDirectory, allowRequest, accountOf, publicOrigin: site.origin, notify: notifyOwner,
+  clarify: providerKey ? responsesClarifyProvider({ key: providerKey, provider: providerName, model: process.env.STUDIO_CLARIFY_MODEL?.trim() || (clodexKey ? 'gpt-6-luna' : 'gpt-5.3-codex') }) : undefined,
   generate: responsesAppProvider({
-    key: clodexKey || process.env.OPENAI_API_KEY?.trim(), provider: clodexKey ? 'clodex' : 'openai',
+    key: providerKey, provider: providerName,
     model: process.env.STUDIO_APP_MODEL?.trim() || (clodexKey ? 'gpt-6.2-sol' : 'gpt-5.3-codex'),
   }),
 })

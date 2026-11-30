@@ -28,7 +28,7 @@ async function setup(generate, extra = {}) {
   const call = (path, { method = 'GET', body, cookie = 'cookie-a' } = {}) => fetch(base + path, {
     method, headers: { cookie, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
   })
-  return { call, base, close: async () => { server.closeAllConnections(); server.close(); await rm(dir, { recursive: true, force: true }) } }
+  return { call, base, close: async () => { server.closeAllConnections(); server.close(); await delay(150); await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) } }
 }
 
 async function until(check) {
@@ -153,4 +153,66 @@ test('daily turn limit is enforced per account', async t => {
   for (let i = 0; i < 22; i++) statuses.push((await call('/api/studio/apps', { method: 'POST', body: { prompt: 'Описание приложения номер ' + i } })).status)
   assert.ok(statuses.includes(429))
   assert.equal((await call('/api/studio/apps', { method: 'POST', body: { prompt: 'Другой человек тоже собирает' }, cookie: 'cookie-b' })).status, 202)
+})
+
+test('the build reports its stage and queue position while working', async t => {
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  const { call, close } = await setup(async () => { await gate; return { summary: 'ok', files: goodFiles } })
+  t.after(close)
+  const first = await (await call('/api/studio/apps', { method: 'POST', body: { prompt: 'Первое приложение для проверки' } })).json()
+  const second = await (await call('/api/studio/apps', { method: 'POST', body: { prompt: 'Второе приложение ждёт очереди' }, cookie: 'cookie-b' })).json()
+  const running = await until(async () => { const app = await (await call('/api/studio/apps/' + first.id)).json(); return app.stage === 'writing' && app })
+  assert.equal(running.status, 'working')
+  assert.ok(running.startedAt)
+  const waiting = await (await call('/api/studio/apps/' + second.id, { cookie: 'cookie-b' })).json()
+  assert.equal(waiting.stage, 'queued')
+  assert.equal(waiting.queuePosition, 1)
+  release()
+  const done = await until(async () => { const app = await (await call('/api/studio/apps/' + first.id)).json(); return app.status === 'ready' && app })
+  assert.equal(done.stage, null)
+  assert.equal(done.queuePosition, 0)
+})
+
+test('clarifying questions are limited and never block building', async t => {
+  const { call, close } = await setup(async () => ({ summary: 'ok', files: goodFiles }), {
+    clarify: async ({ prompt }) => prompt.includes('подробно')
+      ? { questions: [] }
+      : { questions: [{ text: 'Какое главное действие?', choices: ['Запись', 'Заказ', 'Звонок', 'Заявка', 'Чат', 'лишний'] }, { text: '', choices: [] }, { text: 'Стиль?', choices: ['Строгий'] }, { text: 'Три', choices: [] }, { text: 'Четыре', choices: [] }, { text: 'Пять', choices: [] }] },
+  })
+  t.after(close)
+  assert.equal((await call('/api/studio/apps/clarify', { method: 'POST', body: { prompt: 'Сайт для кофейни' }, cookie: 'nobody' })).status, 401)
+  const asked = await (await call('/api/studio/apps/clarify', { method: 'POST', body: { prompt: 'Сайт для кофейни' } })).json()
+  assert.equal(asked.ready, false)
+  assert.ok(asked.questions.length <= 6)
+  assert.ok(asked.questions.every(question => question.text && question.choices.length <= 5))
+  const detailed = await (await call('/api/studio/apps/clarify', { method: 'POST', body: { prompt: 'Сайт для кофейни, описано подробно: меню, адрес, форма заказа' } })).json()
+  assert.deepEqual(detailed, { ready: true, questions: [] })
+})
+
+test('a failing question service falls back to building', async t => {
+  const { call, close } = await setup(async () => ({ summary: 'ok', files: goodFiles }), { clarify: async () => { throw new Error('down') } })
+  t.after(close)
+  const result = await (await call('/api/studio/apps/clarify', { method: 'POST', body: { prompt: 'Сайт для кофейни' } })).json()
+  assert.deepEqual(result, { ready: true, questions: [] })
+})
+
+test('form submissions notify the owner at most once per half minute', async t => {
+  const notices = []
+  let clock = Date.parse('2026-12-01T10:00:00Z')
+  const { call, close } = await setup(async () => ({ summary: 'ok', files: goodFiles }), { notify: async notice => { notices.push(notice) }, now: () => clock })
+  t.after(close)
+  const created = await (await call('/api/studio/apps', { method: 'POST', body: { prompt: 'Страница с формой заявки' } })).json()
+  await until(async () => (await (await call('/api/studio/apps/' + created.id)).json()).status === 'ready')
+  const submit = name => call(`/api/platform/${created.id}/forms/zayavka`, { method: 'POST', body: { name }, cookie: 'visitor' })
+  await submit('Первая'); await submit('Вторая'); await submit('Третья')
+  await delay(30)
+  assert.equal(notices.length, 1)
+  assert.equal(notices[0].record.fields.name, 'Первая')
+  clock += 31_000
+  await submit('Четвёртая')
+  await delay(30)
+  assert.equal(notices.length, 2)
+  assert.equal(notices[1].more, 2)
+  assert.equal(notices[1].app.owner, 'alice')
 })

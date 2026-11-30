@@ -853,3 +853,56 @@ h1, h2, h3 { font-family:'Bureau Sans', system-ui, sans-serif; letter-spacing:-.
   .ac-tabs button { font-size:.69rem; }
   .ac-tabs .ac-badge { right:0; }
 }
+
+/* ---- cabinet polish: calm motion, skeleton loading, friendly empty states ---- */
+
+/* loading: three soft skeleton cards instead of a bare line of text */
+[data-root][aria-busy=true]{display:grid;gap:.8rem}
+[data-root][aria-busy=true] .ac-loading{margin:0;color:var(--sub)}
+[data-root][aria-busy=true]::after{content:"";display:block;height:9rem;border-radius:14px;
+  background:linear-gradient(100deg,var(--rule) 30%,color-mix(in srgb,var(--paper) 60%,var(--rule)) 50%,var(--rule) 70%) 0 0/300% 100%}
+[data-studio-project-list][aria-busy=true]{min-height:2rem}
+
+/* empty states: icon, sentence and a way forward */
+.ac-workspace-page .ac-empty{display:grid;justify-items:center;gap:.6rem;padding:1.6rem 1rem;border:1px dashed var(--rule-strong,var(--rule));border-radius:14px;text-align:center;background:color-mix(in srgb,var(--surface,var(--paper)) 55%,transparent)}
+.ac-empty p{margin:0;color:var(--sub);max-width:34ch}
+.ac-empty-ico{width:2.6rem;height:2.6rem;border-radius:50%;border:1.5px dashed var(--accent);position:relative}
+.ac-empty-ico::before,.ac-empty-ico::after{content:"";position:absolute;left:50%;top:50%;background:var(--accent);border-radius:2px;transform:translate(-50%,-50%)}
+.ac-empty-ico::before{width:1rem;height:2px}.ac-empty-ico::after{width:2px;height:1rem}
+.ac-chat-empty{display:grid;justify-items:center;gap:.4rem}
+
+/* stages arrive one after another and the connector draws down */
+@media(prefers-reduced-motion:no-preference){
+  .ac-enter .ac-steps li{animation:ac-step .5s cubic-bezier(.22,.7,.2,1) both}
+  .ac-enter .ac-steps li:nth-child(1){animation-delay:.05s}.ac-enter .ac-steps li:nth-child(2){animation-delay:.13s}
+  .ac-enter .ac-steps li:nth-child(3){animation-delay:.21s}.ac-enter .ac-steps li:nth-child(4){animation-delay:.29s}
+  .ac-enter .ac-steps li:nth-child(5){animation-delay:.37s}.ac-enter .ac-steps li:nth-child(n+6){animation-delay:.45s}
+  @keyframes ac-step{from{opacity:0;transform:translateX(-8px)}}
+  .ac-enter .ac-steps [data-state=done] .ac-dot{animation:ac-pop .45s cubic-bezier(.3,1.4,.5,1) both;animation-delay:.2s}
+  @keyframes ac-pop{from{transform:scale(.4);opacity:0}}
+  /* the active stage breathes slowly, no flashing */
+  .ac-steps [data-state=active] .ac-dot{animation:ac-breathe 3.2s ease-in-out infinite}
+  @keyframes ac-breathe{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 16%,transparent)}}
+  /* messages slide in from their own side */
+  .ac-enter .ac-msg{animation:ac-msg-in .4s cubic-bezier(.22,.7,.2,1) both}
+  .ac-enter .ac-msg:nth-child(2){animation-delay:.07s}.ac-enter .ac-msg:nth-child(3){animation-delay:.14s}
+  .ac-enter .ac-msg:nth-child(n+4){animation-delay:.2s}
+  .ac-msg[data-from=client]{--from:14px}.ac-msg:not([data-from=client]){--from:-14px}
+  @keyframes ac-msg-in{from{opacity:0;transform:translateX(var(--from,0))}}
+  /* skeleton shimmer and tab/button feel */
+  [data-root][aria-busy=true]::after{animation:ac-shimmer 1.5s linear infinite}
+  @keyframes ac-shimmer{to{background-position:-300% 0}}
+  .ac-workspace-page [role=tab],.ac-btn{transition:background .2s,border-color .2s,color .2s,transform .2s}
+  .ac-btn:active{transform:scale(.97)}
+  .ac-workspace-page [role=tab]:hover{transform:translateX(2px)}
+  .ac-empty-ico{animation:ac-spin 14s linear infinite}
+  @keyframes ac-spin{to{transform:rotate(360deg)}}
+}
+
+/* Studio apps in the cabinet */
+.ac-app-card{display:grid;gap:.35rem;align-content:start;padding:1rem}
+.ac-app-status{justify-self:start;padding:.15rem .6rem;border-radius:99px;font-size:.8rem;font-weight:650;background:var(--rule);color:var(--ink)}
+.ac-app-status[data-kind=ready]{background:color-mix(in srgb,var(--ok,#2f7d4f) 16%,var(--paper));color:var(--ok,#2f7d4f)}
+.ac-app-status[data-kind=working]{background:color-mix(in srgb,var(--accent) 16%,var(--paper));color:var(--accent)}
+.ac-app-status[data-kind=failed]{background:#fbe4df;color:#8a2a1b}
+.ac-app-card small{color:var(--sub)}

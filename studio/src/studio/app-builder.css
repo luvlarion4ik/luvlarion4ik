@@ -39,3 +39,25 @@
 .ab-login h1{margin:0}
 @media(max-width:900px){.ab-grid{grid-template-columns:minmax(0,1fr)}.ab-frame{height:70vh}.ab-thread{max-height:none}}
 @media(prefers-reduced-motion:reduce){.ab-working span{animation:none}.ab-primary,.ab-examples button{transition:none}}
+
+/* progress, questions, completion */
+.ab-progress{display:grid;gap:.7rem;padding:1rem;border:1px solid var(--ab-line);border-radius:16px;background:var(--ab-paper)}
+.ab-progress-time{margin:0;color:var(--ab-sub);font-size:.92rem}.ab-progress-time strong{color:var(--ab-ink);font-variant-numeric:tabular-nums}
+.ab-progress ol{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.ab-progress li{display:flex;align-items:center;gap:.6rem;color:var(--ab-sub)}
+.ab-progress li[data-state=active]{color:var(--ab-ink);font-weight:650}
+.ab-progress li[data-state=done]{color:var(--ab-sub)}
+.ab-dot{display:grid;place-items:center;width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid var(--ab-line);flex:none}
+.ab-progress li[data-state=active] .ab-dot{border-color:var(--ab-ink);animation:ab-pulse 1.8s ease-in-out infinite}
+.ab-progress li[data-state=done] .ab-dot{background:var(--ab-ink);border-color:var(--ab-ink);color:var(--ab-paper)}
+.ab-done{display:flex;align-items:center;gap:.5rem;margin:0;padding:.7rem .9rem;border-radius:12px;background:var(--ab-accent);color:#22281c;font-weight:600}
+.ab-hint{color:var(--ab-sub)}
+.ab-questions fieldset{display:grid;gap:.5rem;margin:0;padding:0;border:0}
+.ab-questions legend{padding:0;margin-bottom:.4rem;font-weight:650}
+.ab-questions-title{margin:0}
+.ab-choices{display:flex;flex-wrap:wrap;gap:.4rem}
+.ab-choices button{min-height:40px;padding:.4rem .9rem;border:1px solid var(--ab-line);border-radius:99px;background:var(--ab-bg);color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,background .2s}
+.ab-choices button[aria-pressed=true]{border-color:var(--ab-ink);background:var(--ab-accent);color:#22281c}
+.ab-questions input{width:100%;min-height:42px;padding:.5rem .8rem;border:1px solid var(--ab-line);border-radius:12px;font:inherit;background:var(--ab-bg);color:inherit}
+.ab-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.ab-open{margin-left:auto;display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;color:var(--ab-sub);text-decoration:none;font-size:.9rem}.ab-open:hover{color:var(--ab-ink)}

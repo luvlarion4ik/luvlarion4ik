@@ -70,7 +70,7 @@
   ];
   const pill = ([text, tone]) => h('span', { class: 'ac-status', 'data-tone': tone, text });
   const toast = text => { const t = h('div', { class: 'ac-toast', role: 'status', text }); document.body.append(t); setTimeout(() => t.remove(), 2600); };
-  const empty = text => h('p', { class: 'ac-empty', text });
+  const empty = text => h('div', { class: 'ac-empty' }, h('span', { class: 'ac-empty-ico', 'aria-hidden': 'true' }), h('p', { text }));
   const link = item => item.href ? h('a', { href: item.href, target: item.file ? null : '_blank', rel: item.file ? null : 'noopener', text: item.file ? 'Скачать' : 'Открыть' }) : null;
 
   let state = null, current = 0, tab = 'project';
@@ -292,6 +292,32 @@
     launchBody.replaceChildren(...content.filter(Boolean));
   }
 
+  const appStatus = { working: ['Собирается', 'working'], ready: ['Готово', 'ready'], failed: ['Нужна повторная сборка', 'failed'] };
+  async function loadStudioApps() {
+    const box = document.querySelector('[data-studio-app-list]');
+    if (!box || state?.preview) return;
+    try {
+      const response = await fetch(base + 'api/studio-apps', { credentials: 'same-origin', cache: 'no-store' });
+      if (response.status === 401) { location.href = base; return; }
+      if (!response.ok) throw new Error('apps unavailable');
+      const { apps, studio } = await response.json();
+      box.replaceChildren(apps.length
+        ? h('ul', { class: 'ac-studio-project-grid', role: 'list' }, apps.map(app => {
+          const [label, kind] = appStatus[app.status] || appStatus.ready;
+          return h('li', { class: 'ac-card ac-app-card' },
+            h('strong', { text: app.title }),
+            h('span', { class: 'ac-app-status', 'data-kind': kind, text: label }),
+            h('small', { text: 'Версий: ' + app.versions + (app.updatedAt ? ' · ' + fmtDate(app.updatedAt) : '') }),
+            h('a', { class: 'ac-btn ac-btn--ghost ac-btn--sm', href: studio + '?view=apps&app=' + encodeURIComponent(app.id), text: 'Открыть' }));
+        }))
+        : h('p', { class: 'ac-empty', text: 'Приложений пока нет. Нажмите «Собрать приложение» и опишите идею.' }));
+    } catch {
+      box.replaceChildren(h('p', { class: 'ac-error', role: 'status', text: 'Не удалось загрузить приложения.' }));
+    } finally {
+      box.removeAttribute('aria-busy');
+    }
+  }
+
   async function loadStudioProjects() {
     if (!studioList || studioLoading || state?.preview) return;
     studioLoading = true;
@@ -330,7 +356,7 @@
     document.querySelector('[data-preview]').hidden = !preview;
     document.querySelector('[data-open-profile]').hidden = Boolean(preview);
     document.querySelector('[data-workspace-actions]').hidden = Boolean(preview) || !state.projects.length;
-    document.querySelector('[data-studio-nav]').hidden = Boolean(preview);
+    document.querySelectorAll('[data-studio-nav]').forEach(link => { link.hidden = Boolean(preview); });
     sidebar.hidden = false;
   }
 
@@ -348,12 +374,14 @@
     state = await response.json();
     syncClient();
     studioProjects.hidden = Boolean(state.preview);
-    if (!state.preview) void loadStudioProjects();
+    const appsSection = document.querySelector('[data-studio-apps]');
+    if (appsSection) appsSection.hidden = Boolean(state.preview);
+    if (!state.preview) { void loadStudioApps(); void loadStudioProjects(); }
     stateFromHash();
     const params = new URLSearchParams(location.search);
     const launch = params.get('launch');
     const studioProject = params.get('openLaunch');
-    const openStudio = (location.hash === '#studio-projects' || projectId.test(launch) || projectId.test(studioProject)) && !state.preview;
+    const openStudio = (location.hash === '#studio-projects' || location.hash === '#studio-apps' || projectId.test(launch) || projectId.test(studioProject)) && !state.preview;
     if (tab === 'chat' && state.projects[current]) markRead(state.projects[current]);
     render({ preserveLocation: openStudio });
     if (!openStudio) return;
@@ -676,7 +704,7 @@
       p.messages.length ? p.messages.map(m => h('div', { class: 'ac-msg', 'data-from': m.from },
         h('span', { class: 'ac-msg-author', text: m.from === 'client' ? 'Вы' : 'Devlarion' }),
         document.createTextNode(m.text), h('time', { datetime: m.at, text: fmtTime(m.at) })))
-        : [h('p', { class: 'ac-chat-empty ac-muted', text: 'Сообщений пока нет.' })]);
+        : [h('div', { class: 'ac-chat-empty ac-muted' }, h('span', { class: 'ac-empty-ico', 'aria-hidden': 'true' }), h('p', { text: 'Сообщений пока нет. Напишите первое: команда ответит здесь и в Telegram.' }))]);
     const area = h('textarea', { name: 'text', rows: '2', maxlength: '4000', required: true, 'aria-label': 'Сообщение', placeholder: state.preview ? 'В режиме просмотра отправка отключена' : 'Напишите сообщение…', disabled: state.preview });
     const btn = h('button', { class: 'ac-btn', type: 'submit', text: 'Отправить', disabled: state.preview });
     const form = h('form', { class: 'ac-compose', onsubmit: async e => {

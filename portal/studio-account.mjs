@@ -10,6 +10,8 @@ const MAX_SESSIONS = 10000;
 const opaque = /^[A-Za-z0-9_-]{43}$/;
 const token = () => randomBytes(32).toString('base64url');
 const digest = value => createHash('sha256').update(value).digest('base64url');
+/** Stable, non-reversible id that Studio uses to recognise a cabinet client. */
+export const studioAccountId = clientId => digest('studio-account:' + clientId).slice(0, 32);
 const headers = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
@@ -118,7 +120,7 @@ export function createStudioAccount({ origin, cabinetUrl, dev, findClient, proje
       const me = currentClient(key);
       if (!me) return reply(res, 200, { authenticated: false }, key ? { 'Set-Cookie': cookie(sessionName, '', 0) } : {});
       const displayName = typeof me.client.name === 'string' ? me.client.name.trim().slice(0, 80) : '';
-      return reply(res, 200, { authenticated: true, accountId: digest('studio-account:' + me.client.id).slice(0, 32), ...(displayName && { displayName }), supportUrl });
+      return reply(res, 200, { authenticated: true, accountId: studioAccountId(me.client.id), ...(displayName && { displayName }), supportUrl });
     }
 
     if (url.pathname === loginUrl.pathname) {

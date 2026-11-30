@@ -7,9 +7,9 @@
   <title>Личный кабинет — Devlarion</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
   <link rel="stylesheet" href="/assets/brand/fonts.css">
-  <link rel="stylesheet" href="%%BASE%%static/account.css?v=workspace-4">
+  <link rel="stylesheet" href="%%BASE%%static/account.css?v=workspace-6">
   <script src="/assets/theme.js"></script>
-  <script defer src="%%BASE%%static/client.js?v=workspace-4"></script>
+  <script defer src="%%BASE%%static/client.js?v=workspace-6"></script>
 </head>
 <body class="ac-workspace-page" data-base="%%BASE%%">
   <a class="ac-skip" href="#main">К содержанию</a>
@@ -59,6 +59,7 @@
               <a class="ac-btn ac-btn--ghost" data-package-order referrerpolicy="no-referrer">Заказать пакет</a>
             </div>
             <nav class="ac-workspace-tools" aria-label="Другие разделы">
+              <a href="#studio-apps" data-studio-nav hidden>Приложения Studio <span aria-hidden="true">↓</span></a>
               <a href="#studio-projects" data-studio-nav hidden>Проекты Studio <span aria-hidden="true">↓</span></a>
               <a href="%%SUPPORT%%" aria-label="Поддержка в Telegram">Поддержка <span aria-hidden="true">↗</span></a>
             </nav>
@@ -76,6 +77,14 @@
           <p class="ac-loading" role="status">Загружаем проекты…</p>
           <noscript><p class="ac-note">Для просмотра проектов включите JavaScript.</p></noscript>
         </div>
+        <section class="ac-studio-projects ac-studio-apps" id="studio-apps" aria-labelledby="ac-studio-apps-title" tabindex="-1" data-studio-apps hidden>
+          <div class="ac-studio-head">
+            <h2 id="ac-studio-apps-title">Приложения Studio</h2>
+            <a class="ac-btn ac-btn--outline" href="%%STUDIO_HOME%%?view=apps">Собрать приложение <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="ac-note">Опишите идею словами, и Studio соберёт приложение версиями. Заявки из него придут сюда и в Telegram.</p>
+          <div data-studio-app-list aria-busy="true"><p class="ac-loading" role="status">Загружаем приложения…</p></div>
+        </section>
         <section class="ac-studio-projects" id="studio-projects" aria-labelledby="ac-studio-projects-title" tabindex="-1" data-studio-projects hidden>
           <div class="ac-studio-head">
             <h2 id="ac-studio-projects-title">Проекты Studio</h2>

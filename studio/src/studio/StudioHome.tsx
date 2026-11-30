@@ -149,7 +149,7 @@ export default function StudioHome() {
     <header className="ds-header">
       <div className="ds-wrap ds-header-inner">
         <Wordmark />
-        <nav aria-label="Разделы студии" className="ds-nav"><a href="#examples">Примеры</a><a href="#process">Как работает</a><a href="#support">За что платите</a><a href="#pricing">Тарифы</a><a className="ds-nav-compare" href="#comparison">Сравнение</a></nav>
+        <nav aria-label="Разделы студии" className="ds-nav"><a href="#examples">Примеры</a><a href="#process">Как работает</a><a href="#support">За что платите</a><a href="#pricing">Тарифы</a><a className="ds-nav-compare" href="#comparison">Сравнение</a><a href="/?view=apps">Приложения</a></nav>
         <a className="ds-button ds-outline ds-header-editor" href={hasListShop ? '/?view=list-cabinet' : account.href}>{hasListShop ? 'Заявки Листа' : 'Кабинет'} <ArrowUpRight size={17} /></a>
       </div>
     </header>
@@ -162,6 +162,7 @@ export default function StudioHome() {
             <h1>Сайт, бот<br /> и Mini App<br className="ds-hero-break" /> для продаж<span>.</span></h1>
             <p className="ds-hero-lede">Начните с идеи. Соберите сайт, Telegram Mini App или бота для Telegram, VK либо MAX. Можно выбрать несколько форматов для одного проекта.</p>
             <a className="ds-text-link" href="#list-studio">Попробовать «Лист» — от букета до заявки <ArrowDown size={15} /></a>
+            <a className="ds-text-link" href="/?view=apps">Собрать приложение по описанию, версиями и правками <ArrowRight size={15} /></a>
           </div>
           <StudioSiteStarter loginHref={account.loginHref} onReady={openGeneratedSite} onBotReady={openGeneratedBot} onBotTemplate={openBotTemplate} onGuide={openStarterGuide} />
         </div>

@@ -14,7 +14,8 @@ import { createTelegramLogin } from './telegram-login.mjs';
 import { telegramCopy } from './telegram-copy.mjs';
 import { createTelegramPreferences } from './telegram-preferences.mjs';
 import { readPackageOrders } from './order-inbox.mjs';
-import { createStudioAccount } from './studio-account.mjs';
+import { createStudioAccount, studioAccountId } from './studio-account.mjs';
+import { createStudioApps } from './studio-apps.mjs';
 import { createStudioProjectStore, studioEditorReturn } from './studio-projects.mjs';
 import { createStudioLaunch, createStudioPaymentProvider, createStudioTrialStarter, StudioLaunchError, studioLaunchRoute, studioPublicationRoute } from './studio-launch.mjs';
 import { allowPasswordAttempt, clearPasswordAttempts, makePasswordHash, passwordMatches, passwordProblem, PasswordBusy } from './password-auth.mjs';
@@ -132,6 +133,10 @@ const studioProjects = STUDIO_ORIGIN && createStudioProjectStore(join(DATA_DIR, 
 const studio = STUDIO_ORIGIN && createStudioAccount({
   origin: STUDIO_ORIGIN, cabinetUrl: new URL(BASE, ORIGIN), dev: DEV, findClient: clientForSession, projectStore: studioProjects,
 });
+const studioApps = STUDIO_ORIGIN && createStudioApps({
+  directory: env.PORTAL_STUDIO_APPS_DIR || '/var/lib/devlarion-studio/trials/apps', accountIdFor: studioAccountId,
+});
+const STUDIO_INTERNAL_SECRET = (env.STUDIO_INTERNAL_SECRET || '').trim();
 const studioLaunch = STUDIO_ORIGIN && createStudioLaunch({
   directory: join(DATA_DIR, 'studio-launch'), projectStore: studioProjects, studioOrigin: STUDIO_ORIGIN,
   cabinetUrl: new URL(BASE, ORIGIN), domain: env.PORTAL_STUDIO_PUBLIC_DOMAIN,
@@ -390,7 +395,7 @@ async function clientHandler(req, res) {
       return send(res, 200, html, 'text/html; charset=utf-8', headers);
     }
     return send(res, 200, await renderShell('client.html', {
-      BASE, SITE: esc(SITE), SUPPORT: esc(SUPPORT), STUDIO_URL: esc(BASE + '?studio=1'),
+      BASE, SITE: esc(SITE), SUPPORT: esc(SUPPORT), STUDIO_URL: esc(BASE + '?studio=1'), STUDIO_HOME: esc(STUDIO_HOME.href),
     }), 'text/html; charset=utf-8', htmlHeaders);
   }
   if (req.method === 'GET' && path === '/auth') {
@@ -463,6 +468,11 @@ async function clientHandler(req, res) {
     const result = await studioLaunch.access(me.client.id, launch[1], action, body,
       () => currentClient(req)?.token === me.token);
     return send(res, 200, result);
+  }
+  if (path === '/api/studio-apps' && req.method === 'GET') {
+    if (!me) throw new HttpError(401, 'Войдите в кабинет.');
+    if (me.session.via === 'admin') throw new HttpError(403, 'В режиме просмотра приложения Studio недоступны.');
+    return send(res, 200, { apps: studioApps ? await studioApps.list(me.client.id) : [], studio: STUDIO_HOME.href });
   }
   if (path === '/api/studio/projects' && req.method === 'GET') {
     if (!me) throw new HttpError(401, 'Войдите в кабинет.');
@@ -781,6 +791,18 @@ if (studio) {
     if (req.method === 'GET' && published && req.headers.host === `127.0.0.1:${studioPort}`) {
       const entry = await studioLaunch.readPublic(published[1]);
       return entry ? send(res, 200, entry) : send(res, 404, { error: 'Публикация не найдена.' });
+    }
+    if (req.method === 'POST' && path === '/internal/studio-notify') {
+      if (req.headers.host !== `127.0.0.1:${studioPort}` || !studioApps.trusted(req.headers['x-studio-internal'], STUDIO_INTERNAL_SECRET)) {
+        return send(res, 403, { error: 'forbidden' });
+      }
+      const payload = await readJson(req, 16 * 1024);
+      const client = db.clients.find(c => studioAccountId(c.id) === payload.accountId);
+      if (client?.tgId && client.notify !== false && studioApps.appId.test(String(payload.appId))) {
+        const url = new URL('/?view=apps&app=' + payload.appId, STUDIO_HOME).href;
+        void telegramLogin.notifyClient(client.tgId, studioApps.leadMessage(payload, escHtml), url);
+      }
+      return send(res, 200, { ok: true });
     }
     return studio.studioHandler(req, res);
   });
