@@ -70,8 +70,8 @@ export function growthMapSeoMeta(lang, route) {
   return {
     title: titles[lang](name),
     description: lang === "ru"
-      ? `${name}: в среднем ≈ ${money} в месяц уходит вместе с заявками без ответа. Бесплатный калькулятор покажет, где именно теряются клиенты, и три способа это вернуть с окупаемостью.`
-      : `${name}: on average ≈ ${money} a month leaves with unanswered enquiries. A free calculator shows where customers drop off and three ways to win it back, with payback.`,
+      ? `${name}: в среднем ≈ ${money} в месяц уходит с заявками без ответа. Бесплатный расчёт: где теряются клиенты и как их вернуть.`
+      : `${name}: ≈ ${money} a month lost to unanswered enquiries. A free check shows where customers drop off and how to win them back.`,
   };
 }
 
@@ -119,4 +119,12 @@ export function renderGrowthMapSeoPage(lang, route, { home }) {
 export function growthMapSeoFaq(lang, route) {
   const html = renderGrowthMapSeoPage(lang, route, { home: "/" });
   return [...html.matchAll(/<summary>(.*?)<\/summary><p>(.*?)<\/p>/g)].map(m => [m[1], m[2]]);
+}
+
+// Three example niches for the homepage teaser: name, route and the rounded monthly loss.
+export function seoTeaser(lang, slugs = ["salon", "coffee-shop", "dentistry", "online-school"]) {
+  const money = value => new Intl.NumberFormat(lang, { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(value);
+  return slugs.map(slug => examples.find(item => item.slug === slug)).filter(Boolean).map(example => ({
+    route: "growth-map/" + example.slug + "/", name: example.niche.title[lang], money: money(Math.round(example.economies.now.leaking / 1000) * 1000),
+  }));
 }

@@ -1084,3 +1084,6 @@ button.gm-nudge:hover > span:last-child { transform: translateX(2px); }
 .gm-share-actions button:disabled { opacity: .55; }
 .gm-share-note, .gm-share-status { font-size: .85rem; }
 .gm-share-status:not(:empty) { margin-top: .6rem; }
+
+/* plain labels, no mono (matches the site) */
+.gm-page .eyebrow,.gm-intro .eyebrow,.gm-app small,.gm-lane-heading{font-family:'Bureau Sans',system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important}

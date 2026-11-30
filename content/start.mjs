@@ -6,8 +6,8 @@ import { builderAddons, marketingChannels, marketingServices, packageBasePrice }
 export const plans = [
   {
     id: "start", price: packageBasePrice, days: "1–3",
-    ru: { name: "Старт", who: "Самозанятым, мастерам и небольшим командам", items: ["Сайт-визитка по готовому дизайну: до 5 блоков", "Telegram-бот: меню, заявка и уведомление вам в чат", "Форма заявки на сайте с отправкой в Telegram", "Подключение домена и SSL", "2 раунда правок текстов и фото"] },
-    en: { name: "Start", who: "Freelancers, specialists and small teams", items: ["A one-page website on a ready design, up to 5 sections", "A Telegram bot: menu, enquiry and an alert in your chat", "An enquiry form on the site that posts to Telegram", "Domain and SSL connected", "2 rounds of text and photo edits"] },
+    ru: { name: "Старт", who: "Самозанятым, мастерам и небольшим командам, кто хочет начать получать заявки уже на этой неделе", items: ["Сайт-визитка по готовому дизайну: до 5 блоков", "Telegram-бот: меню, заявка и уведомление вам в чат", "Форма заявки на сайте с отправкой в Telegram", "Подключение домена и SSL", "2 раунда правок текстов и фото"] },
+    en: { name: "Start", who: "Freelancers, specialists and small teams who want enquiries coming in this week", items: ["A one-page website on a ready design, up to 5 sections", "A Telegram bot: menu, enquiry and an alert in your chat", "An enquiry form on the site that posts to Telegram", "Domain and SSL connected", "2 rounds of text and photo edits"] },
   },
   {
     id: "business", price: 29990, days: "3–5",
@@ -66,8 +66,10 @@ export function renderStartPage(lang, { home, tg, studio }) {
 
   const hero = `<section class="st-hero wrap">
     <div class="st-hero-copy">
-      <h1>${l("Готовый сайт и Telegram-бот для заявок", "A ready website and Telegram enquiry bot")}</h1>
-      <p class="intro">${l("Сайт до пяти блоков, бот с меню и уведомления о заявках в вашем чате. Тариф «Старт» стоит", "A site with up to five sections, a bot menu and enquiry alerts in your chat. The Start plan costs")} <strong>${money(start.price)}</strong>.</p>
+      <p class="eyebrow">${l("Для малого бизнеса и самозанятых", "For small businesses and freelancers")}</p>
+      <h1>${l("Сайт и Telegram-бот за 12 990 ₽: максимум заявок за минимальные деньги", "A website and Telegram bot for 12,990 ₽: the most enquiries for the least money")}</h1>
+      <p class="intro">${l("Для тех, кто хочет сразу получить результат и не переплачивать. Клиент открывает сайт, нажимает «Записаться» и попадает в бота. Бот принимает заявку круглосуточно и тут же присылает её вам в Telegram. Запуск за 1–3 рабочих дня.", "For anyone who wants results right away without overpaying. A customer opens the site, taps Book and lands in the bot. The bot takes the enquiry around the clock and sends it to you in Telegram straight away. Live in 1–3 working days.")}</p>
+      <ul class="hero-trust"><li>${l("Отдельно сайт и бот стоят от", "Built separately: from")} <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span></li><li>${l("Сайт, бот и домен — ваши", "The site, bot and domain are yours")}</li><li>${l("2 раунда правок включены", "2 rounds of edits included")}</li></ul>
       <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build your order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
     </div>
     <figure class="st-package-art"><img src="/assets/start/hero-site-bot.webp" fetchpriority="high" alt="${l("Эскиз сайта и бота для студии записи", "Illustration of a booking website and bot")}" width="1100" height="825"><figcaption>${l("Пример оформления и диалога", "Example design and conversation")}</figcaption></figure>
