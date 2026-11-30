@@ -1,4 +1,4 @@
-.ad-heading { align-items:center; }
+.ad-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.9rem 1.5rem; margin-bottom:1.25rem; }
 .ad-summary {
   display:flex;
   flex-wrap:wrap;
@@ -96,3 +96,35 @@
 .ad-studio-launch + .ad-studio-launch { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
 .ad-studio-launch :is(p, h3) { margin: 0; overflow-wrap: anywhere; }
 .ad-studio-launch small, .ad-studio-launch p { font-size: .875rem; }
+
+.ad-package-orders { margin:0 0 1.15rem; }
+.ad-package-orders > summary { cursor:pointer; font-weight:680; }
+.ad-orders-body { display:grid; gap:.85rem; margin-top:.85rem; }
+.ad-orders-body > button { justify-self:start; }
+.ad-order-warning { margin-bottom:.65rem; }
+.ad-order-list { display:grid; gap:.8rem; margin:0; padding:0; list-style:none; }
+.ad-package-order { min-width:0; border:1px solid var(--rule); border-radius:11px; background:var(--paper); }
+.ad-order-header {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.45rem .85rem;
+  padding:.75rem .9rem;
+  border-bottom:1px solid var(--rule);
+  background:var(--surface);
+  border-radius:10px 10px 0 0;
+}
+.ad-order-header > div { min-width:0; }
+.ad-order-plan { display:block; }
+.ad-order-meta { display:flex; flex-wrap:wrap; gap:.1rem .55rem; margin-top:.12rem; font-size:.77rem; color:var(--sub); }
+.ad-order-meta code { overflow-wrap:anywhere; }
+.ad-order-details { display:grid; grid-template-columns:1.2fr 1fr; gap:.65rem 1.2rem; padding:.65rem .9rem .8rem; }
+.ad-order-fields { display:grid; gap:.32rem; align-content:start; min-width:0; margin:0; }
+.ad-order-fields > div { display:grid; grid-template-columns:minmax(7rem,.74fr) minmax(0,1fr); gap:.35rem .65rem; }
+.ad-order-fields dt { color:var(--sub); font-size:.82rem; }
+.ad-order-fields dd { margin:0; font-size:.88rem; overflow-wrap:anywhere; white-space:pre-wrap; }
+@media (max-width:650px) {
+  .ad-order-details { grid-template-columns:minmax(0,1fr); }
+  .ad-order-fields + .ad-order-fields { border-top:1px solid var(--rule); padding-top:.6rem; }
+}

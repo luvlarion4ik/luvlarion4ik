@@ -138,7 +138,9 @@
     const repeatBand = Number.isInteger(input.repeatBand) && input.repeatBand >= 0 && input.repeatBand <= 2
       ? input.repeatBand : null;
     const estimates = revenueBand === null ? category.leads * sizeFactor : midpoints[revenueBand] / (check * conv);
-    const leads = clamp(Math.round(Number.isFinite(input.leads) && input.leads >= 0 ? input.leads : estimates), 10, Number.MAX_SAFE_INTEGER);
+    const leads = Number.isFinite(input.leads) && input.leads >= 0
+      ? clamp(Math.round(input.leads), 0, Number.MAX_SAFE_INTEGER)
+      : clamp(Math.round(estimates), 10, Number.MAX_SAFE_INTEGER);
     const intakeRecords = indexed(catalog.intake);
     const intake = list(
       Array.isArray(input.intake) ? input.intake.map(id => Object.hasOwn(intakeRecords, id) ? intakeRecords[id].parseAs ?? id : id) : [],
@@ -959,6 +961,47 @@
   }
 
   const aiText = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '';
+  function publicRecord(record, catalog = api.catalog) {
+    const brief = normalizeBrief(record.brief, catalog);
+    brief.name = brief.nicheCustom = brief.sourcesOther = '';
+    brief.items = [];
+    for (const field of ['name', 'nicheCustom', 'sourcesOther', 'items']) brief.filled[field] = false;
+    if (brief.locations) {
+      const channels = ['search', 'maps', 'social', 'influencer', 'offline', 'other'];
+      brief.locations = brief.locations.map((location, i) => ({
+        id: 'location-' + (i + 1), name: '', visits: location.visits, sales: location.sales, averageCheck: location.averageCheck,
+        campaigns: location.campaigns.map((campaign, j) => ({
+          id: 'campaign-' + (j + 1), name: '', channel: channels.includes(campaign.channel) ? campaign.channel : '',
+          spend: campaign.spend, reach: campaign.reach, leads: campaign.leads,
+        })),
+      }));
+    }
+    const variants = Object.fromEntries(keys.map(key => {
+      const variant = record.variants[key];
+      const nodeIds = new Map(variant.nodes.map((node, i) => [node.id, 'n' + (i + 1)]));
+      const nodes = variant.nodes.map(({ id, block, x, y, settings }) => {
+        const choices = {};
+        for (const field of catalog.byId[block]?.settingKeys ?? []) {
+          const provider = catalog.providers[field];
+          const ids = provider.options.map(option => option.id);
+          const value = settings[field];
+          if (provider.multiple && Array.isArray(value)) choices[field] = unique(value.filter(id => ids.includes(id)));
+          if (!provider.multiple && ids.includes(value)) choices[field] = value;
+        }
+        return { id: nodeIds.get(id), block, x, y, settings: choices, note: '' };
+      });
+      const edges = variant.edges.map(({ from, to, kind }, i) => ({
+        id: 'edge-' + (i + 1), from: nodeIds.get(from), to: nodeIds.get(to), kind,
+      }));
+      return [key, { key, edited: variant.edited, nodes, edges }];
+    }));
+    return {
+      format: record.format, version: 1, id: 'shared-map',
+      createdAt: record.createdAt, updatedAt: record.updatedAt, lang: record.lang, source: record.source,
+      brief, variants, active: record.active,
+    };
+  }
+
   function sanitizeAi(ai, catalog = api.catalog) {
     if (!record(ai)) return undefined;
     const blocks = blocksById(catalog);
@@ -984,7 +1027,7 @@
 
   api.engine = Object.freeze({
     profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
-    layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi,
+    layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi, publicRecord,
     buildDemo: (catalog = api.catalog) => buildAll(demoBrief, catalog),
   });
 })();

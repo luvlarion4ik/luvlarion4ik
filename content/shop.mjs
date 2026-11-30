@@ -1,8 +1,10 @@
 // Магазин Devlarion: услуги + железо NVIDIA и Apple, хранение и сеть (покупка под заказ и аренда).
 // Цены железа — чуть выше средних по рынку РФ (ноябрь 2026), потому что включают нашу настройку.
-import { esc } from './site.mjs';
+import { esc, site } from './site.mjs';
+import { siteBase } from './profile.mjs';
 import { packageStartingPrice } from './pricing.mjs';
 import { parts } from './segments.mjs';
+import { shopProductImage, shopServiceImage } from './shop-visuals.mjs';
 
 const { priceMarkup, pick } = parts;
 
@@ -36,7 +38,12 @@ const services = [
     ['private', ['Изолированная инфраструктура для ИИ', 'Isolated AI infrastructure'], null, ['Изолированные GPU, сеть и журнал', 'Isolated GPUs, network and log'], 'server'],
   ]],
   ['order', ['Техника под заказ', 'Equipment to order'], [
-    ['import-any', ['Оборудование под заказ, в том числе из Китая', 'Equipment to order, including imports from China'], null, ['Серверы, станции, сеть, торговое и промышленное оборудование: подбор, проверка, доставка, ввоз, запуск', 'Servers, workstations, network, retail and industrial equipment: sourcing, checking, delivery, import, commissioning'], 'layers'],
+    ['import-any', ['Оборудование по списку', 'Equipment sourcing'], null, ['Подбор поставщика, проверка и доставка. Укажите модели и количество.', 'Sourcing, testing and delivery. Specify the models and quantities you need.'], 'layers'],
+    ['import-datacentre', ['Сеть и ЦОД', 'Networking and data centres'], null, ['Маршрутизаторы, межсетевые экраны, ИБП и стойки по параметрам вашей площадки.', 'Routers, firewalls, UPS units and racks for your site.'], 'server'],
+    ['import-workstations', ['Рабочие станции и ноутбуки', 'Workstations and laptops'], null, ['Подбор для проектирования, монтажа, разработки или офиса.', 'Configuration for CAD, video editing, development or office work.'], 'web'],
+    ['import-retail', ['Торговое и офисное оборудование', 'Retail and office equipment'], null, ['Кассы, терминалы, принтеры, дисплеи и камеры.', 'Point-of-sale equipment, terminals, printers, displays and cameras.'], 'layers'],
+    ['import-industrial', ['Промышленное оборудование', 'Industrial equipment'], null, ['Контроллеры, датчики, 3D-принтеры и станки. Укажите задачу или модель.', 'Controllers, sensors, 3D printers and machines. Specify the application or model.'], 'server'],
+    ['import-parts', ['Комплектующие и запчасти', 'Components and spare parts'], null, ['Накопители, память, платы и блоки питания. Сверим совместимость с вашей системой.', 'Storage, memory, boards and power supplies. We check compatibility with your system.'], 'server'],
   ]],
   ['care', ['Сопровождение', 'Support'], [
     ['care-site', ['Сопровождение сайта', 'Website support'], ['support', 'small'], ['Правки, мониторинг, обновления', 'Edits, monitoring, updates'], 'support', 'month'],
@@ -77,7 +84,7 @@ export const hardware = [
       'https://www.apple.com/newsroom/2026/09/the-new-mac-mini-and-mac-studio-are-available-today/ — справочно: M6 от $899, M5 Pro от $1 699',
     ] },
     chips: {
-      M4: { ru: 'M4: 10 ядер CPU, 10 ядер GPU, до 32 ГБ памяти, 120 ГБ/с. Прошлое поколение из остатков — самый доступный вход: модели до ~8–14 млрд параметров в 4 бит.', en: 'M4: 10-core CPU, 10-core GPU, up to 32 GB, 120 GB/s. Previous generation from remaining stock, the cheapest entry: models up to ~8–14B parameters in 4-bit.' },
+      M4: { ru: 'M4: 10 ядер CPU, 10 ядер GPU, до 32 ГБ памяти, 120 ГБ/с. Штатный Ethernet 1 Гбит/с и Wi‑Fi 6E. Ориентир: модели до ~8–14 млрд параметров в 4 бит.', en: 'M4: 10-core CPU, 10-core GPU, up to 32 GB, 120 GB/s. Standard Gigabit Ethernet and Wi‑Fi 6E. Approximate capacity: models up to ~8–14B parameters in 4-bit.' },
       M6: { ru: 'M6: 12 ядер CPU, 12 ядер GPU, до 32 ГБ памяти, 170 ГБ/с. Модели до ~14 млрд параметров в 4 бит.', en: 'M6: 12-core CPU, 12-core GPU, up to 32 GB, 170 GB/s. Models up to ~14B parameters in 4-bit.' },
       'M5 Pro': { ru: 'M5 Pro: до 18 ядер CPU и 20 ядер GPU, до 64 ГБ памяти, 307 ГБ/с, Thunderbolt 5. С 64 ГБ — модели до ~70 млрд в 4 бит.', en: 'M5 Pro: up to 18-core CPU and 20-core GPU, up to 64 GB, 307 GB/s, Thunderbolt 5. With 64 GB: models up to ~70B in 4-bit.' },
     },
@@ -97,10 +104,11 @@ export const hardware = [
       { k: 'm5p-64-1t', chip: 'M5 Pro', ru: '64 ГБ · SSD 1 ТБ · 18/20 ядер', en: '64 GB · 1 TB SSD · 18/20 cores', rub: 384900, market: [340249, 391551] },
       { k: 'm5p-48-1t', chip: 'M5 Pro', ru: '48 ГБ · SSD 1 ТБ', en: '48 GB · 1 TB SSD', rub: null, market: null },
       { k: 'm5p-64-2t', chip: 'M5 Pro', ru: '64 ГБ · SSD 2 ТБ', en: '64 GB · 2 TB SSD', rub: null, market: null },
+      { k: 'm5p-64-8t', chip: 'M5 Pro', ru: '64 ГБ · SSD 8 ТБ', en: '64 GB · 8 TB SSD', rub: null, market: null },
     ],
     more: { ru: [['Для кого', 'Небольшой офис или отдел: ИИ-помощник по документам, расшифровка встреч, поиск по базе знаний — без облака и без серверной.'], ['Какую версию брать', 'M4 — самый доступный вход для одного сотрудника. M6 — для одного-двух сотрудников и моделей до ~14 млрд параметров. M5 Pro с 48–64 ГБ — для команды и моделей уровня 30–70 млрд в 4 бит.'], ['Связка', 'Несколько Mac mini на M5 Pro объединяются через Thunderbolt 5 в кластер; соберём его с 10-гигабитным коммутатором.'], ['Что входит', 'Поставка, настройка macOS, Ollama/LM Studio/MLX, развёртывание модели и OpenAI-совместимого API, подключение к вашим системам, гарантия на нашу работу.']], en: [['Who it is for', 'A small office or team: a document assistant, meeting transcription, knowledge-base search, with no cloud and no server room.'], ['Which version', 'M4 is the cheapest entry for one person. M6 for one or two people and models up to ~14B. M5 Pro with 48–64 GB for a team and 30–70B models in 4-bit.'], ['Linking', 'Several M5 Pro Mac minis can be clustered over Thunderbolt 5; we set it up with a 10 Gb switch.'], ['What’s included', 'Supply, macOS set-up, Ollama/LM Studio/MLX, model and OpenAI-compatible API deployment, integration, warranty on our work.']] },
-    ru: ['Apple Mac mini', 'Компактный и тихий компьютер для локальных ИИ-моделей: помощник по документам и базе знаний прямо в офисе.', ['Чип M4, M6 или M5 Pro', 'Единая память 16–64 ГБ', 'Ethernet 2,5 Гбит/с, Wi‑Fi 7', 'Модель и API настроены']],
-    en: ['Apple Mac mini', 'A compact, quiet computer for local AI models: a document and knowledge-base assistant right in the office.', ['M4, M6 or M5 Pro chip', '16–64 GB unified memory', '2.5 Gb Ethernet, Wi‑Fi 7', 'Model and API set up']] },
+    ru: ['Apple Mac mini', 'Компактный и тихий компьютер для локальных ИИ-моделей: помощник по документам и базе знаний прямо в офисе.', ['Чип M4, M6 или M5 Pro', 'Единая память 16–64 ГБ', 'Ethernet и Wi‑Fi по поколению', 'Модель и API настроены']],
+    en: ['Apple Mac mini', 'A compact, quiet computer for local AI models: a document and knowledge-base assistant right in the office.', ['M4, M6 or M5 Pro chip', '16–64 GB unified memory', 'Ethernet and Wi‑Fi vary by generation', 'Model and API set up']] },
   { id: 'mac-studio', mode: 'buy', art: 'spark-dark',
     sources: { date: '2026-11-22', urls: [
       'https://re-store.ru/kompyutery-noutbuki/apple/mac-studio/ — M5 Max 36/512 399 990 ₽, M5 Ultra 96 ГБ/1 ТБ 899 990 ₽',
@@ -119,7 +127,11 @@ export const hardware = [
     configs: [
       { k: 'max-36-512', chip: 'M5 Max', ru: '36 ГБ · SSD 512 ГБ · 32 ядра GPU', en: '36 GB · 512 GB SSD · 32-core GPU', rub: 389900, market: [261963, 399990] },
       { k: 'max-128-1t', chip: 'M5 Max', ru: '128 ГБ · SSD 1 ТБ · 40 ядер GPU', en: '128 GB · 1 TB SSD · 40-core GPU', rub: 724900, market: [667000, 730000] },
+      { k: 'max-48-1t', chip: 'M5 Max', ru: '48 ГБ · SSD 1 ТБ · 40 ядер GPU', en: '48 GB · 1 TB SSD · 40-core GPU', rub: null },
+      { k: 'max-64-2t', chip: 'M5 Max', ru: '64 ГБ · SSD 2 ТБ · 40 ядер GPU', en: '64 GB · 2 TB SSD · 40-core GPU', rub: null },
       { k: 'ultra-96-1t', chip: 'M5 Ultra', ru: '96 ГБ · SSD 1 ТБ · 30/64 ядра', en: '96 GB · 1 TB SSD · 30/64 cores', rub: 894900, market: [853000, 899990] },
+      { k: 'ultra-256-2t', chip: 'M5 Ultra', ru: '256 ГБ · SSD 2 ТБ · 36/80 ядер', en: '256 GB · 2 TB SSD · 36/80 cores', rub: null },
+      { k: 'ultra-512-4t', chip: 'M5 Ultra', ru: '512 ГБ · SSD 4 ТБ · 36/80 ядер', en: '512 GB · 4 TB SSD · 36/80 cores', rub: null },
     ],
     more: { ru: [['Для кого', 'Отдел, которому мало Mac mini: модели на десятки миллиардов параметров, несколько пользователей, генерация изображений.'], ['Подходящие модели', 'M5 Max со 128 ГБ — модели до ~120 млрд параметров в 4 бит; M5 Ultra — крупнее и быстрее, особенно на длинном контексте.'], ['Связка', 'Несколько Mac Studio объединяются в кластер через Thunderbolt 5 с RDMA — так делают для самых больших открытых моделей.'], ['Что входит', 'Поставка, настройка, развёртывание модели и API, подключение к RAG и вашим системам, мониторинг, гарантия на нашу работу.']], en: [['Who it is for', 'A team that outgrows a Mac mini: tens-of-billions-parameter models, several users, image generation.'], ['Suitable models', 'M5 Max with 128 GB: models up to ~120B in 4-bit; M5 Ultra: bigger and faster, especially with long context.'], ['Linking', 'Several Mac Studios can be clustered over Thunderbolt 5 with RDMA for the largest open models.'], ['What’s included', 'Supply, set-up, model and API deployment, RAG and system integration, monitoring, warranty on our work.']] },
     ru: ['Apple Mac Studio', 'Настольная станция с большой единой памятью: крупные открытые модели локально, тихо и без серверной.', ['Чип M5 Max или M5 Ultra', 'Единая память 36–128 ГБ и больше', 'Thunderbolt 5, Wi‑Fi 7', 'Модель и API настроены']],
@@ -248,7 +260,11 @@ export const hardware = [
     en: ['Cloud GPU selection and setup', 'If you prefer to pay a provider directly, we pick a plan at Selectel, Cloud.ru, Yandex Cloud or another Russian cloud and deploy the model there.', ['Plans compared for your task', 'Your own contract with the provider', 'Model and API deployment', 'Optional support']] },
 ];
 // У позиций с конфигурациями цена «от» — самая дешёвая конфигурация (её показывают каталог и страница hardware/).
-for (const h of hardware) if (h.configs) h.rub = Math.min(...h.configs.map(c => c.rub));
+for (const h of hardware) {
+  if (!h.configs) continue;
+  const prices = h.configs.map(c => c.rub).filter(Number.isFinite);
+  h.rub = prices.length ? Math.min(...prices) : null;
+}
 
 // ---------- SVG-иллюстрации устройств ----------
 const fan = (x, y, r) => `<g transform="translate(${x} ${y})"><circle r="${r}" class="hw-fan-ring"/><g class="hw-fan"><path d="M0 ${-r * .8}c${r * .3} ${r * .2} ${r * .3} ${r * .55} 0 ${r * .7}M${r * .8} 0c${-r * .2} ${r * .3} ${-r * .55} ${r * .3} ${-r * .7} 0M0 ${r * .8}c${-r * .3} ${-r * .2} ${-r * .3} ${-r * .55} 0 ${-r * .7}M${-r * .8} 0c${r * .2} ${-r * .3} ${r * .55} ${-r * .3} ${r * .7} 0"/></g><circle r="${r * .18}" class="hw-hub"/></g>`;
@@ -276,8 +292,8 @@ const GALLERY = {
   'macbook-air': ['pages/macbook-air-cover.jpg', G('macbook-air-gen'), G('macbook-air-1'), G('macbook-air-2'), G('macbook-air-3')],
   'macbook-pro': ['pages/macbook-pro-cover.jpg', G('macbook-pro-gen'), G('macbook-pro-1'), G('macbook-pro-2'), G('macbook-pro-3')],
   'mac-studio': ['pages/mac-studio-cover.jpg', G('mac-studio-gen'), G('mac-studio-4'), G('mac-studio-1'), G('mac-studio-2'), G('mac-studio-3')],
-  'nas-ds925': ['pages/ds925-cover.jpg', G('ds925-4'), G('crs312-gen'), G('ds925-1'), G('ds925-2'), G('ds925-3')],
-  'switch-crs312': ['pages/crs312-cover.jpg', G('crs312-gen'), G('mac-mini-4'), G('crs312-1')],
+  'nas-ds925': ['pages/ds925-cover.jpg', G('ds925-4'), G('ds925-1'), G('ds925-2'), G('ds925-3')],
+  'switch-crs312': ['pages/crs312-cover.jpg', G('crs312-gen'), G('crs312-1')],
   'month-h100': ['pages/rent-gpu.jpg', G('rack-2')], 'month-h200': ['pages/rent-gpu.jpg', G('rack-2')], 'month-8h200': ['pages/rent-server.jpg', G('hgx-2')], 'provider-pick': ['pages/rent-cloud.jpg', G('rack-2')],
 };
 // Подписи к официальным фото производителей. Источники — docs/assets/photos/gallery/sources.json.
@@ -307,6 +323,9 @@ const iconArt = (icons, name) => `<span class="service-mark shop-icon" aria-hidd
 
 export function renderShop(lang, ctx) {
   const i = lang === 'ru' ? 0 : 1;
+  const account = new URL(siteBase(process.env.DEVLARION_PORTAL_URL || site.portal.url));
+  const canSendFromAccount = ctx.home && new URL(ctx.home).origin === account.origin;
+  const accountRequest = new URL('api/requests', account).pathname;
   const priceOf = p => typeof p === 'number' ? p : p ? packageStartingPrice(p, ctx.pricing) : null;
   const unitLabel = u => u === 'hour' ? pick(lang, ' / час', ' / hour') : u === 'month' ? pick(lang, ' / мес.', ' / month') : '';
   const num = n => n.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB');
@@ -317,7 +336,7 @@ export function renderShop(lang, ctx) {
     return `<div class="shop-config"><p class="shop-config-label">${pick(lang, 'Чип', 'Chip')}</p>
       <div class="shop-seg" role="group" aria-label="${pick(lang, 'Чип', 'Chip')}">${names.map((n, j) => `<button type="button" data-chip="${esc(n)}" aria-pressed="${j ? 'false' : 'true'}">${esc(n)}</button>`).join('')}</div>
       <p class="shop-config-label">${pick(lang, 'Память и SSD', 'Memory and SSD')}</p>
-      <div class="shop-seg" role="group" aria-label="${pick(lang, 'Память и SSD', 'Memory and SSD')}">${configs.map((c, j) => `<button type="button" data-pick-cfg="${c.k}" aria-pressed="${j ? 'false' : 'true'}"${c.chip === configs[0].chip ? '' : ' hidden'}>${esc(c[lang])}</button>`).join('')}</div>
+      <div class="shop-seg" role="group" aria-label="${pick(lang, 'Память и SSD', 'Memory and SSD')}">${configs.map((c, j) => `<button type="button" data-pick-cfg="${c.k}" aria-pressed="${j ? 'false' : 'true'}"${c.chip === configs[0].chip ? '' : ' hidden'}>${esc(c[lang])}${c.rub == null ? ` <small>${pick(lang, 'по запросу', 'on request')}</small>` : ''}</button>`).join('')}</div>
       ${chips ? `<p class="shop-chip-note" data-chip-note>${esc(chips[configs[0].chip][lang])}</p>` : ''}</div>`;
   };
   const card = ({ id, cat, title, text, rub, unit, art, specs, market, kind, more, model, gallery, configs, chips, opts, vendor }) => {
@@ -327,15 +346,18 @@ export function renderShop(lang, ctx) {
     const chipData = chips ? esc(JSON.stringify(Object.fromEntries(Object.entries(chips).map(([n, v]) => [n, v[lang]])))) : '';
     const price = rub == null ? `<p class="audience-price">${pick(lang, 'По запросу', 'On request')}</p>`
       : `<p class="audience-price" data-region-price-row>${priceMarkup(lang, rub, unitLabel(unit))}</p>`;
-    const marketLine = market ? `<p class="shop-market">${marketText(market, unit)}</p>` : '';
+    const marketLine = market || configs ? `<p class="shop-market"${market ? '' : ' hidden'}>${market ? marketText(market, unit) : ''}</p>` : '';
     const L = lang === 'ru' ? 1 : 2;
     const optDef = opts ? { base: title, groups: opts.groups.map(([gid, , vals]) => ({ id: gid, values: vals.map(v => ({ v: v[0], label: v[L] })) })), allow: opts.allow, notes: Object.fromEntries(Object.entries(opts.notes || {}).map(([k, v]) => [k, v[lang]])) } : null;
-    const optSel = opts ? opts.groups.map(([, , vals]) => vals[0][0]).join('|') : '';
+    const compatible = opts ? opts.allow[opts.groups[0][2][0][0]] || {} : {};
+    const optDefaults = opts ? opts.groups.map(([gid, , vals]) => compatible[gid]?.[0] ?? vals[0][0]) : [];
+    const optSel = optDefaults.join('|');
     const optPicker = opts ? `<div class="shop-config">${opts.groups.map(([gid, names, vals], gi) => `<p class="shop-config-label">${esc(names[lang === 'ru' ? 0 : 1])}</p>
-      <div class="shop-seg" role="group" aria-label="${esc(names[lang === 'ru' ? 0 : 1])}">${vals.map((v, j) => `<button type="button" data-opt="${gi}" data-val="${esc(v[0])}" aria-pressed="${j ? 'false' : 'true'}">${esc(v[L])}</button>`).join('')}</div>`).join('')}
+      <div class="shop-seg" role="group" aria-label="${esc(names[lang === 'ru' ? 0 : 1])}">${vals.map(v => `<button type="button" data-opt="${gi}" data-val="${esc(v[0])}" aria-pressed="${v[0] === optDefaults[gi]}"${!compatible[gid] || compatible[gid].includes(v[0]) ? '' : ' hidden'}>${esc(v[L])}</button>`).join('')}</div>`).join('')}
       ${opts.notes ? `<p class="shop-chip-note" data-chip-note>${esc(Object.values(opts.notes)[0][lang])}</p>` : ''}</div>` : '';
     const gal = gallery ? esc(JSON.stringify(gallery.map(f => [ctx.asset + 'photos/' + f, CREDIT[f] || '']))) : '';
-    return `<article class="shop-item${kind === 'hw' ? ' shop-hw' : ' shop-row'}" data-cat="${cat}" data-id="${id}" data-title="${esc(configs ? cfgTitle(configs[0]) : title)}" data-rub="${rub ?? ''}" data-unit="${unit ?? ''}"${gal ? ` data-gallery="${gal}"` : ''}${configs ? ` data-cfg="${configs[0].k}" data-configs="${cfgData}"` : ''}${opts ? ` data-cfg="${esc(optSel)}" data-opts="${esc(JSON.stringify(optDef))}"` : ''}${chips ? ` data-chips="${chipData}"` : ''}>
+    const pricing = [...new Set((configs?.map(c => c.rub) ?? [rub]).map(r => r == null ? 'quote' : 'estimate'))].join(' ');
+    return `<article class="shop-item${kind === 'hw' ? ' shop-hw' : ' shop-row'}" id="${id}" data-cat="${cat}" data-id="${id}" data-title="${esc(configs ? cfgTitle(configs[0]) : title)}" data-rub="${rub ?? ''}" data-unit="${unit ?? ''}" data-pricing="${pricing}"${gal ? ` data-gallery="${gal}"` : ''}${configs ? ` data-cfg="${configs[0].k}" data-configs="${cfgData}"` : ''}${opts ? ` data-cfg="${esc(optSel)}" data-opts="${esc(JSON.stringify(optDef))}"` : ''}${chips ? ` data-chips="${chipData}"` : ''}>
       ${art}
       <div class="shop-body">${vendor ? `<p class="shop-vendor">${esc(vendor)}</p>` : ''}<h3>${gallery ? `<button type="button" class="shop-open" data-open-product>${esc(title)}</button>` : esc(title)}</h3>${model ? `<button type="button" class="shop-3d" data-open3d="${model}" data-title="${esc(title)}">${pick(lang, 'Посмотреть в 3D', 'View in 3D')}</button>` : ''}<p class="shop-text">${esc(text)}</p>
       ${specs ? `<ul class="shop-specs">${specs.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
@@ -345,26 +367,40 @@ export function renderShop(lang, ctx) {
       <div class="shop-qty" data-qty hidden><button type="button" data-dec aria-label="${pick(lang, 'Меньше', 'Fewer')}">−</button><output data-count>1</output><button type="button" data-inc aria-label="${pick(lang, 'Больше', 'More')}">+</button></div>
       <button type="button" class="btn shop-add" data-add="${id}"><span class="shop-add-label">${pick(lang, 'В корзину', 'Add to basket')}</span></button></div></div></article>`;
   };
-  const serviceCards = services.map(([cat, names, list]) => list.map(([id, title, p, text, icon, unit]) => card({
-    id, cat: 'svc', title: title[i], text: text[i], rub: priceOf(p), unit, art: '',
-  })).join(''));
+  const serviceCards = services.map(([cat, , list]) => list.map(([id, title, p, text, icon, unit]) => {
+    const iconMarkup = ctx.icons?.[icon] || '';
+    const art = shopServiceImage(cat, ctx.asset) || (iconMarkup ? `<span class="service-mark shop-icon shop-service-art" aria-hidden="true">${iconMarkup}</span>` : '');
+    return card({ id, cat: 'svc', title: title[i], text: text[i], rub: priceOf(p), unit, art });
+  }).join(''));
   const FAM = { apple: ['mac-mini', 'macbook-air', 'macbook-pro', 'mac-studio'], nvidia: ['dgx-spark', 'gb10-oem', 'spark-cluster', 'park-s', 'park-m', 'park-l', 'hgx-h200', 'dgx-b200'], servers: ['rtx-pro-ws', 'rtx5090-ws', 'rtx-pro-server', 'oem-servers', 'amd-mi300x'], net: ['nas-ds925', 'switch-crs312'] };
   const famOf = h => h.mode === 'rent' ? 'rent' : Object.keys(FAM).find(f => FAM[f].includes(h.id)) || 'servers';
   const VENDOR = { apple: 'Apple', nvidia: 'NVIDIA', 'nas-ds925': 'Synology', 'switch-crs312': 'MikroTik', 'amd-mi300x': 'AMD', 'oem-servers': 'Dell · Supermicro · Lenovo · HPE' };
-  const byFam = f => hardware.filter(h => famOf(h) === f).sort((a, b) => (FAM[f]?.indexOf(a.id) ?? 0) - (FAM[f]?.indexOf(b.id) ?? 0));
-  const hwCard = h => card({
-    id: h.id, cat: 'hw-' + famOf(h), vendor: VENDOR[h.id] || (famOf(h) === 'rent' ? pick(lang, 'Аренда GPU', 'GPU rental') : VENDOR[famOf(h)] || 'NVIDIA'), kind: 'hw', title: h[lang][0], text: h[lang][1], specs: h[lang][2], rub: h.rub, unit: h.unit, market: h.market, configs: h.configs, chips: h.chips, opts: h.opts, more: h.more?.[lang], model: MODEL3D[h.id], gallery: GALLERY[h.id], art: `<div class="shop-art${PHOTO[h.id] ? ' shop-art-photo' : ''}">${PHOTO[h.id] ? `<img src="${ctx.asset}photos/${PHOTO[h.id]}" alt="${esc(h[lang][0])}" width="1200" height="900" loading="lazy"${PHOTO[h.id].endsWith('.png') ? '' : ' class="is-full"'}>${CREDIT[PHOTO[h.id]] ? `<span class="shop-credit">${pick(lang, 'Фото: ', 'Photo: ')}${CREDIT[PHOTO[h.id]]}</span>` : ''}` : deviceArt(h.art)}${h.mode === 'rent' ? `<span class="shop-tag">${pick(lang, 'Аренда', 'Rental')}</span>` : `<span class="shop-tag">${pick(lang, 'Под заказ', 'To order')}</span>`}</div>`,
-  });
+  const gridOf = h => h.mode === 'rent' && h.unit ? 'rent-' + h.unit : famOf(h);
+  const byFam = f => hardware.filter(h => gridOf(h) === f).sort((a, b) => (FAM[f]?.indexOf(a.id) ?? 0) - (FAM[f]?.indexOf(b.id) ?? 0));
+  const hwCard = h => {
+    const image = shopProductImage(h, lang, ctx.asset);
+    const photo = PHOTO[h.id];
+    const original = photo ? `<img src="${ctx.asset}photos/${photo}" alt="${esc(h[lang][0])}" width="1200" height="900" loading="lazy"${photo.endsWith('.png') ? '' : ' class="is-full"'}>${CREDIT[photo] ? `<span class="shop-credit">${pick(lang, 'Фото: ', 'Photo: ')}${CREDIT[photo]}</span>` : ''}` : deviceArt(h.art);
+    const tag = h.mode === 'rent' ? pick(lang, 'Аренда', 'Rental') : pick(lang, 'Под заказ', 'To order');
+    return card({
+      id: h.id, cat: 'hw-' + famOf(h), vendor: VENDOR[h.id] || (famOf(h) === 'rent' ? pick(lang, 'Аренда GPU', 'GPU rental') : VENDOR[famOf(h)] || 'NVIDIA'),
+      kind: 'hw', title: h[lang][0], text: h[lang][1], specs: h[lang][2], rub: h.rub, unit: h.unit,
+      market: h.market, configs: h.configs, chips: h.chips, opts: h.opts, more: h.more?.[lang], model: MODEL3D[h.id], gallery: GALLERY[h.id],
+      art: `<div class="shop-art${image || photo ? ' shop-art-photo' : ''}">${image || original}<span class="shop-tag">${tag}</span></div>`,
+    });
+  };
   const HW_GROUPS = [['apple', pick(lang, 'Apple для офиса и локального ИИ', 'Apple for the office and local AI'), pick(lang, 'Mac mini, MacBook и Mac Studio: настроим под компанию и развернём локальную модель.', 'Mac mini, MacBook and Mac Studio, set up for your company with a local model.')],
     ['nvidia', pick(lang, 'NVIDIA DGX и GB10', 'NVIDIA DGX and GB10'), pick(lang, 'Компактные системы и кластеры для запуска моделей.', 'Compact systems and clusters for running models.')],
     ['servers', pick(lang, 'Серверы и рабочие станции', 'Servers and workstations'), pick(lang, 'GPU-серверы и рабочие станции для обучения и запуска моделей.', 'GPU servers and workstations for training and inference.')],
     ['net', pick(lang, 'Хранение и сеть', 'Storage and networking'), pick(lang, 'Хранилища данных и сетевое оборудование на 10 Гбит/с.', 'Data storage and 10 Gb network equipment.')],
-    ['rent', pick(lang, 'Аренда GPU', 'GPU rental'), pick(lang, 'Почасовая и помесячная аренда у партнёров в РФ.', 'Hourly and monthly rental from partners in Russia.')]];
+    ['rent-hour', pick(lang, 'Почасовая аренда GPU', 'Hourly GPU rental'), pick(lang, 'Для тестов и периодической нагрузки.', 'For tests and intermittent workloads.')],
+    ['rent-month', pick(lang, 'GPU на месяц', 'Monthly GPU rental'), pick(lang, 'Для регулярной нагрузки.', 'For recurring workloads.')],
+    ['rent', pick(lang, 'Подбор облака', 'Cloud sourcing'), pick(lang, 'Сравним предложения провайдеров по вашей задаче.', 'Compare providers for your workload.')]];
   const hwGroups = HW_GROUPS.map(([f, title, lead]) => `<div class="shop-group" data-group="hw-${f}"><div class="shop-group-head"><h3>${esc(title)}</h3><p>${esc(lead)}</p></div>
       <div class="shop-grid shop-grid-hw" data-grid="hw-${f}">${byFam(f).map(hwCard).join('')}</div></div>`).join('');
   const svcGroups = services.map(([cat, names], n) => `<div class="shop-group" data-group="svc-${cat}"><div class="shop-group-head"><h3>${esc(names[i])}</h3></div>
       <div class="shop-list-rows" data-grid="svc-${cat}">${serviceCards[n]}</div></div>`).join('');
-  const chips = [['all', pick(lang, 'Весь каталог', 'Everything')], ['hw-apple', 'Apple'], ['hw-nvidia', 'NVIDIA'], ['hw-servers', pick(lang, 'Серверы', 'Servers')], ['hw-net', pick(lang, 'Хранение и сеть', 'Storage & network')], ['hw-rent', pick(lang, 'Аренда GPU', 'GPU rental')], ['svc', pick(lang, 'Услуги', 'Services')]];
+  const chips = [['all', pick(lang, 'Весь каталог', 'Everything')], ['hw', pick(lang, 'Оборудование', 'Hardware')], ['hw-apple', 'Apple'], ['hw-nvidia', 'NVIDIA'], ['hw-servers', pick(lang, 'Серверы', 'Servers')], ['hw-net', pick(lang, 'Хранение и сеть', 'Storage & network')], ['hw-rent', pick(lang, 'Аренда GPU', 'GPU rental')], ['svc', pick(lang, 'Услуги', 'Services')], ['order', pick(lang, 'Подбор и поставка', 'Equipment sourcing')]];
   const labels = JSON.stringify({
     empty: pick(lang, 'Добавьте оборудование или услуги из каталога.', 'Add hardware or services from the catalogue.'),
     total: pick(lang, 'Итого от', 'Total from'), monthly: pick(lang, 'Ежемесячно от', 'Monthly from'), hourly: pick(lang, 'Аренда, в час от', 'Rental, per hour from'),
@@ -373,31 +409,34 @@ export function renderShop(lang, ctx) {
     remove: pick(lang, 'Убрать', 'Remove'), saved: pick(lang, 'Заявка отправлена из кабинета.', 'Enquiry sent from your account.'), login: pick(lang, 'Войдите в кабинет, чтобы отправить заявку.', 'Sign in to send an enquiry.'), open: pick(lang, 'Открыть кабинет', 'Open account'), added: pick(lang, 'В корзине', 'In basket'), from: pick(lang, 'от', 'from'), request: pick(lang, 'по запросу', 'on request'),
     hour: pick(lang, '/ час', '/ hour'), month: pick(lang, '/ мес.', '/ month'), none: pick(lang, 'Ничего не нашлось. Попробуйте другое слово.', 'Nothing found. Try another word.'), lang,
   });
-  return `<section class="section wrap audience-section shop" data-shop data-tg="${esc(ctx.tg)}" data-labels="${esc(labels)}">
+  return `<section class="section wrap audience-section shop" data-shop data-tg="${esc(ctx.tg)}" data-account="${esc(account.href)}" data-labels="${esc(labels)}">
+    <div class="shop-basket-row"><button type="button" class="shop-fab" data-shop-open aria-controls="shop-cart" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10.2L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>${pick(lang, 'Корзина', 'Basket')}</span><b data-shop-count>0</b></button></div>
     <div class="shop-toolbar">
       <div class="shop-filters" role="group" aria-label="${pick(lang, 'Разделы каталога', 'Catalogue sections')}">${chips.map(([id, name], n) => `<button type="button" aria-pressed="${n ? 'false' : 'true'}" data-filter="${id}">${esc(name)}</button>`).join('')}</div>
       <div class="shop-tools">
         <label class="shop-search"><span class="sr-only">${pick(lang, 'Поиск по каталогу', 'Search the catalogue')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="${pick(lang, 'Поиск: Mac mini, H200, бот…', 'Search: Mac mini, H200, bot…')}"></label>
-        <label class="shop-sort"><span class="sr-only">${pick(lang, 'Сортировка', 'Sort')}</span><select data-sort><option value="default">${pick(lang, 'По разделам', 'By section')}</option><option value="asc">${pick(lang, 'Сначала дешевле', 'Price: low to high')}</option><option value="desc">${pick(lang, 'Сначала дороже', 'Price: high to low')}</option></select></label>
+        <label class="shop-sort shop-category-select" data-service-control hidden><span class="sr-only">${pick(lang, 'Категория услуг', 'Service category')}</span><select data-service-filter><option value="">${pick(lang, 'Все категории услуг', 'All service categories')}</option>${services.map(([cat, names]) => `<option value="svc-${cat}">${esc(names[i])}</option>`).join('')}</select></label>
+        <label class="shop-sort"><span class="sr-only">${pick(lang, 'Условия цены', 'Price type')}</span><select data-price-filter><option value="">${pick(lang, 'Все условия цены', 'All price types')}</option><option value="estimate">${pick(lang, 'Есть ориентир', 'Estimate available')}</option><option value="quote">${pick(lang, 'Есть варианты по запросу', 'Options on request')}</option></select></label>
+        <label class="shop-sort"><span class="sr-only">${pick(lang, 'Сортировка внутри разделов', 'Sort within each section')}</span><select data-sort><option value="default">${pick(lang, 'Порядок каталога', 'Catalogue order')}</option><option value="asc">${pick(lang, 'Сначала дешевле', 'Price: low to high')}</option><option value="desc">${pick(lang, 'Сначала дороже', 'Price: high to low')}</option></select></label>
       </div>
     </div>
     <section class="shop-section" data-section="hw"><div class="shop-section-head"><h2>${pick(lang, 'Оборудование', 'Hardware')}</h2><p class="audience-note-line">${pick(lang, 'Цены ориентировочные. Подтвердим стоимость и сроки поставки для выбранной конфигурации.', 'Prices are indicative. We’ll confirm the price and lead time for your chosen configuration.')}</p></div>${hwGroups}</section>
     <section class="shop-section" data-section="svc"><div class="shop-section-head"><h2>${pick(lang, 'Разработка и сопровождение', 'Development and support')}</h2></div>${svcGroups}</section>
-    <p class="shop-none" data-none hidden></p>
+    <div class="shop-none" data-none hidden><p role="status"></p><button class="ghost" type="button" data-reset-filters>${pick(lang, 'Сбросить фильтры', 'Reset filters')}</button></div>
   </section>
   ${renderWhyPrice(lang)}
-  <button type="button" class="shop-fab" data-shop-open aria-controls="shop-cart" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10.2L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>${pick(lang, 'Корзина', 'Basket')}</span><b data-shop-count>0</b></button>
-  <div class="shop-scrim" data-shop-scrim hidden></div>
-  <aside class="shop-cart" id="shop-cart" aria-label="${pick(lang, 'Корзина', 'Basket')}" hidden>
-    <div class="shop-cart-head"><h2>${pick(lang, 'Подборка для заявки', 'Items for your enquiry')}</h2><button type="button" class="shop-close" data-shop-close aria-label="${pick(lang, 'Закрыть', 'Close')}">×</button></div>
+  <dialog class="shop-cart" id="shop-cart" aria-labelledby="shop-cart-heading">
+    <div class="shop-cart-head"><h2 id="shop-cart-heading">${pick(lang, 'Подборка для заявки', 'Items for your enquiry')}</h2><button type="button" class="shop-close" data-shop-close autofocus aria-label="${pick(lang, 'Закрыть', 'Close')}">×</button></div>
     <ul class="shop-list" data-shop-list></ul>
     <div class="shop-total" data-shop-total></div>
     <a class="button shop-send" data-shop-send href="${esc(ctx.tg)}">${pick(lang, 'Открыть черновик в Telegram', 'Open draft in Telegram')}</a>
-    <button type="button" class="shop-save" data-shop-save>${pick(lang, 'Отправить заявку из кабинета', 'Send from your account')}</button>
-    <p class="shop-save-status" data-shop-status role="status"></p>
+    ${canSendFromAccount
+      ? `<button type="button" class="shop-save" data-shop-save="${esc(accountRequest)}">${pick(lang, 'Отправить заявку из кабинета', 'Send from your account')}</button>
+        <p class="shop-save-status" data-shop-status role="status"></p>`
+      : `<a class="shop-save shop-account-link" href="${esc(account.href)}" referrerpolicy="no-referrer">${pick(lang, 'Открыть кабинет', 'Open your account')}</a>`}
     <button type="button" class="shop-clear" data-shop-clear>${pick(lang, 'Очистить корзину', 'Clear basket')}</button>
     <p class="audience-note-line">${pick(lang, 'Стоимость, сроки и условия подтвердим в предложении.', 'We’ll confirm the price, lead time and terms in your quote.')}</p>
-  </aside>`;
+  </dialog>`;
 }
 
 function renderWhyPrice(lang) {

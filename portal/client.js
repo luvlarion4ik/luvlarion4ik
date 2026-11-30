@@ -2,7 +2,16 @@
 (() => {
   const base = document.body.dataset.base;
   const root = document.querySelector('[data-root]');
-  const hello = document.querySelector('[data-hello]');
+  const sidebar = document.querySelector('[data-workspace-sidebar]');
+  const projectPicker = document.querySelector('[data-project-picker]');
+  const projectSelect = document.querySelector('[data-project-select]');
+  const workspaceTabs = document.querySelector('[data-workspace-tabs]');
+  const sidebarLinks = document.querySelector('[data-sidebar-links]');
+  const sidebarToggle = sidebarLinks.querySelector('summary');
+  const packageOrder = document.querySelector('[data-package-order]');
+  const packageUrl = new URL('/start/#order', document.querySelector('.ac-brand').href).href;
+  packageOrder.href = packageUrl;
+  const narrow = matchMedia('(max-width: 840px)');
   const studioProjects = document.querySelector('[data-studio-projects]');
   const studioList = document.querySelector('[data-studio-project-list]');
   const launchDialog = document.querySelector('[data-studio-launch]');
@@ -38,6 +47,8 @@
     check: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12.2l2.7 2.6L16 9.5',
     alert: 'M12 3.5 2.5 20h19zM12 10v4.5M12 17.4h.01',
     stage: 'M5 21V4M5 4h11l-2 4 2 4H5',
+    overview: 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z',
+    arrow: 'M4.5 12h14M14 7.5l4.5 4.5-4.5 4.5',
     history: 'M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3.5V8h4.5M12 7.5V12l3 2',
     studio: 'M4 20V9l8-5 8 5v11M9.5 20v-5.5h5V20',
     request: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
@@ -53,7 +64,10 @@
     const path = document.createElementNS(ns, 'path'); path.setAttribute('d', ICONS[name] || ICONS.document);
     el.append(path); return el;
   };
-  const TABS = [['project', 'Обзор'], ['money', 'Сметы и счета'], ['files', 'Файлы'], ['chat', 'Сообщения'], ['history', 'История']];
+  const TABS = [
+    ['project', 'Обзор', 'overview'], ['money', 'Сметы и счета', 'money'], ['files', 'Файлы', 'document'],
+    ['chat', 'Сообщения', 'chat'], ['history', 'История', 'history'],
+  ];
   const pill = ([text, tone]) => h('span', { class: 'ac-status', 'data-tone': tone, text });
   const toast = text => { const t = h('div', { class: 'ac-toast', role: 'status', text }); document.body.append(t); setTimeout(() => t.remove(), 2600); };
   const empty = text => h('p', { class: 'ac-empty', text });
@@ -291,7 +305,7 @@
       const cards = projects.map(studioProjectCard);
       studioList.replaceChildren(cards.length
         ? h('ul', { class: 'ac-studio-project-grid', role: 'list' }, cards)
-        : h('p', { class: 'ac-card ac-note', text: 'Здесь появятся сайты, боты и мини-приложения, которые вы сохраните в Studio.' }));
+        : h('p', { class: 'ac-empty', text: 'В Studio пока нет проектов.' }));
     } catch {
       studioList.replaceChildren(h('div', { class: 'ac-card ac-studio-project-error' },
         h('p', { class: 'ac-error', role: 'status', text: 'Не удалось загрузить проекты Studio.' }),
@@ -302,179 +316,242 @@
     }
   }
 
-  async function load() {
-    const r = await fetch(base + 'api/me', { credentials: 'same-origin' });
-    if (r.status === 401) { location.href = base; return; }
-    if (!r.ok) throw new Error('Не удалось загрузить кабинет.');
-    state = await r.json();
-    document.querySelector('[data-preview]').hidden = !state.preview;
-    if (studioProjects) {
-      const wasHidden = studioProjects.hidden;
-      studioProjects.hidden = Boolean(state.preview);
-      if (wasHidden && !studioProjects.hidden) void loadStudioProjects();
-    }
-    document.querySelector('[data-password-settings]').hidden = Boolean(state.preview);
-    const first = (state.client.name || '').trim().split(/\s+/)[0];
+  function syncClient() {
+    const { client, preview } = state;
     const company = document.querySelector('[data-company]');
-    hello.textContent = first ? 'Здравствуйте, ' + first + '!' : 'Личный кабинет';
-    company.textContent = state.client.company || '';
-    company.hidden = !company.textContent;
     const loginId = document.querySelector('[data-login-id]');
-    const username = (state.client.tgUsername || '').replace(/^@/, '');
-    loginId.textContent = state.client.login ? 'Логин: ' + state.client.login : username ? 'Telegram @' + username : state.client.tgId ? 'Telegram ID ' + state.client.tgId : '';
-    document.querySelector('[data-open-profile]').hidden = Boolean(state.preview);
-    document.querySelector('[data-new-request]').hidden = Boolean(state.preview) || !state.projects.length;
-    loginId.hidden = !loginId.textContent || Boolean(state.preview);
-    const saved = new URLSearchParams(location.hash.slice(1));
-    if (saved.get('p')) current = Math.max(0, state.projects.findIndex(p => p.id === saved.get('p')));
-    if (TABS.some(([key]) => key === saved.get('t'))) tab = saved.get('t');
-    const returnFromPayment = new URLSearchParams(location.search).get('launch');
-    const openStudioProjects = (location.hash === '#studio-projects' || projectId.test(returnFromPayment)) && !state.preview;
-    render({ preserveLocation: openStudioProjects });
-    if (openStudioProjects && studioProjects) {
-      studioProjects.scrollIntoView();
-      studioProjects.focus({ preventScroll: true });
-    }
-    if (openStudioProjects && projectId.test(returnFromPayment)) {
-      const url = new URL(location.href);
-      url.searchParams.delete('launch');
-      url.hash = 'studio-projects';
-      history.replaceState(null, '', url);
-      void openStudioLaunch(returnFromPayment, '', true);
-    }
-    if (tab === 'chat' && state.projects[current]) markRead(state.projects[current]);
+    const username = (client.tgUsername || '').replace(/^@/, '');
+    document.querySelector('[data-hello]').textContent = client.name?.trim() || 'Личный кабинет';
+    company.textContent = client.company || '';
+    company.hidden = !company.textContent;
+    loginId.textContent = client.login ? 'Логин: ' + client.login
+      : username ? 'Telegram @' + username : client.tgId ? 'Telegram ID ' + client.tgId : '';
+    loginId.hidden = !loginId.textContent || Boolean(preview);
+    document.querySelector('[data-preview]').hidden = !preview;
+    document.querySelector('[data-open-profile]').hidden = Boolean(preview);
+    document.querySelector('[data-workspace-actions]').hidden = Boolean(preview) || !state.projects.length;
+    document.querySelector('[data-studio-nav]').hidden = Boolean(preview);
+    sidebar.hidden = false;
   }
 
-  function render({ animate = true, focusTab = false, focusProject = false, preserveLocation = false } = {}) {
+  function stateFromHash() {
+    const saved = new URLSearchParams(location.hash.slice(1));
+    current = Math.max(0, state.projects.findIndex(project => project.id === saved.get('p')));
+    const savedTab = saved.get('t');
+    tab = TABS.some(([key]) => key === savedTab) ? savedTab : 'project';
+  }
+
+  async function load() {
+    const response = await fetch(base + 'api/me', { credentials: 'same-origin' });
+    if (response.status === 401) { location.href = base; return; }
+    if (!response.ok) throw new Error('Не удалось загрузить кабинет.');
+    state = await response.json();
+    syncClient();
+    studioProjects.hidden = Boolean(state.preview);
+    if (!state.preview) void loadStudioProjects();
+    stateFromHash();
+    const params = new URLSearchParams(location.search);
+    const launch = params.get('launch');
+    const studioProject = params.get('openLaunch');
+    const openStudio = (location.hash === '#studio-projects' || projectId.test(launch) || projectId.test(studioProject)) && !state.preview;
+    if (tab === 'chat' && state.projects[current]) markRead(state.projects[current]);
+    render({ preserveLocation: openStudio });
+    if (!openStudio) return;
+
+    studioProjects.focus({ preventScroll: true });
+    studioProjects.scrollIntoView();
+    if (projectId.test(launch) || projectId.test(studioProject)) {
+      const url = new URL(location.href);
+      url.searchParams.delete('launch');
+      url.searchParams.delete('openLaunch');
+      url.hash = 'studio-projects';
+      history.replaceState(null, '', url);
+      void openStudioLaunch(launch && projectId.test(launch) ? launch : studioProject, '', projectId.test(launch));
+    }
+  }
+
+  function projectHash(project, key) {
+    return '#' + new URLSearchParams({ p: project.id, t: key });
+  }
+
+  const unpaidInvoices = project => project.invoices.filter(invoice => invoice.status === 'unpaid' || invoice.status === 'overdue');
+
+  function setTabOrientation() {
+    workspaceTabs.querySelector('[role=tablist]')?.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
+  }
+  function syncSidebarLayout() {
+    if (narrow.matches) projectPicker.after(sidebarLinks);
+    else workspaceTabs.after(sidebarLinks);
+    sidebarLinks.open = !narrow.matches;
+    setTabOrientation();
+  }
+
+  function closeSidebarLinks(restoreFocus = false) {
+    if (!narrow.matches || !sidebarLinks.open) return;
+    sidebarLinks.open = false;
+    if (restoreFocus) sidebarToggle.focus({ preventScroll: true });
+  }
+
+  narrow.addEventListener('change', syncSidebarLayout);
+  syncSidebarLayout();
+  document.addEventListener('pointerdown', event => {
+    if (!sidebarLinks.contains(event.target)) closeSidebarLinks();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && narrow.matches && sidebarLinks.open) {
+      event.preventDefault();
+      closeSidebarLinks(true);
+    }
+  });
+  sidebarLinks.addEventListener('click', event => {
+    if (event.target.closest('a[href]')) closeSidebarLinks();
+  });
+
+  function renderNavigator(project) {
+    projectPicker.hidden = !project;
+    workspaceTabs.hidden = !project;
+    if (!project) return;
+    const options = state.projects.map(item => h('option', { value: item.id, text: item.title }));
+    projectSelect.replaceChildren(...options);
+    projectSelect.value = project.id;
+    const badges = { chat: project.unread, money: unpaidInvoices(project).length };
+    const list = h('div', { class: 'ac-tabs', role: 'tablist', 'aria-label': 'Разделы проекта', onkeydown: event => {
+      if (event.target.getAttribute('role') !== 'tab') return;
+      const active = TABS.findIndex(([key]) => key === tab);
+      const forward = (active + 1) % TABS.length;
+      const back = (active + TABS.length - 1) % TABS.length;
+      const keys = narrow.matches ? { ArrowLeft: back, ArrowRight: forward } : { ArrowUp: back, ArrowDown: forward };
+      const next = { ...keys, Home: 0, End: TABS.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      openTab(TABS[next][0], project);
+    } }, TABS.map(([key, label, symbol]) => h('button', {
+      type: 'button', role: 'tab', id: 'tab-' + key, 'aria-controls': 'panel-' + key,
+      'aria-selected': String(tab === key), tabindex: tab === key ? '0' : '-1',
+      onclick: () => openTab(key, project),
+    }, icon(symbol), h('span', { class: 'ac-tab-label', text: label }), badges[key]
+      ? h('span', { class: 'ac-badge', 'aria-label': (key === 'chat' ? 'Непрочитано: ' : 'К оплате: ') + badges[key], text: String(badges[key]) }) : null)));
+    workspaceTabs.replaceChildren(list);
+    setTabOrientation();
+  }
+
+  function render({ animate = true, focusTab = false, focusTarget, preserveLocation = false } = {}) {
     root.removeAttribute('aria-busy');
-    if (!state.projects.length) {
+    const project = state.projects[current] || state.projects[0];
+    renderNavigator(project);
+    if (!project) {
       root.replaceChildren(...welcome());
       return;
     }
-
-    const p = state.projects[current] || state.projects[0];
-    if (!preserveLocation) history.replaceState(null, '', '#p=' + p.id + '&t=' + tab);
-    const projects = state.projects.length > 1 ? overview() : null;
-    const projectsOld = false
-      ? h('div', { class: 'ac-projects', role: 'group', 'aria-label': 'Выбор проекта' },
-        state.projects.map((item, i) => h('button', {
-          type: 'button', 'aria-pressed': String(i === current), text: item.title,
-          onclick: () => { current = i; if (tab === 'chat') markRead(item); render({ focusProject: true }); },
-        })))
-      : null;
-    const unpaid = p.invoices.filter(i => i.status === 'unpaid' || i.status === 'overdue').length;
-    const badge = { chat: p.unread, money: unpaid };
-    const projectHead = h('section', { class: 'ac-project-head' },
-      projects,
-      h('div', { class: 'ac-project-title' },
-        h('h2', { text: p.title }),
-        pill(STATUS[p.status] || STATUS.brief)),
-      p.summary ? h('p', { class: 'ac-note', text: p.summary }) : null);
-    const tabs = h('div', { class: 'ac-tabs', role: 'tablist', 'aria-label': 'Разделы проекта', onkeydown: event => {
-      if (event.target.getAttribute('role') !== 'tab') return;
-      const selected = TABS.findIndex(([key]) => key === tab);
-      const last = TABS.length - 1;
-      const next = { ArrowRight: (selected + 1) % TABS.length, ArrowLeft: (selected + last) % TABS.length, Home: 0, End: last }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      openTab(TABS[next][0], p);
-    } },
-    TABS.map(([key, label]) => h('button', {
-      type: 'button', role: 'tab', id: 'tab-' + key, 'aria-controls': 'panel-' + key,
-      'aria-selected': String(tab === key), tabindex: tab === key ? '0' : '-1',
-      onclick: () => openTab(key, p),
-    }, label, badge[key] ? h('span', { class: 'ac-badge', text: String(badge[key]) }) : null)));
+    if (!preserveLocation && location.hash !== '#studio-projects') history.replaceState(null, '', projectHash(project, tab));
+    const projectHead = h('header', { class: 'ac-project-head' },
+      h('div', { class: 'ac-project-meta' },
+        pill(STATUS[project.status] || STATUS.brief),
+        project.updated ? h('time', { class: 'ac-note ac-caption', datetime: project.updated, text: 'Обновлено ' + fmtDate(project.updated) }) : null),
+      h('h1', { text: project.title, tabindex: '-1' }),
+      project.summary ? h('p', { class: 'ac-note ac-project-summary', text: project.summary }) : null);
     const panel = h('section', {
       class: 'ac-panel' + (animate ? ' ac-enter' : ''), role: 'tabpanel',
       id: 'panel-' + tab, 'aria-labelledby': 'tab-' + tab, tabindex: '0',
-    });
-    panel.append(...{ project: projectPanel, money: moneyPanel, files: filesPanel, chat: chatPanel, history: historyPanel }[tab](p));
-    root.replaceChildren(projectHead, tabs, panel);
+    }, ...{ project: projectPanel, money: moneyPanel, files: filesPanel, chat: chatPanel, history: historyPanel }[tab](project));
+    const panels = TABS.map(([key]) => key === tab ? panel : h('section', {
+      hidden: true, role: 'tabpanel', id: 'panel-' + key, 'aria-labelledby': 'tab-' + key,
+    }));
+    root.replaceChildren(projectHead, ...panels);
 
     if (tab === 'chat') {
       const chat = root.querySelector('.ac-chat');
-      if (chat) chat.scrollTop = chat.scrollHeight;
+      chat.scrollTop = chat.scrollHeight;
     }
-    if (focusTab) tabs.querySelector('[aria-selected="true"]')?.focus();
-    if (focusProject) projects?.querySelector('[aria-pressed="true"]')?.focus();
+    if (focusTarget) root.querySelector(focusTarget)?.focus();
+    else if (focusTab) workspaceTabs.querySelector('[aria-selected="true"]')?.focus();
   }
 
-  function openTab(key, project) {
+  function openTab(key, project, focusTarget) {
     if (tab === key) return;
     tab = key;
     if (key === 'chat') markRead(project);
-    render({ focusTab: true });
+    history.pushState(null, '', projectHash(project, key));
+    render({ preserveLocation: true, focusTab: !focusTarget, focusTarget });
   }
 
-  function projectPanel(p) {
-    const done = p.stages.filter(s => s.state === 'done').length;
-    const pct = p.stages.length ? Math.round(done / p.stages.length * 100) : 0;
-    const active = p.stages.find(s => s.state === 'active');
-    const next = p.stages.find(s => s.state === 'todo');
-    const currentStage = active?.title || next?.title || (p.stages.length ? 'Все этапы завершены' : 'Этапы ещё не добавлены');
-    const progress = h('div', { class: 'ac-card ac-progress-card' },
-      h('div', { class: 'ac-progress-copy' },
-        h('h3', { text: 'Ход проекта' }),
-        h('p', { class: 'ac-note', text: currentStage }),
-        p.updated ? h('p', { class: 'ac-note ac-caption', text: 'Обновлено ' + fmtDate(p.updated) }) : null),
-      p.stages.length ? h('div', { class: 'ac-progress-value' },
-        h('strong', { text: pct + '%' }),
-        h('div', { class: 'ac-progress', role: 'progressbar', 'aria-label': 'Готовность проекта', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: 'width:' + pct + '%' })),
-        h('p', { class: 'ac-note ac-caption', text: 'Завершено ' + done + ' из ' + p.stages.length + ' этапов' })) : null);
-    const steps = p.stages.length
-      ? h('ol', { class: 'ac-steps' }, p.stages.map(s => h('li', { 'data-state': s.state },
-          h('span', { class: 'ac-dot', 'aria-hidden': 'true' }),
-          h('div', {}, h('strong', { text: s.title }), s.note ? h('small', { text: s.note }) : null),
-          h('small', { class: 'ac-stage-meta', text: [{ done: 'Готово', active: 'В работе', todo: 'В плане' }[s.state], fmtDate(s.date)].filter(Boolean).join(' · ') }))))
-      : empty('Команда добавит этапы после согласования плана.');
-    return [dashboard(p, pct, currentStage), attentionCard(p), progress, h('div', { class: 'ac-card ac-stack' }, h('h3', { text: 'Этапы' }), steps), activityCard(p)].filter(Boolean);
+  projectSelect.addEventListener('change', () => {
+    const next = state.projects.findIndex(project => project.id === projectSelect.value);
+    if (next < 0 || next === current) return;
+    current = next;
+    const project = state.projects[current];
+    if (tab === 'chat') markRead(project);
+    history.pushState(null, '', projectHash(project, tab));
+    render({ preserveLocation: true });
+  });
+
+  window.addEventListener('hashchange', () => {
+    if (!state || !location.hash.startsWith('#p=')) return;
+    stateFromHash();
+    if (tab === 'chat' && state.projects[current]) markRead(state.projects[current]);
+    render({ preserveLocation: true, animate: false });
+  });
+
+  function projectPanel(project) {
+    const { stages } = project;
+    const done = stages.filter(stage => stage.state === 'done').length;
+    const pct = stages.length ? Math.round(done / stages.length * 100) : 0;
+    const active = stages.find(stage => stage.state === 'active');
+    const progress = stages.length ? h('div', { class: 'ac-progress-summary' },
+      h('div', {
+        class: 'ac-progress', role: 'progressbar', 'aria-label': 'Готовность проекта', 'aria-valuenow': pct,
+        'aria-valuetext': 'Завершено ' + done + ' из ' + stages.length + ' этапов', 'aria-valuemin': 0, 'aria-valuemax': 100,
+      }, h('i', { style: 'width:' + pct + '%' })),
+      h('p', { class: 'ac-note ac-caption', text: 'Завершено ' + done + ' из ' + stages.length })) : null;
+    const steps = stages.length
+      ? h('ol', { class: 'ac-steps' }, stages.map(stage => h('li', { 'data-state': stage.state, 'aria-current': stage === active ? 'step' : null },
+        h('span', { class: 'ac-dot', 'aria-hidden': 'true' }),
+        h('div', { class: 'ac-stage-copy' }, h('strong', { text: stage.title }), stage.note ? h('small', { text: stage.note }) : null),
+        h('div', { class: 'ac-stage-meta' },
+          h('span', { text: { done: 'Готово', active: 'В работе', todo: 'В плане' }[stage.state] }),
+          stage.date ? h('time', { datetime: stage.date, text: fmtDate(stage.date) }) : null))))
+      : empty('Этапы ещё не добавлены.');
+    return [
+      attentionCard(project),
+      h('div', { class: 'ac-overview-detail' },
+        h('section', { class: 'ac-card ac-stack ac-timeline' },
+          h('div', { class: 'ac-card-head' }, h('h2', { text: 'Этапы проекта' }),
+            stages.length ? h('strong', { class: 'ac-progress-number', 'aria-hidden': 'true', text: pct + '%' }) : null),
+          progress, steps),
+        activityCard(project)),
+    ];
   }
 
-  // ---- Центр управления: ключевые показатели, что требует внимания, лента событий ----
-  const svg = (tag, attrs = {}) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
-  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function countUp(el, to, suffix = '') {
-    if (reduceMotion() || to === 0) { el.textContent = to + suffix; return; }
-    const start = performance.now(), dur = 900;
-    const tick = now => { const k = Math.min(1, (now - start) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + suffix; if (k < 1) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-  }
-  function ring(pct) {
-    const r = 34, c = 2 * Math.PI * r;
-    const box = svg('svg', { viewBox: '0 0 84 84', class: 'ac-ring', 'aria-hidden': 'true' });
-    box.append(svg('circle', { cx: 42, cy: 42, r, class: 'ac-ring-track' }), svg('circle', { cx: 42, cy: 42, r, class: 'ac-ring-bar', 'stroke-dasharray': c, 'stroke-dashoffset': c * (1 - pct / 100), style: '--circ:' + c }));
-    return box;
-  }
-  function dueTotals(p) {
+  function invoiceTotals(invoices) {
     const totals = new Map();
-    for (const i of p.invoices.filter(x => x.status === 'unpaid' || x.status === 'overdue')) totals.set(i.currency || 'RUB', (totals.get(i.currency || 'RUB') || 0) + i.amount);
-    return [...totals].map(([c, t]) => money(t, c)).join(' · ');
+    for (const invoice of invoices) {
+      const currency = invoice.currency || 'RUB';
+      totals.set(currency, (totals.get(currency) || 0) + invoice.amount);
+    }
+    return [...totals].map(([currency, amount]) => money(amount, currency));
   }
-  function dashboard(p, pct, stageText) {
-    const num = h('strong', { class: 'ac-kpi-num', text: '0%' });
-    countUp(num, pct, '%');
-    const due = dueTotals(p);
-    const tile = (label, body, tone) => h('div', { class: 'ac-kpi', 'data-tone': tone || null }, h('small', { text: label }), body);
-    return h('div', { class: 'ac-kpis' },
-      tile('Готовность', h('div', { class: 'ac-kpi-ring' }, ring(pct), num)),
-      tile('Сейчас в работе', h('strong', { class: 'ac-kpi-text', text: stageText })),
-      tile('К оплате', h('strong', { class: 'ac-kpi-text', text: due || 'Задолженности нет' }), due ? 'warn' : 'ok'),
-      tile('Сообщения', h('strong', { class: 'ac-kpi-text', text: p.unread ? 'Новых: ' + p.unread : 'Нет новых' }), p.unread ? 'warn' : null));
-  }
-  function attentionCard(p) {
+
+  function attentionCard(project) {
     const items = [];
-    const toApprove = p.estimates.filter(e => e.status === 'sent');
-    if (toApprove.length) items.push(['money', 'Смета ждёт вашего решения', toApprove.map(e => e.title).join(', '), 'warn']);
-    const due = p.invoices.filter(i => i.status === 'unpaid' || i.status === 'overdue');
-    const late = due.filter(i => i.status === 'overdue');
-    if (due.length) items.push(['money', late.length ? 'Есть просроченные счета' : 'Есть счета к оплате', 'Счетов: ' + due.length + ' · ' + dueTotals(p), late.length ? 'bad' : 'warn']);
-    if (p.unread) items.push(['chat', 'Новые сообщения от команды', 'Непрочитано: ' + p.unread, 'warn']);
-    if (!items.length) return h('section', { class: 'ac-card ac-attention ac-attention--clear' }, h('span', { class: 'ac-attn-ico' }, icon('check')), h('div', {}, h('h3', { text: 'От вас ничего не требуется' }), h('p', { class: 'ac-note', text: 'Команда работает по плану. Если появится вопрос или счёт, он отобразится здесь.' })));
-    return h('section', { class: 'ac-card ac-stack ac-attention' }, h('h3', { text: 'Требует вашего внимания' }),
-      h('ul', { class: 'ac-attn-list' }, items.map(([key, title, note, tone]) => h('li', { 'data-tone': tone },
-        h('span', { class: 'ac-attn-ico' }, icon(tone === 'bad' ? 'alert' : key)),
-        h('div', {}, h('strong', { text: title }), h('small', { text: note })),
-        h('button', { type: 'button', class: 'ac-btn ac-btn--ghost', onclick: () => openTab(key, p), text: key === 'chat' ? 'Открыть' : 'Перейти' })))));
+    const due = unpaidInvoices(project);
+    const late = due.filter(invoice => invoice.status === 'overdue');
+    const toApprove = project.estimates.filter(estimate => estimate.status === 'sent');
+    if (late.length) items.push(['money', late.length === 1 ? 'Просрочен счёт' : 'Просрочены счета', invoiceTotals(late).join(' · '), 'Открыть счета', '#ac-invoices']);
+    if (toApprove.length) items.push(['money', toApprove.length === 1 ? 'Смета на согласовании' : 'Сметы на согласовании', toApprove.map(estimate => estimate.title).join(', '), 'Открыть сметы', '#ac-estimates']);
+    if (due.length && !late.length) items.push(['money', 'Счета к оплате', invoiceTotals(due).join(' · '), 'Открыть счета', '#ac-invoices']);
+    if (project.unread) items.push(['chat', 'Новые сообщения', 'Непрочитано: ' + project.unread, 'Открыть переписку', '#ac-messages']);
+    const [next, ...other] = items;
+    if (!next) return null;
+    const action = ([key, title, , label, target], className, secondary = false) => h('button', {
+      type: 'button', class: className, onclick: () => openTab(key, project, target),
+      'aria-label': secondary ? title + '. ' + label : null,
+    }, secondary ? title : label, icon('arrow'));
+    return h('section', { class: 'ac-next' },
+      h('div', { class: 'ac-next-body' },
+        h('div', { class: 'ac-next-copy' }, h('h2', { text: next[1] }), h('p', { text: next[2] })),
+        action(next, 'ac-btn ac-next-action')),
+      other.length ? h('ul', { class: 'ac-next-list' }, other.map(item => h('li', {},
+        action(item, 'ac-next-link', true)))) : null);
   }
   function events(p) {
     if (p.history?.length) return p.history.map(e => [e.at, e.who === 'client' ? 'Вы' : 'Команда', e.text, kindOf(e.text, e.who)]).reverse();
@@ -501,16 +578,16 @@
     const ev = events(p);
     if (!ev.length) return null;
     return h('section', { class: 'ac-card ac-stack' },
-      h('div', { class: 'ac-card-head' }, h('h3', { text: 'Последние события' }), ev.length > 5 ? h('button', { type: 'button', class: 'ac-link-btn', text: 'Вся история →', onclick: () => openTab('history', p) }) : null),
+      h('div', { class: 'ac-card-head' }, h('h2', { text: 'Последние события' }),
+        h('button', { type: 'button', class: 'ac-link-btn', text: 'Вся история', onclick: () => openTab('history', p, '#ac-history') })),
       h('ol', { class: 'ac-feed' }, ev.slice(0, 5).map(e => feedItem(e))));
   }
   function historyPanel(p) {
     const ev = events(p);
-    if (!ev.length) return [empty('История появится, когда по проекту начнутся изменения: этапы, сметы, счета, файлы.')];
+    if (!ev.length) return [empty('Событий пока нет.')];
     const days = new Map();
     for (const e of ev) { const d = fmtDate(e[0].slice(0, 10)); if (!days.has(d)) days.set(d, []); days.get(d).push(e); }
-    return [h('section', { class: 'ac-card ac-stack' }, h('h3', { text: 'История изменений' }),
-      h('p', { class: 'ac-note', text: 'Всё, что происходило с проектом: решения по сметам, счета, файлы, смена этапов. Об этих событиях бот присылает уведомления в Telegram.' }),
+    return [h('section', { class: 'ac-card ac-stack' }, h('h2', { id: 'ac-history', tabindex: '-1', text: 'История' }),
       ...[...days].map(([day, list]) => h('div', { class: 'ac-day' }, h('h4', { class: 'ac-day-title', text: day }), h('ol', { class: 'ac-feed ac-feed--full' }, list.map(e => feedItem(e, true))))))];
   }
 
@@ -524,24 +601,23 @@
         h('button', { type: 'button', class: 'ac-btn ac-btn--sm', text: 'Согласовать', onclick: () => decide(p, p.estimates.indexOf(e), 'approved') }),
         h('button', { type: 'button', class: 'ac-btn ac-btn--ghost ac-btn--sm', text: 'Отклонить', onclick: () => decide(p, p.estimates.indexOf(e), 'declined') })) : null)]) : empty('Смет пока нет.');
     const invActions = i => (i.status === 'unpaid' || i.status === 'overdue') && !state.preview ? h('div', { class: 'ac-decide' },
-      h('button', { type: 'button', class: 'ac-btn ac-btn--ghost ac-btn--sm', text: 'Скопировать', onclick: () => { navigator.clipboard?.writeText(`Счёт № ${i.number}, ${money(i.amount, i.currency)}`); toast('Номер и сумма скопированы'); } }),
+      h('button', { type: 'button', class: 'ac-btn ac-btn--ghost ac-btn--sm', text: 'Скопировать', onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(`Счёт № ${i.number}, ${money(i.amount, i.currency)}`);
+          toast('Номер и сумма скопированы');
+        } catch { toast('Не удалось скопировать. Откройте счёт, чтобы посмотреть номер и сумму.'); }
+      } }),
       h('button', { type: 'button', class: 'ac-btn ac-btn--sm', text: 'Я оплатил', onclick: () => reportPaid(p, i) })) : null;
     const inv = p.invoices.length ? table(p.invoices, ['Счёт', 'Сумма', 'Статус', 'Срок', ''], i => [
       td('Счёт', h('strong', { text: '№ ' + i.number }), i.title ? h('div', { class: 'ac-muted', text: i.title }) : null),
       h('td', { class: 'num', 'data-label': 'Сумма', text: money(i.amount, i.currency) }), td('Статус', pill(INV[i.status] || INV.unpaid)), td('Срок оплаты', document.createTextNode(fmtDate(i.due) || '—')), td('', link(i), invActions(i))]) : empty('Счетов пока нет.');
-    const due = p.invoices.filter(i => i.status === 'unpaid' || i.status === 'overdue');
-    const totals = new Map();
-    for (const invoice of due) {
-      const currency = invoice.currency || 'RUB';
-      totals.set(currency, (totals.get(currency) || 0) + invoice.amount);
-    }
+    const due = unpaidInvoices(p);
     return [
       due.length ? h('div', { class: 'ac-card ac-invoice-summary' },
-        h('div', { class: 'ac-stack' }, h('h3', { text: 'К оплате' }),
-          h('p', { class: 'ac-note', text: 'Счетов: ' + due.length + '. Реквизиты указаны в счёте.' })),
-        h('div', { class: 'ac-total-list' }, [...totals].map(([currency, total]) => h('strong', { text: money(total, currency) })))) : null,
-      h('section', { class: 'ac-card ac-stack' }, h('h3', { text: 'Сметы' }), est),
-      h('section', { class: 'ac-card ac-stack' }, h('h3', { text: 'Счета' }), inv),
+        h('h2', { text: 'К оплате' }),
+        h('div', { class: 'ac-total-list' }, invoiceTotals(due).map(total => h('strong', { text: total })))) : null,
+      h('section', { class: 'ac-card ac-stack' }, h('h2', { text: 'Сметы', id: 'ac-estimates', tabindex: '-1' }), est),
+      h('section', { class: 'ac-card ac-stack' }, h('h2', { text: 'Счета', id: 'ac-invoices', tabindex: '-1' }), inv),
     ].filter(Boolean);
   }
 
@@ -550,8 +626,8 @@
     const bar = h('i'); const status = h('span', { class: 'ac-up-status', 'aria-live': 'polite' });
     const zone = h('label', { class: 'ac-card ac-upload' + (state.preview ? ' is-off' : '') },
       input, h('span', { class: 'ac-upload-ico' }, icon('client')),
-      h('span', { class: 'ac-stack ac-upload-copy' }, h('strong', { text: 'Передать файлы команде' }),
-        h('span', { class: 'ac-note', text: state.preview ? 'В режиме просмотра загрузка отключена.' : 'Перетащите сюда или нажмите, чтобы выбрать. ТЗ, логотипы, выгрузки, фото — до 25 МБ за файл.' })),
+      h('span', { class: 'ac-stack ac-upload-copy' }, h('strong', { text: 'Загрузить файлы' }),
+        h('span', { class: 'ac-note', text: state.preview ? 'Загрузка недоступна в режиме просмотра.' : 'Выберите или перетащите файлы. До 25 МБ на файл.' })),
       h('span', { class: 'ac-up-bar' }, bar), status);
     const send1 = file => new Promise((resolve, reject) => {
       const x = new XMLHttpRequest();
@@ -592,7 +668,7 @@
           h('div', {}, f.href ? h('a', { href: f.href, target: f.file ? null : '_blank', rel: f.file ? null : 'noopener', text: f.title }) : h('strong', { text: f.title }),
             f.note || f.date ? h('div', { class: 'ac-muted', text: [f.note, fmtDate(f.date)].filter(Boolean).join(' · ') }) : null)))));
     }).filter(Boolean);
-    return [uploader(p), ...(lists.length ? lists : [empty('Здесь появятся макеты, тестовые версии и документы по проекту.')])];
+    return [uploader(p), ...(lists.length ? lists : [empty('Файлов пока нет.')])];
   }
 
   function chatPanel(p) {
@@ -600,7 +676,7 @@
       p.messages.length ? p.messages.map(m => h('div', { class: 'ac-msg', 'data-from': m.from },
         h('span', { class: 'ac-msg-author', text: m.from === 'client' ? 'Вы' : 'Devlarion' }),
         document.createTextNode(m.text), h('time', { datetime: m.at, text: fmtTime(m.at) })))
-        : [h('p', { class: 'ac-chat-empty ac-muted', text: 'Напишите вопрос по проекту — команда ответит здесь.' })]);
+        : [h('p', { class: 'ac-chat-empty ac-muted', text: 'Сообщений пока нет.' })]);
     const area = h('textarea', { name: 'text', rows: '2', maxlength: '4000', required: true, 'aria-label': 'Сообщение', placeholder: state.preview ? 'В режиме просмотра отправка отключена' : 'Напишите сообщение…', disabled: state.preview });
     const btn = h('button', { class: 'ac-btn', type: 'submit', text: 'Отправить', disabled: state.preview });
     const form = h('form', { class: 'ac-compose', onsubmit: async e => {
@@ -615,11 +691,11 @@
       } catch (err) { toast(err.message); } finally { btn.disabled = false; }
     } }, area, btn);
     area.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit(); });
-    return [h('section', { class: 'ac-card ac-stack' }, h('h3', { text: 'Переписка по проекту' }), list, form)];
+    return [h('section', { class: 'ac-card ac-stack' }, h('h2', { text: 'Сообщения', id: 'ac-messages', tabindex: '-1' }), list, form)];
   }
 
   function markRead(p) {
-    if (!p.unread) return;
+    if (!p.unread || state.preview) return;
     p.unread = 0;
     fetch(`${base}api/projects/${p.id}/read`, { method: 'POST', credentials: 'same-origin' }).catch(() => {});
   }
@@ -647,50 +723,31 @@
     } catch (e) { toast(e.message); }
   }
 
-  // ---- Все проекты одним взглядом (если их несколько) ----
-  function overview() {
-    if (state.projects.length < 2) return null;
-    return h('div', { class: 'ac-overview', role: 'group', 'aria-label': 'Все проекты' }, state.projects.map((p, i) => {
-      const done = p.stages.filter(s => s.state === 'done').length, pct = p.stages.length ? Math.round(done / p.stages.length * 100) : 0;
-      const due = p.invoices.filter(x => x.status === 'unpaid' || x.status === 'overdue').length;
-      return h('button', { type: 'button', class: 'ac-ov' + (i === current ? ' is-on' : ''), 'aria-pressed': String(i === current), onclick: () => { current = i; render({ focusProject: false }); } },
-        h('span', { class: 'ac-ov-top' }, pill(STATUS[p.status] || STATUS.brief), p.unread ? h('span', { class: 'ac-badge', text: String(p.unread) }) : null),
-        h('strong', { text: p.title }),
-        h('span', { class: 'ac-ov-bar' }, h('i', { style: 'width:' + pct + '%' })),
-        h('small', { text: pct + '% · ' + (due ? 'счетов к оплате: ' + due : 'без задолженности') }));
-    }));
-  }
-
-  // ---- Первый вход: приветствие вместо пустого экрана ----
   function welcome() {
-    const L = state.links || {};
-    const name = (state.client.name || '').trim().split(/\s+/)[0];
-    const steps = [['Опишите задачу', 'Пара абзацев: что есть сейчас и что хотите получить.'], ['Смета и договор', 'Ответим в течение дня, зафиксируем объём и цену.'], ['Проект — здесь', 'Этапы, файлы, счета и переписка в одном месте.']];
-    const hero = h('section', { class: 'ac-card ac-welcome ac-enter' },
+    const team = state.links || {};
+    const hero = h('section', { class: 'ac-card ac-welcome' },
       h('div', { class: 'ac-stack' },
-        h('p', { class: 'ac-eyebrow', text: 'Добро пожаловать' }),
-        h('h2', { text: 'Работа с командой' }),
-        h('p', { class: 'ac-note', text: 'Если хотите поручить проект команде, оставьте заявку. Её статус будет виден здесь и в Telegram-боте.' }),
-        h('div', { class: 'ac-welcome-actions' },
-          h('button', { type: 'button', class: 'ac-btn', onclick: openRequest, text: 'Оставить заявку' }))),
-      h('ol', { class: 'ac-welcome-steps' }, steps.map(([t, d], i) => h('li', { style: '--i:' + i }, h('span', { class: 'ac-step-ico' }, icon(['request', 'money', 'stage'][i])), h('small', { class: 'ac-step-n', text: 'Шаг ' + (i + 1) }), h('strong', { text: t }), h('span', { text: d })))));
-    const tile = (title, text, href, label, onclick, ico) => h('a', { class: 'ac-card ac-tile ac-enter', href: href || '#', target: href && /^https?:/.test(href) && !href.startsWith(location.origin) ? '_blank' : null, rel: 'noopener', onclick: onclick ? e => { e.preventDefault(); onclick(); } : null },
-      h('span', { class: 'ac-tile-ico' }, icon(ico)), h('strong', { text: title }), h('span', { class: 'ac-note', text }), h('span', { class: 'ac-tile-go', text: label + ' →' }));
-    const tiles = h('div', { class: 'ac-tiles' },
-      tile('Магазин услуг и железа', 'Сайты, боты, ИИ и серверы NVIDIA с ценами.', L.shop, 'Открыть', null, 'shop'),
-      tile('Бот кабинета', 'Статусы проектов, счета и коды входа прямо в Telegram.', L.bot, 'Открыть бота', null, 'bot'),
-      tile('Свой логин', state.client.login ? 'Сейчас: ' + state.client.login : 'Задайте логин, чтобы не вводить Telegram ID.', '#', 'Настроить', openProfile, 'user'));
-    return [hero, tiles];
+        h('h1', { text: 'Ваши проекты' }),
+        h('p', { class: 'ac-note', text: state.preview ? 'У клиента пока нет проектов.' : 'Опишите задачу или выберите готовый пакет с сайтом и Telegram-ботом.' }),
+        !state.preview ? h('div', { class: 'ac-welcome-actions' },
+          h('button', { type: 'button', class: 'ac-btn', onclick: openRequest, text: 'Оставить заявку' }),
+          h('a', { class: 'ac-btn ac-btn--ghost', href: packageUrl, referrerpolicy: 'no-referrer', text: packageOrder.textContent })) : null));
+    if (state.preview) return [hero];
+    return [hero, h('div', { class: 'ac-starter-links' },
+      team.shop ? h('a', { href: team.shop }, icon('shop'), 'Магазин услуг и оборудования', icon('arrow')) : null,
+      team.bot ? h('a', { href: team.bot }, icon('bot'), 'Бот кабинета', icon('arrow')) : null)];
   }
 
   // ---- Диалоги: профиль и заявка ----
   const profileDialog = document.querySelector('[data-profile-dialog]');
   const requestDialog = document.querySelector('[data-request-dialog]');
+  profileDialog.querySelector('[data-profile-close]').addEventListener('click', () => profileDialog.close());
   for (const d of [profileDialog, requestDialog]) {
     d.querySelector('[data-close-dialog]').addEventListener('click', () => d.close());
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
   }
   function openProfile() {
+    if (!state || state.preview) return;
     const f = profileDialog.querySelector('form');
     f.login.value = state.client.login || '';
     f.name.value = state.client.name || '';
@@ -701,6 +758,7 @@
     f.login.focus();
   }
   function openRequest() {
+    if (!state || state.preview) return;
     requestDialog.querySelector('[data-request-error]').textContent = '';
     requestDialog.showModal();
     requestDialog.querySelector('textarea').focus();
@@ -710,7 +768,10 @@
     if (!confirm('Выйти из кабинета на всех устройствах, включая это?')) return;
     try { await post('api/logout-all', {}); location.href = base; } catch (e) { toast(e.message); }
   });
-  document.querySelector('[data-new-request]').addEventListener('click', openRequest);
+  document.querySelector('[data-new-request]').addEventListener('click', () => {
+    closeSidebarLinks(true);
+    openRequest();
+  });
   async function post(path, body) {
     const r = await fetch(base + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
@@ -726,7 +787,7 @@
       Object.assign(state.client, data.client);
       profileDialog.close();
       toast(data.client.login ? 'Сохранено. Теперь можно входить по логину ' + data.client.login : 'Профиль сохранён');
-      load();
+      syncClient();
     } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
   });
   requestDialog.querySelector('form').addEventListener('submit', async e => {
@@ -739,8 +800,9 @@
       current = 0; tab = 'project';
       requestDialog.close(); f.reset();
       toast('Заявка отправлена. Ответим в течение дня');
-      document.querySelector('[data-new-request]').hidden = false;
-      render();
+      syncClient();
+      history.pushState(null, '', projectHash(data.project, tab));
+      render({ preserveLocation: true, focusTarget: 'h1' });
     } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
   });
 
@@ -750,10 +812,22 @@
   load().catch(() => {
     root.removeAttribute('aria-busy');
     root.replaceChildren(h('section', { class: 'ac-card ac-stack' },
-      h('h2', { text: 'Не удалось загрузить кабинет' }),
+      h('h1', { text: 'Не удалось загрузить кабинет' }),
       h('a', { class: 'ac-btn ac-btn--ghost', href: base, text: 'Обновить страницу' })));
   });
   // новые ответы команды подтягиваются раз в минуту, пока вкладка открыта
   // (не во время набора сообщения — иначе перерисовка стёрла бы текст)
-  setInterval(() => { if (!document.hidden && state && !root.contains(document.activeElement) && !document.querySelector('.ac-compose textarea')?.value) fetch(base + 'api/me', { credentials: 'same-origin' }).then(r => r.ok && r.json()).then(d => { if (d) { state = d; render({ animate: false }); } }).catch(() => {}); }, 60000);
+  setInterval(async () => {
+    if (document.hidden || !state || root.contains(document.activeElement) || sidebar.contains(document.activeElement)
+      || document.querySelector('dialog[open]') || document.querySelector('.ac-compose textarea')?.value) return;
+    try {
+      const response = await fetch(base + 'api/me', { credentials: 'same-origin' });
+      if (!response.ok) return;
+      const activeId = state.projects[current]?.id;
+      state = await response.json();
+      current = Math.max(0, state.projects.findIndex(project => project.id === activeId));
+      syncClient();
+      render({ animate: false, preserveLocation: true });
+    } catch { /* Keep the last loaded workspace when the connection drops. */ }
+  }, 60000);
 })();

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Баннеры Devlarion для Telegram</title>
+<link rel="stylesheet" href="../assets/brand/fonts.css">
+<style>
+  * {box-sizing:border-box}
+  body {margin:0;background:#171916;color:#f6f0e8;font-family:"Bureau Sans",system-ui,sans-serif}
+  article {width:100%;height:100vh;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center}
+  .art {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}
+  article::before {position:absolute;inset:0;z-index:-1;content:"";background:linear-gradient(90deg,#10121480,transparent 61%)}
+  .copy {width:58vw;padding-left:6.1vw}
+  .logo {display:block;width:clamp(135px,17.5vw,290px);height:auto;margin-bottom:5.5vh}
+  h1 {margin:0;letter-spacing:-.055em;line-height:1.015;font-size:clamp(34px,5.1vw,97px);font-weight:670}
+  .caption {margin:2.55vh 0 0;color:#e2cbb9;font-weight:520;font-size:clamp(14px,2.12vw,35px);letter-spacing:-.015em}
+  .address {display:inline-block;border-top:1px solid #bd8d71;margin-top:4.25vh;padding-top:1.35vh;font-size:clamp(11px,1.48vw,28px);color:#eee1d4}
+  [data-variant^="portal"] h1 {font-size:clamp(34px,5.4vw,104px)}
+  [data-variant^="enterprise"] .art {object-position:right 36%}
+  [data-variant^="ready"] .art {object-position:center 61%}
+  [data-variant^="share"] .art {inset:auto 4.5% auto auto;width:46%;height:auto;max-height:76%;object-fit:contain;border-radius:12px;border:1px solid #ffffff32}
+  [data-variant^="share"] h1 {font-size:4.35vw}
+  [data-variant^="share"] .caption {font-size:1.9vw}
+  [data-variant^="share"]::before {display:none}
+  [data-variant^="bot-"] .art {inset:0 0 0 auto;width:56%;object-position:75% center}
+  [data-variant^="bot-"] .copy {width:54vw}
+  [data-variant^="bot-"] h1 {font-size:clamp(34px,5.5vw,85px)}
+  [data-variant^="bot-"] .address {margin-top:3.25vh}
+  [data-variant^="bot-welcome"] {background:#f5eee6;color:#211d1a}
+  [data-variant^="bot-welcome"]::before {background:linear-gradient(90deg,#f5eee6 41%,#f5eee600 62%)}
+  [data-variant^="bot-welcome"] .caption {color:#625045}
+  [data-variant^="bot-welcome"] .address {color:#914528}
+  [data-variant^="bot-account"] {background:#1e2020}
+  [data-variant^="bot-account"]::before {background:linear-gradient(90deg,#1e2020 41%,#1e202000 62%)}
+</style>
+</head>
+<body>
+  <article>
+    <img class="art" src="../assets/brand/telegram/studio.webp" alt="">
+    <div class="copy">
+      <img class="logo" src="../assets/brand/logo-horizontal-cream.svg" width="235" height="52" alt="Devlarion">
+      <h1>Цифровые продукты<br>для бизнеса</h1>
+      <p class="caption">Сайты, приложения, ИИ и интеграции</p>
+      <span class="address">devlarion.ru</span>
+    </div>
+  </article>
+<script>
+const variants = {
+  studio: ['studio', 'Цифровые продукты<br>для бизнеса', 'Сайты, приложения, ИИ и интеграции', 'devlarion.ru'],
+  portal: ['portal', 'Личный<br>кабинет', 'Проекты, версии и счета', 'devlarion.ru/cabinet'],
+  ready: ['portal', 'Сайт<br>и Telegram-бот', 'Готовый пакет для заявок', 'devlarion.ru/start'],
+  enterprise: ['studio', 'Корпоративный<br>ИИ', 'Пилоты, внедрение и интеграции', 'devlarion.ru/private-ai'],
+  'studio-en': ['studio', 'Digital products<br>for business', 'Websites, apps, AI and integrations', 'devlarion.com'],
+  'portal-en': ['portal', 'Client<br>workspace', 'Projects, versions and invoices', 'devlarion.com/cabinet'],
+  'ready-en': ['portal', 'Website and<br>Telegram bot', 'A ready-to-launch package', 'devlarion.com/start'],
+  'enterprise-en': ['studio', 'Enterprise<br>AI systems', 'Pilots, deployment and integrations', 'devlarion.com/private-ai'],
+  share: ['orient-compact', 'Цифровые продукты<br>для бизнеса', 'Сайты, приложения и интеграции', 'devlarion.ru'],
+  'share-en': ['orient-compact', 'Digital products<br>for business', 'Websites, apps and integrations', 'devlarion.com'],
+  'bot-welcome': ['ready-copper', 'Devlarion<br>в Telegram', 'Сайты, боты и автоматизация', 'devlarion.ru'],
+  'bot-welcome-en': ['ready-copper', 'Devlarion<br>on Telegram', 'Websites, bots and automation', 'devlarion.com'],
+  'bot-account': ['midnight', 'Ваши<br>проекты', 'Счета, этапы и поддержка', 'devlarion.ru/cabinet'],
+  'bot-account-en': ['midnight', 'Your<br>projects', 'Invoices, milestones and support', 'devlarion.com/cabinet'],
+};
+const variant = Object.hasOwn(variants, location.hash.slice(1)) ? location.hash.slice(1) : 'studio';
+const [art, title, caption, address] = variants[variant];
+document.documentElement.lang = variant.endsWith('-en') ? 'en' : 'ru';
+document.querySelector('article').dataset.variant = variant;
+const artFolder = variant.startsWith('share') ? 'work/' : variant.startsWith('bot-') ? 'brand/themes/' : 'brand/telegram/';
+document.querySelector('.art').src = '../assets/' + artFolder + art + '.webp';
+if (variant.startsWith('bot-welcome')) {
+  document.querySelector('.logo').src = '../assets/brand/logo-horizontal-copper.svg';
+}
+document.querySelector('h1').innerHTML = title;
+document.querySelector('.caption').textContent = caption;
+document.querySelector('.address').textContent = address;
+</script>
+</body>
+</html>

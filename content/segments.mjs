@@ -419,14 +419,26 @@ function telegramLink(lang, ctx, audience, pack) {
 function hero(lang, page, ctx) {
   const { label, title, description, eyebrow } = page[lang];
   const directory = ['services/', 'scenarios/', 'shop/'].includes(page.route);
+  const isShop = page.route === 'shop/';
+  const routeToBrief = ["enterprise/", "private-ai/", "documents/", "vision/", "ml/"].includes(page.route);
+  const mainAction = isShop
+    ? `<a class="button" href="#shop-catalogue">${pick(lang, 'К каталогу', 'Browse the catalogue')}</a>`
+    : routeToBrief
+    ? `<a class="button" href="${ctx.home}links/?project=enterprise#brief" data-goal="enterprise_brief">${pick(lang, "Обсудить пилот", "Discuss a pilot")}</a>`
+    : estimateLink(lang, ctx.home, page.estimateServices, page.estimateTier ?? "small");
+  const secondAction = isShop
+    ? `<a class="ghost" href="${ctx.home}compute/">${pick(lang, 'Подобрать оборудование', 'Size your hardware')}</a>`
+    : routeToBrief
+    ? estimateLink(lang, ctx.home, page.estimateServices, page.estimateTier ?? "medium").replace('class="button"', 'class="ghost"')
+    : `<a class="ghost" href="${telegramLink(lang, ctx, label)}">${pick(lang, "Написать в Telegram", "Message us on Telegram")}</a>`;
   return `<section class="audience-hero${directory ? ' audience-hero--directory' : ''}"><div class="wrap audience-hero-grid">
     <div class="audience-hero-copy">
     ${eyebrow && !directory && eyebrow !== label && eyebrow !== title ? `<p class="eyebrow"><i></i>${esc(eyebrow)}</p>` : ''}
     <h1>${esc(title)}</h1>
     <p class="intro">${esc(description)}</p>
     <div class="actions">
-      ${estimateLink(lang, ctx.home, page.estimateServices, page.estimateTier ?? 'small')}
-      <a class="ghost" href="${telegramLink(lang, ctx, label)}">${pick(lang, 'Написать в Telegram', 'Message us on Telegram')}</a>
+      ${mainAction}
+      ${secondAction}
     </div>
     </div>
     ${directory ? '' : pageArt(lang, page.route, ctx)}

@@ -1,146 +1,121 @@
-/* Devlarion v2 interactions. The page works without JS; this layer adds tabs, the case slivers,
-   header behaviour and a few quiet transitions. Nothing here runs just for decoration. */
+/* Local project explainer, system tabs and Telegram brief. */
 (() => {
   const D = document;
   const $ = (s, c = D) => c.querySelector(s), $$ = (s, c = D) => [...c.querySelectorAll(s)];
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ready = fn => D.readyState === 'loading' ? addEventListener('DOMContentLoaded', fn) : fn();
 
   ready(() => {
-    /* reveal sections once, with a short stagger inside lists */
-    ['.svc', '.product-list', '.foot-grid', '#faq', '.offer-grid', '.service-grid', '.solution-grid'].forEach(sel => $$(sel).forEach(g => {
-      [...g.children].filter(c => !c.matches('h2,script')).forEach((c, i) => {
-        c.classList.add('reveal'); c.style.setProperty('--d', Math.min(i, 6) * 60 + 'ms');
-      });
-    }));
-    const items = $$('.reveal');
-    if (reduce() || !('IntersectionObserver' in window)) items.forEach(e => e.classList.add('in'));
-    else {
-      const io = new IntersectionObserver(es => es.forEach(e => {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      }), { threshold: .1, rootMargin: '0px 0px -5% 0px' });
-      items.forEach(e => io.observe(e));
-    }
-
-    /* fit a word to its container width */
-    const fit = (box, word, prop, max, after) => {
-      if (!box || !word) return;
-      const run = () => {
-        box.style.setProperty(prop, '100px');
-        const w = word.scrollWidth;
-        if (!w) return;
-        const size = Math.min(max, 100 * (box.clientWidth - 4) / w);
-        box.style.setProperty(prop, size.toFixed(1) + 'px');
-        after?.(size);
-      };
-      run();
-      D.fonts?.ready?.then(run);
-      addEventListener('resize', run);
-    };
-    const giant = $('.giant');
-    fit(giant, giant && $('span', giant), '--fs', 320, size => $('.hero-stage')?.style.setProperty('--fs-live', size.toFixed(1) + 'px'));
-
-    const fw = $('.foot-word');
-    if (fw) {
-      const word = fw.firstElementChild;
-      if (!reduce() && 'IntersectionObserver' in window) {
-        word.innerHTML = [...word.textContent].map((ch, i) => `<i style="--i:${i}">${ch}</i>`).join('');
-        fw.classList.add('ready');
-        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { fw.classList.add('in'); io.disconnect(); } }, { threshold: .3 });
-        io.observe(fw);
+    const arrivalKey = 'devlarion-arrival';
+    try {
+      const arrival = JSON.parse(sessionStorage.getItem(arrivalKey) || 'null');
+      sessionStorage.removeItem(arrivalKey);
+      if (arrival?.path === location.pathname && Date.now() - arrival.at < 4000) {
+        $('main')?.classList.add('route-entry');
       }
-      fit(fw, word, '--wfs', 520);
+    } catch { /* Navigation works with storage disabled. */ }
+
+    D.addEventListener('click', event => {
+      const anchor = event.target.closest('a[href]');
+      if (!anchor || event.defaultPrevented || event.detail === 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || anchor.target || anchor.hasAttribute('download')) return;
+      const target = new URL(anchor.href);
+      if (target.origin !== location.origin || target.pathname === location.pathname) return;
+      try { sessionStorage.setItem(arrivalKey, JSON.stringify({ path:target.pathname, at:Date.now() })); }
+      catch { /* The destination still opens. */ }
+    });
+
+    const caseFigure = $('[data-case-explainer]');
+    if (caseFigure) {
+      const trigger = $('[data-case-path]', caseFigure);
+      const path = $('#hero-project-path', caseFigure);
+      const screenshot = $('img', caseFigure);
+      trigger.hidden = false;
+      trigger.addEventListener('click', event => {
+        const open = trigger.getAttribute('aria-pressed') !== 'true';
+        trigger.setAttribute('aria-pressed', String(open));
+        caseFigure.classList.toggle('motion-instant', event.detail === 0);
+        caseFigure.classList.toggle('show-path', open);
+        screenshot.setAttribute('aria-hidden', String(open));
+        path.setAttribute('aria-hidden', String(!open));
+        path.inert = !open;
+      });
+      const depth = $('.studio-project-depth', caseFigure);
+      const pointerDepth = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+      caseFigure.addEventListener('pointermove', event => {
+        if (!pointerDepth.matches || event.pointerType !== 'mouse' || caseFigure.classList.contains('show-path')) return;
+        const bounds = caseFigure.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - .5;
+        const y = (event.clientY - bounds.top) / bounds.height - .5;
+        depth.style.transform = 'perspective(1100px) rotateX(' + (-y * 3).toFixed(2) + 'deg) rotateY(' + (x * 4).toFixed(2) + 'deg)';
+      });
+      function resetDepth() { depth.style.removeProperty('transform'); }
+      caseFigure.addEventListener('pointerleave', resetDepth);
+      trigger.addEventListener('click', resetDepth);
+      pointerDepth.addEventListener('change', resetDepth);
     }
 
-    /* case slivers */
-    const sl = $$('.sl'), count = $('#slcount');
-    if (sl.length) {
-      let at = Math.max(0, sl.findIndex(s => s.classList.contains('on')));
-      const show = i => {
-        at = (i + sl.length) % sl.length;
-        sl.forEach((s, k) => { s.classList.toggle('on', k === at); s.setAttribute('aria-current', String(k === at)); });
-        if (count) count.textContent = (at + 1) + ' из ' + sl.length;
-        if (count && D.documentElement.lang === 'en') count.textContent = (at + 1) + ' of ' + sl.length;
-      };
-      const hover = matchMedia('(hover:hover) and (min-width:761px)');
-      sl.forEach((s, k) => {
-        s.addEventListener('mouseenter', () => { if (hover.matches) show(k); });
-        s.addEventListener('focus', () => show(k));
-        s.addEventListener('click', e => { if (!s.classList.contains('on')) { e.preventDefault(); show(k); } });
-        s.addEventListener('keydown', e => {
-          const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-          if (d) { e.preventDefault(); sl[(k + d + sl.length) % sl.length].focus(); }
+    const buttons = $$('.sys-node'), panels = $$('.sys-panel'), track = $('.sys-track');
+    if (buttons.length && track) {
+      let active = 0;
+      const fill = $('span', track);
+      function measureTrack() {
+        const list = $('.sys-steps').getBoundingClientRect();
+        const centers = buttons.map(button => {
+          const rect = button.getBoundingClientRect();
+          return rect.top - list.top + rect.height / 2;
+        });
+        const length = centers.at(-1) - centers[0];
+        track.style.top = centers[0] + 'px';
+        track.style.height = length + 'px';
+        fill.style.transform = 'scaleY(' + (length ? (centers[active] - centers[0]) / length : 0) + ')';
+      }
+      function select(index, animate) {
+        active = index;
+        track.classList.toggle('motion-instant', !animate);
+        buttons.forEach((button, i) => {
+          button.classList.toggle('on', i === index);
+          button.setAttribute('aria-selected', String(i === index));
+          button.tabIndex = i === index ? 0 : -1;
+          panels[i].hidden = i !== index;
+        });
+        measureTrack();
+      }
+      buttons.forEach((button, index) => {
+        button.addEventListener('click', event => select(index, event.detail > 0));
+        button.addEventListener('keydown', event => {
+          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+          if (!step && !['Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (active + step + buttons.length) % buttons.length;
+          select(next, false);
+          buttons[next].focus();
         });
       });
-      $('#slprev')?.addEventListener('click', () => show(at - 1));
-      $('#slnext')?.addEventListener('click', () => show(at + 1));
-      show(at);
+      select(0, false);
+      if ('ResizeObserver' in window) new ResizeObserver(measureTrack).observe($('.sys-steps'));
     }
 
-    /* tabs: system map + process timeline */
-    const tabs = (buttons, panels, onChange) => {
-      if (!buttons.length) return;
-      let cur = 0;
-      const set = i => {
-        cur = i;
-        buttons.forEach((b, k) => {
-          b.classList.toggle('on', k === i); b.classList.toggle('done', k < i);
-          b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1;
-        });
-        panels.forEach((p, k) => { p.hidden = k !== i; });
-        onChange?.(i);
-      };
-      buttons.forEach((b, k) => {
-        b.addEventListener('click', () => set(k));
-        b.addEventListener('keydown', e => {
-          const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-          if (!d) return;
-          e.preventDefault();
-          const n = (cur + d + buttons.length) % buttons.length; set(n); buttons[n].focus();
-        });
+    const form = $('form[data-tg-form]');
+    if (form) {
+      const topic = form.elements.namedItem('topic');
+      const brief = form.elements.namedItem('brief');
+      const locale = document.documentElement.lang;
+      const requestedTopic = new URLSearchParams(location.search).get('project');
+      if ([...topic.options].some(option => option.value === requestedTopic)) topic.value = requestedTopic;
+      form.hidden = false;
+      brief.addEventListener('input', () => brief.setCustomValidity(''));
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const message = brief.value.trim();
+        if (message.length < 12) {
+          brief.setCustomValidity(locale === 'ru' ? 'Добавьте хотя бы 12 символов.' : 'Enter at least 12 characters.');
+          brief.reportValidity();
+          return;
+        }
+        const target = new URL(form.dataset.tgForm);
+        target.searchParams.set('text', topic.selectedOptions[0].textContent + ':\n' + message);
+        open(target, '_blank', 'noopener');
       });
-      set(0);
-    };
-    const sysList = $('.sys-nodes'), sysNodes = $$('.sys-node');
-    const sysLine = i => {
-      if (!sysList || !sysNodes[i]) return;
-      const first = sysNodes[0].getBoundingClientRect(), cur = sysNodes[i].getBoundingClientRect(), box = sysList.getBoundingClientRect();
-      sysList.style.setProperty('--sys-top', (first.top - box.top + first.height / 2).toFixed(0) + 'px');
-      sysList.style.setProperty('--sys-h', (cur.top - first.top).toFixed(0) + 'px');
-    };
-    tabs(sysNodes, $$('.sys-panel'), sysLine);
-    addEventListener('resize', () => sysLine(Math.max(0, sysNodes.findIndex(n => n.classList.contains('on')))));
-    tabs($$('.tl-step'), $$('.tl-panel'));
-
-    /* header: shadow once the page moves, steps aside on the way down, comes back on the way up */
-    const header = $('header'), bar = $('header .bar');
-    if (bar) {
-      let lastY = scrollY, queued = false;
-      const update = () => {
-        queued = false;
-        const y = scrollY, dy = y - lastY;
-        bar.classList.toggle('scrolled', y > 20);
-        if (Math.abs(dy) < 8) return;
-        const busy = header.contains(D.activeElement) || $('#theme-choices:not([hidden])') || $('.region-control details[open]');
-        header.classList.toggle('away', !reduce() && dy > 0 && y > 520 && !busy);
-        lastY = y;
-      };
-      addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-      update();
     }
-
-    /* header logo plays its short animation after navigating to an inner page */
-    const logo = $('header devlarion-logo');
-    if (logo && !logo.hasAttribute('intro') && !reduce()) customElements.whenDefined('devlarion-logo').then(() => setTimeout(() => logo.play?.(), 400));
-
-    const sheet = $('dialog#commands');
-    if (sheet) new MutationObserver(() => sheet.classList.toggle('opening', sheet.open)).observe(sheet, { attributes: true, attributeFilter: ['open'] });
-
-    /* brief form → Telegram draft (no backend: the visitor sends the message) */
-    $$('form[data-tg-form]').forEach(f => f.addEventListener('submit', e => {
-      e.preventDefault();
-      const text = new FormData(f).get('brief')?.toString().trim();
-      open(f.dataset.tgForm + (text ? '?text=' + encodeURIComponent(text) : ''), '_blank', 'noopener');
-    }));
   });
 })();

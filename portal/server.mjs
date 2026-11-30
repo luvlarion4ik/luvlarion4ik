@@ -8,8 +8,12 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { basename, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CaptchaError, createStudioCaptcha } from './captcha.mjs';
 import { createTelegramLogin } from './telegram-login.mjs';
+import { telegramCopy } from './telegram-copy.mjs';
+import { createTelegramPreferences } from './telegram-preferences.mjs';
+import { readPackageOrders } from './order-inbox.mjs';
 import { createStudioAccount } from './studio-account.mjs';
 import { createStudioProjectStore, studioEditorReturn } from './studio-projects.mjs';
 import { createStudioLaunch, createStudioPaymentProvider, createStudioTrialStarter, StudioLaunchError, studioLaunchRoute, studioPublicationRoute } from './studio-launch.mjs';
@@ -25,50 +29,72 @@ const ORIGIN = env.PORTAL_ORIGIN || 'https://devlarion.ru';
 const captcha = createStudioCaptcha({ hostname: new URL(ORIGIN).hostname });
 const STUDIO_ORIGIN = env.PORTAL_STUDIO_ORIGIN;
 const STUDIO_HOME = new URL('/', STUDIO_ORIGIN || 'https://studio.devlarion.ru');
-const SITE = env.PORTAL_SITE || 'https://devlarion.ru/ru/';
+const SITE = env.PORTAL_SITE || new URL('/', ORIGIN).href;
 const SUPPORT = env.PORTAL_SUPPORT || 'https://t.me/LuvLarion4ik';
 const DATA_DIR = env.PORTAL_DATA || new URL('./data/', import.meta.url).pathname;
+const PACKAGE_ORDERS_DIR = env.PORTAL_ORDERS_DATA_DIR || env.ORDERS_DATA_DIR;
 const BOT_TOKEN = (env.TELEGRAM_BOT_TOKEN || '').trim();
 const BOT_NAME = (env.TELEGRAM_BOT_USERNAME || '').trim().replace(/^@/, '');
 const certHits = new Map();
 const leadHits = new Map();
 const escHtml = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function tellClient(clientId, lines) {
+function tellClient(clientId, message) {
   const c = db.clients.find(x => x.id === clientId);
-  if (!c?.tgId || c.notify === false || !lines.length) return;
-  void telegramLogin.notifyClient?.(c.tgId, lines.join('\n'));
+  if (!c?.tgId || c.notify === false) return;
+  void telegramLogin.notifyClient(c.tgId, message);
 }
-const STATUS_RU = { brief: 'Обсуждение задачи', design: 'Дизайн', development: 'Разработка', review: 'Проверка и правки', launched: 'Запущен', support: 'Поддержка', paused: 'На паузе' };
 function logHistory(p, who, text) {
   p.history = [...(p.history || []), { at: now(), who, text: String(text).replace(/<[^>]+>/g, '').slice(0, 300) }].slice(-200);
 }
-function projectChanges(prev, next) {
+function projectChanges(prev, next, lang = 'ru') {
+  const { statuses, notices } = telegramCopy[lang];
   const out = [];
   const t = `<b>${escHtml(next.title)}</b>`;
-  if (prev && prev.status !== next.status) out.push(`${t}: статус — ${escHtml(STATUS_RU[next.status] || next.status)}`);
+  if (prev && prev.status !== next.status) out.push(`${t}: ${notices.status(escHtml(statuses[next.status] || next.status))}`);
   for (const s of next.stages) {
     const was = prev?.stages.find(x => x.title === s.title);
-    if (s.state === 'done' && was?.state !== 'done') out.push(`✓ ${t}: этап «${escHtml(s.title)}» завершён`);
-    else if (s.state === 'active' && was?.state !== 'active') out.push(`▶ ${t}: в работе этап «${escHtml(s.title)}»`);
+    if (s.state === 'done' && was?.state !== 'done') out.push(`✓ ${t}: ${notices.stageDone(escHtml(s.title))}`);
+    else if (s.state === 'active' && was?.state !== 'active') out.push(`▶ ${t}: ${notices.stageActive(escHtml(s.title))}`);
   }
-  for (const i of next.invoices) if (!prev?.invoices.some(x => x.number === i.number)) out.push(`🧾 ${t}: новый счёт № ${escHtml(i.number)}`);
-  for (const e of next.estimates) if (e.status === 'sent' && !prev?.estimates.some(x => x.title === e.title && x.status === 'sent')) out.push(`📄 ${t}: смета «${escHtml(e.title)}» ждёт вашего решения`);
-  for (const f of next.files) if (!prev?.files.some(x => x.title === f.title)) out.push(`📎 ${t}: новый материал «${escHtml(f.title)}»`);
+  for (const i of next.invoices) if (!prev?.invoices.some(x => x.number === i.number)) out.push(`🧾 ${t}: ${notices.invoice(escHtml(i.number))}`);
+  for (const e of next.estimates) if (e.status === 'sent' && !prev?.estimates.some(x => x.title === e.title && x.status === 'sent')) out.push(`📄 ${t}: ${notices.estimate(escHtml(e.title))}`);
+  for (const f of next.files) if (!prev?.files.some(x => x.title === f.title)) out.push(`📎 ${t}: ${notices.file(escHtml(f.title))}`);
   return out;
 }
 // Кому слать уведомления: PORTAL_OWNER_TG или клиент кабинета с тем же Telegram, что и ссылка поддержки.
 const ownerChatId = () => env.PORTAL_OWNER_TG || (() => { const u = (SUPPORT.match(/t\.me\/([A-Za-z0-9_]{4,32})/) || [])[1]; const c = u && db.clients.find(x => x.tgUsername?.toLowerCase() === u.toLowerCase() && x.tgId); return c ? String(c.tgId) : ''; })();
 const SHOP = env.PORTAL_SHOP || new URL('/ru/shop/', ORIGIN).href;
+const botSites = {
+  ru: new URL('/', env.PORTAL_BOT_SITE_RU || ORIGIN).href,
+  en: new URL('/', env.PORTAL_BOT_SITE_EN || 'https://devlarion.com/').href,
+};
+const botImage = file => fileURLToPath(new URL(file, import.meta.url));
+const telegramPreferences = await createTelegramPreferences(join(DATA_DIR, 'telegram-settings.json'));
 const telegramLogin = createTelegramLogin({
   token: BOT_TOKEN,
   username: BOT_NAME,
   apiBase: env.TELEGRAM_API_BASE || 'https://api.telegram.org',
   accountUrl: new URL(BASE, ORIGIN).href,
-  shopUrl: SHOP,
+  sites: botSites,
+  shops: {
+    ru: env.PORTAL_SHOP || new URL('shop/', botSites.ru).href,
+    en: env.PORTAL_BOT_SHOP_EN || new URL('shop/', botSites.en).href,
+  },
   supportUrl: SUPPORT,
   ownerChat: env.PORTAL_OWNER_TG || '',
   emoji: (() => { try { return JSON.parse(env.PORTAL_TG_EMOJI || '{}'); } catch { return {}; } })(),
-  banner: new URL('./banner.jpg', import.meta.url).pathname,
+  preferences: telegramPreferences,
+  banners: {
+    ru: { welcome: botImage('./banner.jpg'), account: botImage('./banner-account.jpg') },
+    en: { welcome: botImage('./banner-en.jpg'), account: botImage('./banner-account-en.jpg') },
+  },
+  async setNotifications(tgId, enabled) {
+    const client = db.clients.find(c => String(c.tgId) === String(tgId));
+    if (!client) return false;
+    client.notify = enabled;
+    await saveDb();
+    return true;
+  },
   certificate: async token => {
     if (!/^[A-Za-z0-9_-]{16}$/.test(token)) return null;
     const file = join(DATA_DIR, 'certs', token + '.png');
@@ -181,11 +207,11 @@ function sessionContext(req) {
   const ua = (req.headers['user-agent'] || '').slice(0, 512);
   const device = /iPad|Macintosh.*Mobile/i.test(ua) ? 'iPad' : /iPhone/i.test(ua) ? 'iPhone' :
     /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' : /Mac OS|Macintosh/i.test(ua) ? 'Mac' :
-    /CrOS/i.test(ua) ? 'ChromeOS' : /Linux/i.test(ua) ? 'Linux' : 'Устройство не определено';
-  const browser = /YaBrowser/i.test(ua) ? 'Яндекс Браузер' : /Edg(?:e|A|iOS)?\//i.test(ua) ? 'Edge' :
+    /CrOS/i.test(ua) ? 'ChromeOS' : /Linux/i.test(ua) ? 'Linux' : '';
+  const browser = /YaBrowser/i.test(ua) ? 'Yandex Browser' : /Edg(?:e|A|iOS)?\//i.test(ua) ? 'Edge' :
     /Firefox|FxiOS/i.test(ua) ? 'Firefox' : /OPR\//.test(ua) ? 'Opera' :
     /SamsungBrowser/i.test(ua) ? 'Samsung Internet' : /Chrome|CriOS/i.test(ua) ? 'Chrome' :
-    /Safari/i.test(ua) ? 'Safari' : 'Браузер не определён';
+    /Safari/i.test(ua) ? 'Safari' : '';
   return { device, browser, timeZone: 'Europe/Moscow' };
 }
 
@@ -579,7 +605,7 @@ const projectHasFile = (p, name) => [...p.files, ...p.estimates, ...p.invoices].
 
 async function serveStatic(res, name) {
   const safe = basename(name);
-  if (!['account.css', 'client.js', 'login.js', 'admin.js', 'admin.css'].includes(safe)) throw new HttpError(404, 'Нет такого файла.');
+  if (!['account.css', 'sign-in.css', 'client.js', 'login.js', 'admin.js', 'admin.css'].includes(safe)) throw new HttpError(404, 'Нет такого файла.');
   const body = await readFile(new URL(safe, here));
   return send(res, 200, body, types[extname(safe)], { 'Cache-Control': 'no-cache' });
 }
@@ -599,6 +625,9 @@ async function adminHandler(req, res) {
   const path = u.pathname;
   if (req.method === 'GET' && path === '/') return send(res, 200, await renderShell('admin.html', { BASE, ADMIN_BASE }), 'text/html; charset=utf-8', { 'Content-Security-Policy': CSP_ADMIN, 'X-Frame-Options': 'DENY' });
   if (req.method === 'GET' && path.startsWith('/static/')) return serveStatic(res, path.slice(8));
+  if (req.method === 'GET' && path === '/api/package-orders') {
+    return send(res, 200, await readPackageOrders(PACKAGE_ORDERS_DIR));
+  }
   if (req.method === 'GET' && path === '/api/studio-launches') {
     const records = studioLaunch ? await studioLaunch.listForAdmin() : [];
     const launches = records.map(({ clientId, ...record }) => ({ ...record, customer: db.clients.find(client => client.id === clientId)?.name || 'Клиент Studio' }));
@@ -658,7 +687,7 @@ async function adminHandler(req, res) {
     if (!before) logHistory(target, 'studio', 'Проект создан');
     (changes.length ? changes : before ? ['Команда обновила данные проекта'] : []).forEach(t => logHistory(target, 'studio', t));
     await saveDb();
-    tellClient(project.clientId, changes);
+    if (changes.length) tellClient(project.clientId, lang => projectChanges(before, project, lang).join('\n'));
     return send(res, 200, project);
   }
   const proj = path.match(/^\/api\/projects\/([a-f0-9]+)(?:\/(messages|read))?$/);
@@ -676,7 +705,7 @@ async function adminHandler(req, res) {
       if (!text) throw new HttpError(422, 'Напишите ответ.');
       p.messages.push({ id: id(), from: 'studio', text, at: now(), readByClient: false });
       logHistory(p, 'studio', 'Ответ команды в переписке');
-      tellClient(p.clientId, [`💬 <b>${escHtml(p.title)}</b>: новый ответ команды\n\n${escHtml(text.slice(0, 600))}`]);
+      tellClient(p.clientId, lang => `💬 <b>${escHtml(p.title)}</b>: ${telegramCopy[lang].notices.reply}\n\n${escHtml(text.slice(0, 600))}`);
       p.messages.forEach(m => { if (m.from === 'client') m.readByStudio = true; });
       p.updated = now();
       await saveDb();

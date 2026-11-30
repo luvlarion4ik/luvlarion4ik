@@ -95,6 +95,22 @@
 .case-flow li::marker { color: var(--accent); }
 .case-tech dl { display: grid; gap: .65rem; }
 .case-tech dd { margin: 0; }
+
+@media (max-width:520px) {
+  #work .case-flow, .case-detail .case-flow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .42rem 1.6rem;
+    margin-block: .75rem 1rem;
+    padding-inline-start: 1.2rem;
+    font-size: .875rem;
+    line-height: 1.4;
+  }
+  #work .case-tech summary, .case-detail .case-tech summary {
+    min-height: 44px;
+    align-content: center;
+  }
+}
 .tech-list { display: flex; gap: .34rem; flex-wrap: wrap; list-style: none; margin: .45rem 0 .8rem; padding: 0; }
 .tech-list li { font: .76rem/1.35 ui-monospace, monospace; border: 1px solid var(--rule); padding: .22rem .45rem; }
 .case-curator { display: block; margin-bottom: .75rem; font-size: .88rem; }

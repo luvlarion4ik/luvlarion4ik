@@ -215,3 +215,31 @@ test('"losing now" means one number everywhere: the monthly leak of the current 
   const app = readFileSync(new URL('gm-app.js', files), 'utf8');
   assert.match(app, /now\.leaking/, 'the verdict shows the leak of the current setup');
 });
+
+test('measured zero leads stays zero and produces finite economics', () => {
+  const brief = { ...readBrief('barber'), leads: 0 };
+  assert.equal(engine.normalizeBrief(brief, catalog).leads, 0);
+  const { economies } = compare(brief, engine.buildAll(brief, catalog));
+  assert.equal(economies.now.leads, 0);
+  assert.equal(economies.now.revenue, 0);
+  for (const option of Object.values(economies)) assert.ok(Number.isFinite(option.revenue));
+});
+
+test('links keep figures and topology while removing writable business and node text', () => {
+  const brief = {
+    ...readBrief('coffee'), name: 'Private fixture name', items: ['Private fixture offering'],
+    sourcesOther: 'Private fixture source',
+    locations: [{ id: 'private-branch', name: 'Private fixture branch', visits: 100, sales: 10, averageCheck: 1200,
+      campaigns: [{ id: 'private-campaign', name: 'Private fixture campaign', channel: 'search', leads: 5 }] }],
+  };
+  const variants = engine.buildAll(brief, catalog);
+  variants.boost.nodes[0].note = 'Private fixture note';
+  const doc = { ...documentFor(brief, variants), ai: { headline: 'Private fixture headline' } };
+  const share = engine.publicRecord(doc, catalog);
+  assert.doesNotMatch(JSON.stringify(share), /Private fixture|private-branch|private-campaign/);
+  assert.equal(share.brief.locations[0].sales, 10);
+  assert.equal(share.variants.boost.edges.length, variants.boost.edges.length);
+  assert.equal(compare(share.brief, share.variants).economies.now.revenue, compare(brief, variants).economies.now.revenue);
+  assert.doesNotThrow(() => engine.migrate(share, catalog));
+  assert.equal(doc.variants.boost.nodes[0].note, 'Private fixture note');
+});

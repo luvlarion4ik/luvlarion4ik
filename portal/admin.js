@@ -23,6 +23,93 @@
   }
   const act = async (fn, ok) => { try { await fn(); if (ok) toast(ok); await load(); } catch (e) { toast(e.message); } };
 
+  const packageOrders = document.querySelector('[data-package-orders]');
+  const packageOrderList = document.querySelector('[data-package-order-list]');
+  const packageOrderRefresh = document.querySelector('[data-package-order-refresh]');
+  const orderDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Moscow' });
+  const orderMoney = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2 });
+  const orderStatuses = {
+    new: ['Новый заказ', 'mute'],
+    awaiting_payment: ['Ожидает оплаты', 'warn'],
+    paid: ['Оплачен', 'ok'],
+    canceled: ['Отменён', 'bad'],
+    quote_requested: ['Запрошена смета', 'warn'],
+    unknown: ['Статус неизвестен', 'mute'],
+  };
+  const marketingServices = { plan: 'План продвижения', launch: 'Запуск продвижения', monthly: 'Ежемесячное продвижение' };
+  const marketingChannels = { telegram: 'Telegram', vk: 'VK', max: 'MAX', other: 'Другие каналы' };
+  const orderField = (name, value) => value
+    ? h('div', {}, h('dt', { text: name }), h('dd', { text: value })) : null;
+  const orderPrice = value => Number.isFinite(value) ? orderMoney.format(value) : 'Не указана';
+
+  function packageOrderCard(order) {
+    const [status, tone] = orderStatuses[order.status] || orderStatuses.unknown;
+    const marketing = order.marketing && [
+      marketingServices[order.marketing.service],
+      ...(order.marketing.channels || []).map(key => marketingChannels[key]),
+    ].filter(Boolean).join(' · ');
+    const known = order.reviewRequired;
+    return h('li', { class: 'ad-package-order' },
+      h('header', { class: 'ad-order-header' },
+        h('div', {},
+          h('strong', { class: 'ad-order-plan', text: order.plan || 'Готовый пакет' }),
+          h('div', { class: 'ad-order-meta' },
+            h('time', { datetime: order.createdAt, text: orderDate.format(new Date(order.createdAt)) + ' мск' }),
+            h('code', { text: order.id }))),
+        h('span', { class: 'ac-status', 'data-tone': tone, text: status })),
+      h('div', { class: 'ad-order-details' },
+        h('dl', { class: 'ad-order-fields' },
+          orderField('Язык заявки', order.lang === 'en' ? 'EN' : 'RU'),
+          orderField('Дизайн', order.design),
+          orderField('Хостинг', order.hosting),
+          orderField('Дополнения', order.addons.join(', ')),
+          orderField('Продвижение', marketing),
+          orderField(known ? 'Известная разовая сумма' : 'Разовая сумма', orderPrice(order.once)),
+          orderField(known ? 'Известная ежемесячная сумма' : 'Ежемесячная сумма', orderPrice(order.monthly)),
+          known ? orderField('Согласование', 'Стоимость дополнительных услуг определим в смете.') : null),
+        h('dl', { class: 'ad-order-fields' },
+          orderField('Клиент', order.name),
+          orderField('Бизнес', order.business),
+          orderField('Контакт', order.contact),
+          orderField('Почта', order.email),
+          orderField('Пожелания', order.notes))));
+  }
+
+  async function loadPackageOrders() {
+    if (!packageOrderList || packageOrderList.getAttribute('aria-busy') === 'true') return;
+    packageOrderList.setAttribute('aria-busy', 'true');
+    packageOrderRefresh.disabled = true;
+    packageOrderList.replaceChildren(h('p', { class: 'ac-note', text: 'Загружаем заказы…' }));
+    try {
+      const result = await api('package-orders');
+      if (!packageOrders.open) return;
+      if (result.state !== 'ready') {
+        const text = result.reason === 'not_configured' ? 'Источник заказов не подключён.' : 'Источник заказов временно недоступен.';
+        packageOrderList.replaceChildren(h('p', { class: 'ac-note', text }));
+        return;
+      }
+      const orders = result.orders;
+      const content = orders.length
+        ? h('ol', { class: 'ad-order-list', role: 'list' }, orders.map(packageOrderCard))
+        : h('p', { class: 'ac-note', text: result.hasMore || result.skipped
+          ? 'В последней части журнала нет полных записей заказов.' : 'Заказов пока нет.' });
+      packageOrderList.replaceChildren(
+        ...[result.hasMore && orders.length ? h('p', { class: 'ac-note ad-order-warning', text: 'Показаны последние заказы из журнала.' }) : null,
+          result.skipped ? h('p', { class: 'ac-note ad-order-warning', text: 'Часть строк журнала недоступна. Обновите список позже.' }) : null, content].filter(Boolean));
+    } catch {
+      if (packageOrders.open) packageOrderList.replaceChildren(h('p', { class: 'ac-note', text: 'Не удалось загрузить заказы. Обновите список.' }));
+    } finally {
+      packageOrderList.removeAttribute('aria-busy');
+      packageOrderRefresh.disabled = false;
+    }
+  }
+
+  packageOrders?.addEventListener('toggle', () => {
+    if (packageOrders.open) void loadPackageOrders();
+    else packageOrderList.replaceChildren();
+  });
+  packageOrderRefresh?.addEventListener('click', loadPackageOrders);
+
   const studioLaunches = document.querySelector('[data-studio-launches]');
   const studioLaunchList = document.querySelector('[data-studio-launch-list]');
   const platformNames = { telegram: 'Telegram', vk: 'VK', max: 'MAX' };

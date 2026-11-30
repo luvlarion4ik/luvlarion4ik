@@ -1,0 +1,503 @@
+.capacity-page {
+  --paper: #171b1f;
+  --surface: #1e2327;
+  --ink: #f1ede8;
+  --sub: #b9bfc3;
+  --rule: #3a4248;
+  --accent: #e2a88d;
+  background: #14181b;
+}
+
+:root[data-theme="sky"] .capacity-page {
+  --accent: #a8d1ee;
+}
+
+:root[data-theme="midnight"] .capacity-page {
+  --accent: #c2c6ef;
+}
+
+.capacity-page .capacity-hero {
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(150deg, #20252a, #14181b 66%);
+  padding-block: clamp(2rem, 5.5vw, 4.75rem);
+}
+
+.capacity-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4.5rem);
+}
+
+.capacity-hero h1 {
+  margin: 0;
+  max-width: 17ch;
+  font-size: clamp(2.25rem, 5vw, 4.7rem);
+  line-height: .99;
+  letter-spacing: -.058em;
+  text-wrap: balance;
+}
+
+.capacity-hero .capacity-kicker {
+  color: var(--accent);
+  font-size: .82rem;
+  font-weight: 660;
+  margin: 0 0 .95rem;
+}
+
+.capacity-hero .capacity-deck {
+  max-width: 48ch;
+  color: var(--sub);
+  font-size: clamp(1rem, 1.4vw, 1.23rem);
+  line-height: 1.55;
+  margin: 1.25rem 0 0;
+}
+
+.capacity-page .actions {
+  margin-top: 1.35rem;
+  gap: .65rem;
+}
+
+.capacity-page .actions :is(.button, .ghost) {
+  min-height: 2.8rem;
+  text-align: center;
+}
+
+.capacity-hero .actions .button {
+  background: var(--accent);
+  color: #211815;
+  border-color: var(--accent);
+}
+
+.capacity-hero .actions .ghost {
+  border-color: var(--rule);
+}
+
+.capacity-hero .button span {
+  margin-left: .4rem;
+}
+
+.capacity-hero figure {
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: 1.15rem;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.capacity-hero figure img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  display: block;
+  object-fit: cover;
+}
+
+.capacity-hero figcaption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .8rem;
+  padding: .7rem .95rem;
+  color: var(--sub);
+  font-size: .77rem;
+}
+
+.capacity-hero figcaption strong {
+  font-weight: 620;
+  color: var(--ink);
+}
+
+.capacity-page .capacity-choices {
+  padding-block: clamp(2.25rem, 4.5vw, 3.8rem) clamp(1.6rem, 3vw, 2.6rem);
+}
+
+.capacity-page :is(.capacity-choices, .capacity-catalogue, .capacity-comparison, .capacity-explorer, .gpu-calc) h2 {
+  font-size: clamp(1.85rem, 3vw, 2.9rem);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+
+.capacity-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+}
+
+.capacity-choice-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.capacity-choice-grid article {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: .65rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: clamp(.95rem, 2vw, 1.4rem);
+}
+
+.capacity-choice-grid--two article {
+  grid-template-rows: auto auto 1fr auto;
+}
+
+.capacity-choice-grid :is(h3, p, ul) {
+  margin: 0;
+}
+
+.capacity-choice-grid h3 {
+  font-size: clamp(1.05rem, 1.65vw, 1.38rem);
+}
+
+.capacity-choice-grid p, .capacity-choice-grid ul {
+  color: var(--sub);
+}
+
+.capacity-choice-grid ul {
+  padding-left: 1.15rem;
+  font-size: .91rem;
+  margin-bottom: .25rem;
+}
+
+.capacity-choice-grid li + li {
+  margin-top: .23rem;
+}
+
+.capacity-page .capacity-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .42rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: .24em;
+  font-weight: 650;
+}
+
+.capacity-page .capacity-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.capacity-page :is(a, button, select, input, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.capacity-page .gpu-calc, .capacity-page .capacity-catalogue {
+  border-top: 1px solid var(--rule);
+}
+
+.capacity-page .gpu-calc .loss-lead {
+  margin-bottom: 1rem;
+}
+
+.capacity-page .gpu-calc .calc-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: .95rem;
+}
+
+.capacity-page .calc-grid label {
+  align-content: start;
+}
+
+.capacity-page .calc-grid select {
+  appearance: none;
+  min-height: 2.75rem;
+  padding-inline-end: 1.65rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position: calc(100% - .95rem) 50%, calc(100% - .7rem) 50%;
+  background-size: .25rem .25rem;
+  background-repeat: no-repeat;
+}
+
+.capacity-page input[type="range"] {
+  accent-color: var(--accent);
+  min-height: 2.75rem;
+}
+
+.capacity-page .calc-total, .capacity-page .calc-matrix {
+  border-radius: .95rem;
+}
+
+.capacity-page .calc-row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.capacity-page .calc-row.is-best span:first-child::after { content: none; }
+
+.capacity-page .calc-row [role="rowheader"] a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.capacity-page .calc-estimate {
+  display: block;
+  color: var(--accent);
+}
+
+.capacity-page .calc-options .button {
+  margin-top: 0;
+}
+
+.capacity-page .bundle-table {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: .95rem;
+}
+
+.capacity-page .bundle-head {
+  background: var(--surface);
+}
+
+.capacity-page .bundle-head + .bundle-row {
+  border-top: 1px solid var(--rule);
+}
+
+.capacity-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .35rem 1rem;
+  flex-wrap: wrap;
+}
+
+.capacity-page .capacity-section-heading h2 {
+  margin: 0;
+}
+
+.capacity-catalogue > .audience-note-line {
+  margin-block: .6rem 1.2rem;
+}
+
+.capacity-page .hw-lineup {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.25rem), 1fr));
+  gap: .8rem;
+}
+
+.capacity-page .hw-pick {
+  grid-template-rows: auto 1fr auto;
+  text-decoration: none;
+  padding: .75rem;
+  border-radius: .9rem;
+}
+
+.capacity-page .hw-pick-img {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: .65rem;
+  margin: 0 0 .3rem;
+}
+
+.capacity-page .hw-pick-img .shop-illustration-label {
+  position: absolute;
+  right: .35rem;
+  bottom: .35rem;
+  border-radius: .35rem;
+  padding: .2rem .35rem;
+  color: #f1ede8;
+  background: #14181b;
+  font-size: .65rem;
+  line-height: 1;
+}
+
+.capacity-catalogue #hardware-rental {
+  margin-top: 2.3rem;
+}
+
+.capacity-catalogue #hardware-rental h3 {
+  font-size: clamp(1.4rem, 2.3vw, 2rem);
+  margin-bottom: 1rem;
+}
+
+.capacity-other {
+  border: 1px solid var(--rule);
+  border-radius: .75rem;
+  padding-inline: .9rem;
+  background: var(--paper);
+}
+
+.capacity-catalogue .capacity-other {
+  margin-top: 1.35rem;
+}
+
+.capacity-other summary {
+  cursor: pointer;
+  padding-block: .72rem;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.capacity-other[open] > :last-child:not(summary) {
+  margin-block: 0 .85rem;
+}
+
+.capacity-other p {
+  color: var(--sub);
+}
+
+.capacity-page .capacity-explorer {
+  gap: .7rem;
+}
+
+.capacity-page .capacity-explorer h2 {
+  margin-bottom: .1rem;
+}
+
+.capacity-viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.capacity-page .v3d-box {
+  height: clamp(19rem, 35vw, 31rem);
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at 52% 40%, #414344, #1b2025 70%);
+}
+
+.capacity-viewer-controls {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: .75rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: clamp(.8rem, 2.1vw, 1.35rem);
+}
+
+.capacity-page .v3d-picks button {
+  min-height: 2.75rem;
+}
+
+.capacity-page .v3d-picks button[aria-pressed="true"] {
+  color: #211815;
+}
+
+.capacity-fallback {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.capacity-page :is([data-model3d="spark"] [data-model-preview="spark"],
+  [data-model3d="workstation"] [data-model-preview="workstation"],
+  [data-model3d="gpu-server"] [data-model-preview="gpu-server"],
+  [data-model3d="hgx"] [data-model-preview="hgx"],
+  [data-model3d="rack"] [data-model-preview="rack"]) {
+  display: block;
+}
+
+.capacity-page .v3d-box:has(canvas) .capacity-fallback,
+.capacity-page .v3d-box:not(:has(canvas)) .v3d-hint,
+.capacity-page .v3d-fallback::after,
+.capacity-page .v3d-box:not(:has(canvas)) .v3d-canvas {
+  display: none;
+}
+
+.capacity-page .v3d-box:is([data-model3d="spark"], [data-model3d="gpu-server"], [data-model3d="rack"]) .capacity-fallback {
+  object-fit: cover;
+}
+
+.capacity-viewer [data-model-link] {
+  display: none;
+}
+
+.capacity-viewer:has([data-model3d="spark"]) [data-model-link="spark"],
+.capacity-viewer:has([data-model3d="workstation"]) [data-model-link="workstation"],
+.capacity-viewer:has([data-model3d="gpu-server"]) [data-model-link="gpu-server"],
+.capacity-viewer:has([data-model3d="hgx"]) [data-model-link="hgx"],
+.capacity-viewer:has([data-model3d="rack"]) [data-model-link="rack"] {
+  display: inline-flex;
+}
+
+.capacity-film video {
+  display: block;
+  max-width: 100%;
+  width: min(100%, 54rem);
+  aspect-ratio: 16 / 9;
+  border-radius: .55rem;
+}
+
+:root:not(.js) .capacity-page :is(.v3d-picks, .calc-grid, .calc-result, .calc-table, #capacity-estimate-title) {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .capacity-page .gpu-calc .calc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .capacity-viewer {
+    grid-template-columns: 1fr;
+  }
+
+  .capacity-page .v3d-box {
+    height: clamp(14rem, 56vw, 24rem);
+  }
+}
+
+@media (max-width: 670px) {
+  .capacity-hero-grid, .capacity-choice-grid, .capacity-choice-grid--two {
+    grid-template-columns: 1fr;
+    gap: .75rem;
+  }
+
+  .capacity-hero h1 {
+    font-size: clamp(2rem, 8.5vw, 3.25rem);
+  }
+
+  .capacity-hero .actions {
+    margin-bottom: .55rem;
+  }
+
+  .capacity-hero figure img {
+    aspect-ratio: 2 / 1;
+  }
+
+  .capacity-page .hw-lineup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+  }
+
+  .capacity-page .hw-pick {
+    overflow-wrap: anywhere;
+    padding: .55rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .capacity-page .gpu-calc .calc-grid {
+    padding: .8rem;
+    gap: .7rem;
+  }
+
+  .capacity-page .gpu-calc select {
+    padding-inline-start: .5rem;
+    font-size: .88rem;
+  }
+
+  .capacity-page .calc-row {
+    padding-inline: .6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capacity-page :is(.hw-pick, .hw-pick-img img, .calc-bars i, .v3d-picks button) {
+    transition: none;
+  }
+
+  .capacity-page :is(.hw-pick:hover, .hw-pick:hover .hw-pick-img img) {
+    transform: none;
+  }
+}

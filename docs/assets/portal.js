@@ -34,10 +34,15 @@
   updateTabOrientation();
   mobileTabs.addEventListener('change', updateTabOrientation);
   tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => select(tab.dataset.ptTab));
+    tab.addEventListener('click', event => {
+      if (tab.getAttribute('aria-selected') === 'true') return;
+      app.classList.toggle('pt-pointer-change', event.detail > 0);
+      select(tab.dataset.ptTab);
+    });
     tab.addEventListener('keydown', event => {
       const arrows = mobileTabs.matches ? { ArrowRight: 1, ArrowLeft: -1 } : { ArrowDown: 1, ArrowUp: -1 };
       const step = arrows[event.key];
+      if (step || event.key === 'Home' || event.key === 'End') app.classList.remove('pt-pointer-change');
       if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
         select(tabs[event.key === 'Home' ? 0 : tabs.length - 1].dataset.ptTab, true);

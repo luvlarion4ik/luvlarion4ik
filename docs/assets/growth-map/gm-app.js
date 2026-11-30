@@ -730,13 +730,14 @@
   }
 
   async function shareURL(record, { limit = 6000, forceCompact = false, preserveActive = false } = {}) {
+    const publicMap = engine.publicRecord(record, catalog);
     const origin = location.origin + location.pathname;
     const linkTo = async item => origin + '#map=' + await encode(item);
     if (!forceCompact) {
-      const full = await linkTo(record);
+      const full = await linkTo(publicMap);
       if (full.length <= limit) return { url: full, shortened: false };
     }
-    const { variants: options, ...briefOnly } = record;
+    const { variants: options, ...briefOnly } = publicMap;
     const activeOnly = await linkTo({ ...briefOnly, compact: true, variants: { [record.active]: options[record.active] } });
     if (activeOnly.length <= limit || preserveActive) return { url: activeOnly, shortened: true };
     const onlyBrief = await linkTo({ ...briefOnly, compact: true });

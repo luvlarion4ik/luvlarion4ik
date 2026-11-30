@@ -5,14 +5,18 @@
   const t = JSON.parse(shop.dataset.labels);
   const tg = shop.dataset.tg;
   const key = 'devlarion-cart-v2';
+  const configKey = 'devlarion-shop-config';
   const items = [...shop.querySelectorAll('.shop-item')];
   const byId = Object.fromEntries(items.map(el => [el.dataset.id, el]));
   const grids = [...shop.querySelectorAll('[data-grid]')];
   const original = new Map(grids.map(g => [g, [...g.children]]));
   const $ = s => document.querySelector(s);
-  const fab = $('[data-shop-open]'), count = $('[data-shop-count]'), cart = $('#shop-cart'), scrim = $('[data-shop-scrim]');
+  const fab = $('[data-shop-open]'), count = $('[data-shop-count]'), cart = $('#shop-cart');
   const list = $('[data-shop-list]'), total = $('[data-shop-total]'), send = $('[data-shop-send]'), none = shop.querySelector('[data-none]');
   const search = shop.querySelector('[data-search]'), sort = shop.querySelector('[data-sort]');
+  const serviceFilter = shop.querySelector('[data-service-filter]');
+  const serviceControl = shop.querySelector('[data-service-control]');
+  const priceFilter = shop.querySelector('[data-price-filter]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const locale = t.lang === 'ru' ? 'ru-RU' : 'en-GB';
   const fmt = rub => new Intl.NumberFormat(locale, { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(rub);
@@ -25,10 +29,13 @@
   const optsOf = el => el._opts ??= JSON.parse(el.dataset.opts);
   const optTitle = (el, sel) => {
     const o = optsOf(el);
-    const labels = o.groups.map((g, i) => g.values.find(v => v.v === sel[i])?.label).filter(Boolean);
+    const allowed = o.allow[sel[0]] || {};
+    const labels = o.groups.map((g, i) =>
+      (!allowed[g.id] || allowed[g.id].includes(sel[i])) && g.values.find(v => v.v === sel[i])?.label
+    ).filter(Boolean);
     return labels.length === o.groups.length ? o.base + ' · ' + labels.join(' · ') : null;
   };
-  function pickOpt(el, group, value) {
+  function pickOpt(el, group, value, refresh = true) {
     const o = optsOf(el);
     const sel = el.dataset.cfg.split('|');
     sel[group] = value;
@@ -45,18 +52,39 @@
     el.dataset.title = optTitle(el, sel);
     const note = el.querySelector('[data-chip-note]');
     if (note && o.notes) note.textContent = o.notes[sel[0]] || '';
-    render();
+    if (refresh) render();
   }
   function info(line) {
-    const [id, k] = line.split(':'), el = byId[id];
+    const [id, k] = line.split(':'), el = Object.hasOwn(byId, id) ? byId[id] : null;
     if (!el) return null;
-    if (el.dataset.opts) return k ? { title: optTitle(el, k.split('|')), rub: 0, unit: el.dataset.unit } : null;
+    if (el.dataset.opts) {
+      const title = k && optTitle(el, k.split('|'));
+      return title ? { title, rub: 0, unit: el.dataset.unit } : null;
+    }
     if (!k) return el.dataset.configs ? null : { title: el.dataset.title, rub: +el.dataset.rub || 0, unit: el.dataset.unit };
     const c = cfgsOf(el)?.find(x => x.k === k);
     return c ? { title: c.title, rub: c.rub, unit: el.dataset.unit } : null;
   }
-  try { state = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
-  for (const id of Object.keys(state)) if (!info(id) || !(state[id] > 0)) delete state[id];
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || '{}');
+    if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+      state = Object.fromEntries(Object.entries(stored).flatMap(([id, value]) => {
+        const quantity = Number(value);
+        return info(id) && Number.isSafeInteger(quantity) && quantity > 0 ? [[id, Math.min(99, quantity)]] : [];
+      }));
+    }
+  } catch { /* A damaged draft starts with an empty basket. */ }
+  const selections = Object.create(null);
+  try {
+    for (const [id, choice] of Object.entries(JSON.parse(localStorage.getItem(configKey) || '{}') || {})) {
+      if (typeof choice === 'string' && info(id + ':' + choice)) selections[id] = choice;
+    }
+  } catch { /* Compatible defaults remain available. */ }
+
+  function rememberSelection(el) {
+    selections[el.dataset.id] = el.dataset.cfg;
+    try { localStorage.setItem(configKey, JSON.stringify(selections)); } catch {}
+  }
 
   const save = () => { try { localStorage.setItem(key, JSON.stringify(state)); } catch {} };
   const qty = () => Object.values(state).reduce((a, b) => a + b, 0);
@@ -74,19 +102,28 @@
       el.querySelector('[data-add]').hidden = q > 0;
     }
     const ids = Object.keys(state);
+    const focused = document.activeElement?.closest('[data-qty-action]');
     list.replaceChildren(...ids.map(id => {
       const it = info(id), q = state[id], rub = it.rub;
       const li = document.createElement('li');
+      li.dataset.line = id;
       const name = document.createElement('strong'); name.textContent = it.title;
       const price = document.createElement('small');
       price.textContent = rub ? t.from + ' ' + fmt(rub * q) + unitText(it.unit) + (q > 1 ? ' · ' + q + ' × ' + fmt(rub) : '') : t.request;
       const ctrl = document.createElement('div'); ctrl.className = 'shop-line-qty';
-      const mk = (txt, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
+      const mk = (txt, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.dataset.qtyAction = txt; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
       const out = document.createElement('output'); out.textContent = q;
       ctrl.append(mk('−', '−1', () => change(id, -1)), out, mk('+', '+1', () => change(id, 1)), mk('×', t.remove, () => change(id, -q)));
       li.append(name, price, ctrl);
       return li;
     }));
+    if (focused) {
+      const replacement = [...list.querySelectorAll('[data-qty-action]')].find(button =>
+        button.dataset.qtyAction === focused.dataset.qtyAction &&
+        button.closest('li').dataset.line === focused.closest('li').dataset.line
+      );
+      (replacement || cart.querySelector('[data-shop-close]')).focus({ preventScroll: true });
+    }
     if (!ids.length) { const li = document.createElement('li'); li.className = 'shop-empty'; li.textContent = t.empty; list.append(li); }
     const sums = { once: 0, month: 0, hour: 0 };
     let request = false;
@@ -95,7 +132,8 @@
     if (request) { const p = document.createElement('p'); p.className = 'shop-total-note'; p.textContent = t.onRequest; total.append(p); }
     const text = t.greeting + '\n' + ids.map(id => '• ' + info(id).title + (state[id] > 1 ? ' × ' + state[id] : '')).join('\n');
     send.href = tg + (tg.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
-    send.toggleAttribute('aria-disabled', !ids.length);
+    send.setAttribute('aria-disabled', String(!ids.length));
+    send.toggleAttribute('inert', !ids.length);
   }
 
   function fly(from) {
@@ -111,9 +149,9 @@
       { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
       { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5 - 80}px)) scale(.8)`, opacity: 1, offset: .5 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3)`, opacity: .4 },
-    ], { duration: 700, easing: 'cubic-bezier(.45,0,.3,1)' }).onfinish = () => {
+    ], { duration: 380, easing: 'cubic-bezier(.23,1,.32,1)' }).onfinish = () => {
       dot.remove();
-      fab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+      count.animate([{ transform:'scale(.92)' }, { transform:'scale(1)' }], { duration:140, easing:'cubic-bezier(.23,1,.32,1)' });
     };
   }
 
@@ -125,7 +163,7 @@
     save(); render();
   }
 
-  function select(el, k) {
+  function select(el, k, refresh = true) {
     const c = cfgsOf(el).find(x => x.k === k);
     if (!c) return;
     el.dataset.cfg = k; el.dataset.rub = c.rub; el.dataset.title = c.title;
@@ -142,11 +180,17 @@
     const row = el.querySelector('.shop-foot .audience-price');
     if (row) {
       // Конфигурации без цены (1–2 ТБ и т. п.) показываем «по запросу», остальные — «от …».
-      row._html ??= row.innerHTML;
-      if (c.rub == null) { row.textContent = t.request.charAt(0).toUpperCase() + t.request.slice(1); delete el.dataset.rub; }
-      else {
-        if (!row.querySelector('[data-region-price]')) row.innerHTML = row._html;
-        const span = row.querySelector('[data-region-price]');
+      if (c.rub == null) {
+        row.textContent = t.request.charAt(0).toUpperCase() + t.request.slice(1);
+        row.removeAttribute('data-region-price-row');
+        delete el.dataset.rub;
+      } else {
+        let span = row.querySelector('[data-region-price]');
+        if (!span) {
+          span = document.createElement('span');
+          row.replaceChildren(t.from + ' ', span, unitText(el.dataset.unit));
+        }
+        row.setAttribute('data-region-price-row', '');
         span.dataset.regionPrice = c.rub;
         const r = window.devlarionRegion;
         span.textContent = r && r.currency && r.rate && r.currency !== 'RUB'
@@ -154,34 +198,44 @@
           : fmt(c.rub);
       }
     }
-    render();
-    if (sort.value !== 'default') apply();
+    if (refresh) {
+      render();
+      if (sort.value !== 'default') apply();
+    }
   }
 
   function apply() {
     const q = search.value.trim().toLowerCase();
     let shown = 0;
     for (const el of items) {
-      const okCat = filter === 'all' || el.dataset.cat === filter;
+      const group = el.closest('[data-grid]').dataset.grid;
+      let okCat = filter === 'all' || el.dataset.cat === filter;
+      if (filter === 'hw') okCat = el.dataset.cat.startsWith('hw-') && el.dataset.cat !== 'hw-rent';
+      if (filter === 'order') okCat = group === 'svc-order';
+      if (filter === 'svc' && serviceFilter?.value) okCat = group === serviceFilter.value;
       const okText = !q || el.textContent.toLowerCase().includes(q);
-      el.hidden = !(okCat && okText);
+      const okPrice = !priceFilter?.value || el.dataset.pricing.split(' ').includes(priceFilter.value);
+      el.hidden = !(okCat && okText && okPrice);
       if (!el.hidden) shown++;
     }
     for (const g of grids) {
       const kids = original.get(g);
       const sorted = sort.value === 'default' ? kids : [...kids].sort((a, b) => {
-        const cmp = el => (+el.dataset.rub || Infinity) * (el.dataset.unit === 'hour' ? 720 : 1);
+        const cmp = el => +el.dataset.rub || Infinity;
         const pa = cmp(a), pb = cmp(b);
-        return sort.value === 'asc' ? pa - pb : (pb === Infinity ? -1 : pa === Infinity ? 1 : pb - pa);
+        if (pa === pb) return 0;
+        if (!Number.isFinite(pa)) return 1;
+        if (!Number.isFinite(pb)) return -1;
+        return sort.value === 'asc' ? pa - pb : pb - pa;
       });
-      g.append(...sorted);
+      if (sorted.some((item, index) => item !== g.children[index])) g.append(...sorted);
       const any = kids.some(k => !k.hidden);
       g.hidden = !any;
       shop.querySelector(`[data-group="${g.dataset.grid}"]`).hidden = !any;
     }
     for (const sec of shop.querySelectorAll('[data-section]')) sec.hidden = ![...sec.querySelectorAll('[data-grid]')].some(g => !g.hidden);
     none.hidden = shown > 0;
-    none.textContent = t.none;
+    none.querySelector('p').textContent = shown ? '' : t.none;
   }
 
   shop.addEventListener('click', event => {
@@ -190,7 +244,10 @@
     else if (event.target.closest('[data-inc]')) change(keyOf(item), 1);
     else if (event.target.closest('[data-dec]')) change(keyOf(item), -1);
     const opt = event.target.closest('[data-opt]');
-    if (opt && item) pickOpt(item, +opt.dataset.opt, opt.dataset.val);
+    if (opt && item && !opt.hidden) {
+      pickOpt(item, +opt.dataset.opt, opt.dataset.val);
+      rememberSelection(item);
+    }
     const chip = event.target.closest('[data-chip]'), pickCfg = event.target.closest('[data-pick-cfg]');
     if (chip && item) {
       // Новый чип: оставляем ту же память и SSD, если такая есть, иначе первую конфигурацию чипа.
@@ -198,54 +255,98 @@
       const same = list.filter(c => c.chip === chip.dataset.chip);
       const label = c => c.title.slice(c.title.indexOf(' · '));
       select(item, (same.find(c => label(c) === label(now)) || same[0]).k);
-    } else if (pickCfg && item) select(item, pickCfg.dataset.pickCfg);
+      rememberSelection(item);
+    } else if (pickCfg && item && !pickCfg.hidden) {
+      select(item, pickCfg.dataset.pickCfg);
+      rememberSelection(item);
+    }
     const f = event.target.closest('[data-filter]');
     if (f) {
       filter = f.dataset.filter;
+      if (serviceControl) serviceControl.hidden = filter !== 'svc';
+      if (serviceFilter && filter !== 'svc') serviceFilter.value = '';
       for (const b of shop.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', String(b === f));
       apply();
     }
   });
   search.addEventListener('input', apply);
   sort.addEventListener('change', apply);
+  serviceFilter?.addEventListener('change', apply);
+  priceFilter?.addEventListener('change', apply);
 
-  let lastFocus = null;
-  function open(on) {
-    cart.hidden = !on;
-    scrim.hidden = !on;
-    fab.setAttribute('aria-expanded', String(on));
-    document.documentElement.classList.toggle('shop-locked', on);
-    if (on) { lastFocus = document.activeElement; cart.querySelector('[data-shop-close]').focus(); }
-    else lastFocus?.focus();
-  }
-  fab.addEventListener('click', () => open(cart.hidden));
-  scrim.addEventListener('click', () => open(false));
-  $('[data-shop-close]').addEventListener('click', () => open(false));
+  shop.querySelector('[data-reset-filters]').addEventListener('click', () => {
+    search.value = '';
+    sort.value = 'default';
+    if (priceFilter) priceFilter.value = '';
+    shop.querySelector('[data-filter="all"]').click();
+    search.focus();
+  });
+
+  fab.addEventListener('click', () => {
+    if (cart.open) return;
+    cart.showModal();
+    fab.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('shop-locked');
+  });
+  cart.addEventListener('close', () => {
+    fab.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('shop-locked');
+    fab.focus({ preventScroll: true });
+  });
+  cart.addEventListener('click', event => {
+    if (event.target !== cart) return;
+    const bounds = cart.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) cart.close();
+  });
+  $('[data-shop-close]').addEventListener('click', () => cart.close());
   $('[data-shop-clear]').addEventListener('click', () => { state = {}; save(); render(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !cart.hidden) open(false); });
   send.addEventListener('click', e => { if (!qty()) e.preventDefault(); });
   const saveBtn = $('[data-shop-save]'), status = $('[data-shop-status]');
-  saveBtn.addEventListener('click', async () => {
+  saveBtn?.addEventListener('click', async () => {
     if (!qty()) { status.textContent = t.empty; return; }
     const lines = Object.keys(state).map(id => '• ' + info(id).title + (state[id] > 1 ? ' × ' + state[id] : '')).join('\n');
+    const text = 'Позиции для расчёта:\n' + lines;
+    if (text.length > 3000) {
+      status.textContent = t.lang === 'ru' ? 'Подборка слишком длинная. Уберите часть позиций перед отправкой.' : 'This list is too long. Remove a few items before sending it.';
+      return;
+    }
     saveBtn.disabled = true; status.textContent = '';
     try {
-      const r = await fetch('/account/api/requests', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Заказ из магазина', text: 'Состав заказа:\n' + lines }) });
-      if (r.status === 401) { status.innerHTML = ''; const a = document.createElement('a'); a.href = '/account/'; a.textContent = t.open; status.append(t.login + ' ', a); return; }
+      const r = await fetch(saveBtn.dataset.shopSave, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Смета по подборке из каталога', text }) });
+      if (r.status === 401) { status.innerHTML = ''; const a = document.createElement('a'); a.href = shop.dataset.account; a.textContent = t.open; status.append(t.login + ' ', a); return; }
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || '');
+      if (!r.ok || typeof data.project?.id !== 'string') throw new Error(data.error || '');
       status.textContent = t.saved; state = {}; save(); render();
     } catch (err) { status.textContent = err.message || t.login; } finally { saveBtn.disabled = false; }
   });
 
-  // Переход по ссылке #id подсвечивает товар.
-  const target = location.hash && byId[decodeURIComponent(location.hash.slice(1))];
-  if (target) {
+  let highlighted;
+  function highlightItem() {
+    let key;
+    try { key = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = Object.hasOwn(byId, key) ? byId[key] : null;
+    if (!target) return;
+    highlighted?.classList.remove('shop-focus');
+    highlighted = target;
+    if (target.hidden) shop.querySelector('[data-reset-filters]').click();
     target.scrollIntoView({ block: 'center' });
     target.classList.add('shop-focus');
     setTimeout(() => target.classList.remove('shop-focus'), 2400);
   }
-  for (const el of items) if (el.dataset.opts) pickOpt(el, 0, el.dataset.cfg.split('|')[0]);
+  addEventListener('hashchange', highlightItem);
+  highlightItem();
+  for (const el of items) {
+    const id = el.dataset.id;
+    const legacy = Object.keys(state).findLast(key => key.startsWith(id + ':'));
+    const choice = selections[id] || legacy?.slice(id.length + 1);
+    if (el.dataset.opts) {
+      if (choice) el.dataset.cfg = choice;
+      pickOpt(el, 0, el.dataset.cfg.split('|')[0], false);
+    } else if (el.dataset.configs && choice) {
+      select(el, choice, false);
+    }
+  }
   render();
   apply();
 })();
@@ -277,16 +378,17 @@
   const ru = box.dataset.lang === 'ru';
   const f = n => Math.round(n).toLocaleString(ru ? 'ru-RU' : 'en-GB');
   const gb = n => (n < 10 ? n.toFixed(1) : f(n)) + (ru ? ' ГБ' : ' GB');
-  // name, memory per unit (GB), price per unit, max units in one system, unit word, kind
+  // Catalogue ID, name, memory per unit, price per unit and illustrative grouping limit.
   const options = [
-    [ru ? 'ИИ-станция RTX 5090' : 'RTX 5090 workstation', 32, 1490000, 1, 'buy'],
-    ['DGX Spark', 128, 939000, 2, 'buy'],
-    [ru ? 'Станция RTX PRO 6000' : 'RTX PRO 6000 workstation', 96, 3150000, 1, 'buy'],
-    [ru ? 'Сервер 4× RTX PRO 6000' : '4× RTX PRO 6000 server', 384, 12300000, 4, 'buy'],
-    ['HGX 8× H200', 1128, 68900000, 4, 'buy'],
-    [ru ? 'Аренда H100 80 ГБ' : 'Rent H100 80 GB', 80, 640 * 720, 16, 'rent'],
-    [ru ? 'Аренда H200 141 ГБ' : 'Rent H200 141 GB', 141, 770 * 720, 16, 'rent'],
+    ['rtx5090-ws', ru ? 'ИИ-станция RTX 5090' : 'RTX 5090 workstation', 32, 1490000, 1, 'buy'],
+    ['dgx-spark', 'DGX Spark', 128, 939000, 2, 'buy'],
+    ['rtx-pro-ws', ru ? 'Станция RTX PRO 6000' : 'RTX PRO 6000 workstation', 96, 3150000, 1, 'buy'],
+    ['rtx-pro-server', ru ? 'Сервер 4× RTX PRO 6000' : '4× RTX PRO 6000 server', 384, 12300000, 4, 'buy'],
+    ['hgx-h200', 'HGX 8× H200', 1128, 68900000, 4, 'buy'],
+    ['rent-h100', ru ? 'Аренда H100 80 ГБ' : 'Rent H100 80 GB', 80, 640 * 720, 16, 'rent'],
+    ['rent-h200', ru ? 'Аренда H200 141 ГБ' : 'Rent H200 141 GB', 141, 770 * 720, 16, 'rent'],
   ];
+  const singleMemory = new Set(['rtx5090-ws', 'dgx-spark', 'rtx-pro-ws']);
   const form = box.querySelector('form');
   const $ = s => box.querySelector(s);
   function need(p, q, ctx, users) {
@@ -316,26 +418,50 @@
       return el;
     }));
     let best = null;
-    const rows = options.map(([name, mem, price, max, kind]) => {
+    const rows = options.map(([id, name, mem, price, max, kind]) => {
       const units = Math.ceil(r.total / (mem * 0.9));
       const ok = units <= max;
       const cost = units * price;
-      if (ok && kind === 'buy' && (!best || cost < best.cost)) best = { name, cost };
-      return { name, mem, units, ok, cost, kind };
+      if (ok && units === 1 && singleMemory.has(id) && (!best || cost < best.cost)) best = { id, cost };
+      return { id, name, mem, units, ok, cost, kind };
     });
     $('[data-options]').replaceChildren(...[{ head: true }, ...rows].map(o => {
       const row = document.createElement('div');
-      row.className = 'calc-row' + (o.head ? ' calc-head' : '') + (!o.head && !o.ok ? ' is-no' : '') + (!o.head && best && o.name === best.name ? ' is-best' : '');
+      const featured = !o.head && best?.id === o.id;
+      row.className = 'calc-row' + (o.head ? ' calc-head' : '') + (!o.head && !o.ok ? ' is-no' : '') + (featured ? ' is-best' : '');
       row.setAttribute('role', 'row');
       const cells = o.head ? (ru ? ['Вариант', 'Память', 'Количество', 'Стоимость'] : ['Option', 'Memory', 'Units needed', 'Cost'])
         : [o.name, gb(o.mem) + (ru ? ' на устройство' : ' each'), o.ok ? o.units + (ru ? ' шт.' : ' unit' + (o.units > 1 ? 's' : '')) : (ru ? 'Нужен кластер' : 'Cluster required'),
            o.ok ? (o.kind === 'rent' ? (ru ? 'от ' : 'from ') + f(o.cost) + (ru ? ' ₽/мес.' : ' RUB/month') : (ru ? 'от ' : 'from ') + f(o.cost) + ' ₽') : '—'];
-      cells.forEach((c, i) => { const s = document.createElement('span'); s.setAttribute('role', o.head ? 'columnheader' : i ? 'cell' : 'rowheader'); s.textContent = c; row.append(s); });
+      cells.forEach((c, i) => {
+        const cell = document.createElement('span');
+        cell.setAttribute('role', o.head ? 'columnheader' : i ? 'cell' : 'rowheader');
+        if (o.head || i) {
+          cell.textContent = c;
+        } else {
+          const link = document.createElement('a');
+          link.href = (box.dataset.calcShop || '/shop/') + '#' + o.id;
+          link.textContent = c;
+          cell.append(link);
+          if (featured) {
+            const badge = document.createElement('small');
+            badge.className = 'calc-estimate';
+            badge.textContent = ru ? 'Минимум для одного устройства' : 'Lowest single-device estimate';
+            cell.append(badge);
+          }
+        }
+        row.append(cell);
+      });
       return row;
     }));
-    const tg = document.querySelector('a[href*="t.me/"]')?.href.split('?')[0] || '#';
-    const model = form.m.selectedOptions[0].textContent, quant = form.q.selectedOptions[0].textContent.split(' — ')[0];
-    $('[data-calc-link]').href = tg + '?text=' + encodeURIComponent((ru ? 'Здравствуйте! Хочу обсудить подбор оборудования для ' : 'Hello! I’d like advice on hardware for ') + model + ', ' + quant + ', ' + users + (ru ? ' польз., ~' : ' users, ~') + gb(r.total) + (best ? (ru ? '. Вариант из расчёта: ' : '. Suggested option: ') + best.name : '') + '.');
+    const contact = $('[data-calc-contact]');
+    if (contact) {
+      const url = new URL(contact.href);
+      const model = form.m.selectedOptions[0].textContent, quant = form.q.selectedOptions[0].textContent.split(' — ')[0];
+      const text = (ru ? 'Здравствуйте! Хочу обсудить подбор оборудования для ' : 'Hello! I’d like advice on hardware for ') + model + ', ' + quant + ', ' + users + (ru ? ' польз., ~' : ' users, ~') + gb(r.total) + '.';
+      url.searchParams.set('text', text);
+      $('[data-calc-link]').href = url.href;
+    }
   }
   form.addEventListener('input', calc);
   form.addEventListener('change', calc);
@@ -389,23 +515,49 @@
   const shop = document.querySelector('[data-shop]');
   if (!shop) return;
   const ru = document.documentElement.lang === 'ru';
-  let dlg, items = [], idx = 0, current = null;
+  let dlg, items = [], idx = 0, current = null, trigger = null;
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'pd';
-    dlg.innerHTML = `<div class="pd-card"><button type="button" class="pd-close" aria-label="${ru ? 'Закрыть' : 'Close'}">×</button>
+    dlg.setAttribute('aria-labelledby', 'shop-product-title');
+    dlg.innerHTML = `<button type="button" class="pd-close" aria-label="${ru ? 'Закрыть' : 'Close'}">×</button><div class="pd-card">
       <div class="pd-gallery"><div class="pd-main"><img alt=""><span class="pd-credit"></span><button type="button" class="pd-nav pd-prev" aria-label="${ru ? 'Предыдущее фото' : 'Previous'}">‹</button><button type="button" class="pd-nav pd-next" aria-label="${ru ? 'Следующее фото' : 'Next'}">›</button></div><div class="pd-thumbs"></div></div>
-      <div class="pd-info"><h2 class="pd-title"></h2><p class="pd-text"></p><ul class="shop-specs pd-specs"></ul><dl class="pd-more"></dl><div class="pd-price"></div><div class="pd-actions"></div></div></div>`;
+      <div class="pd-info">
+        <h2 class="pd-title" id="shop-product-title"></h2>
+        <p class="pd-text"></p>
+        <div class="pd-config"></div>
+        <div class="pd-price" aria-live="polite"></div>
+        <div class="pd-actions"></div>
+        <p class="pd-status" role="status" hidden></p>
+        <details class="shop-more pd-detail"><summary>${ru ? 'Характеристики и поставка' : 'Specifications and supply'}</summary>
+          <ul class="shop-specs pd-specs"></ul><dl class="pd-more"></dl>
+        </details>
+      </div></div>`;
     document.body.append(dlg);
     dlg.querySelector('.pd-close').onclick = () => dlg.close();
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => trigger?.focus({ preventScroll: true }));
     dlg.querySelector('.pd-prev').onclick = () => show(idx - 1);
     dlg.querySelector('.pd-next').onclick = () => show(idx + 1);
-    dlg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') show(idx - 1); if (e.key === 'ArrowRight') show(idx + 1); });
+    dlg.addEventListener('keydown', e => {
+      if (!e.target.closest('.pd-gallery')) return;
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
     let x0 = null;
     const main = dlg.querySelector('.pd-main');
     main.addEventListener('pointerdown', e => { x0 = e.clientX; });
     main.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) show(idx + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+    main.addEventListener('pointercancel', () => { x0 = null; });
+    const config = dlg.querySelector('.pd-config');
+    config.addEventListener('click', event => {
+      const picked = event.target.closest('button');
+      const index = [...config.querySelectorAll('button')].indexOf(picked);
+      if (index < 0) return;
+      current.querySelectorAll('.shop-config button')[index]?.click();
+      syncConfig();
+    });
+    document.addEventListener('devlarion:regionchange', () => { if (dlg.open) syncConfig(); });
   }
   function show(i) {
     if (!items.length) return;
@@ -414,33 +566,69 @@
     img.classList.remove('pd-in'); void img.offsetWidth;
     img.src = items[idx][0]; img.alt = current.dataset.title;
     img.classList.add('pd-in');
-    dlg.querySelector('.pd-credit').textContent = items[idx][1] ? (ru ? 'Фото: ' : 'Photo: ') + items[idx][1] : '';
+    const manufacturer = items[idx][1];
+    dlg.querySelector('.pd-credit').textContent = manufacturer ? (ru ? 'Фото: ' : 'Photo: ') + manufacturer : (ru ? 'Иллюстрация' : 'Illustration');
     dlg.querySelectorAll('.pd-thumbs button').forEach((b, n) => b.setAttribute('aria-current', String(n === idx)));
   }
+  function syncConfig() {
+    dlg.querySelector('.pd-title').textContent = current.dataset.title;
+    dlg.querySelector('.pd-main img').alt = current.dataset.title;
+    const sourceButtons = current.querySelectorAll('.shop-config button');
+    dlg.querySelectorAll('.pd-config button').forEach((button, i) => {
+      button.hidden = sourceButtons[i].hidden;
+      button.setAttribute('aria-pressed', sourceButtons[i].getAttribute('aria-pressed'));
+    });
+    const note = dlg.querySelector('.pd-config [data-chip-note]');
+    if (note) note.textContent = current.querySelector('.shop-config [data-chip-note]').textContent;
+    const price = [...current.querySelectorAll('.shop-foot .audience-price, .shop-foot .shop-market:not([hidden])')];
+    dlg.querySelector('.pd-price').replaceChildren(...price.map(el => el.cloneNode(true)));
+    const count = current.querySelector('[data-count]').textContent;
+    const add = dlg.querySelector('[data-pd-add]');
+    const inBasket = current.hasAttribute('data-in-cart');
+    add.textContent = inBasket ? (ru ? 'Добавить ещё' : 'Add another') : (ru ? 'В корзину' : 'Add to basket');
+    const status = dlg.querySelector('.pd-status');
+    status.hidden = !inBasket;
+    status.textContent = inBasket ? (ru ? 'В корзине: ' : 'In basket: ') + count : '';
+  }
+
   function open(card) {
     if (!dlg) build();
     current = card;
+    trigger = card.querySelector('[data-open-product]');
     items = JSON.parse(card.dataset.gallery || '[]');
-    dlg.querySelector('.pd-title').textContent = card.dataset.title;
     dlg.querySelector('.pd-text').textContent = card.querySelector('.shop-text')?.textContent || '';
-    dlg.querySelector('.pd-specs').innerHTML = card.querySelector('.shop-specs')?.innerHTML || '';
-    dlg.querySelector('.pd-more').innerHTML = card.querySelector('.shop-more dl')?.innerHTML || '';
-    dlg.querySelector('.pd-price').innerHTML = (card.querySelector('.audience-price')?.outerHTML || '') + (card.querySelector('.shop-market')?.outerHTML || '') + (card.querySelector('.shop-quote')?.outerHTML || '');
+    dlg.querySelector('.pd-detail').open = false;
+    dlg.querySelector('.pd-specs').replaceChildren(...[...card.querySelectorAll('.shop-specs > li')].map(el => el.cloneNode(true)));
+    dlg.querySelector('.pd-more').replaceChildren(...[...card.querySelectorAll('.shop-more dl > div')].map(el => el.cloneNode(true)));
+    const config = card.querySelector('.shop-config');
+    dlg.querySelector('.pd-config').replaceChildren(...(config ? [config.cloneNode(true)] : []));
     const actions = dlg.querySelector('.pd-actions');
     actions.replaceChildren();
-    const add = document.createElement('button'); add.type = 'button'; add.className = 'button'; add.textContent = ru ? 'В корзину' : 'Add to basket';
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'button'; add.dataset.pdAdd = '';
     add.onclick = () => {
       card.querySelector(card.hasAttribute('data-in-cart') ? '[data-inc]' : '[data-add]')?.click();
-      add.textContent = ru ? 'Добавлено' : 'Added';
+      syncConfig();
     };
     actions.append(add);
     const m3d = card.querySelector('[data-open3d]');
     if (m3d) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = m3d.textContent; b.onclick = () => { dlg.close(); m3d.click(); }; actions.append(b); }
     const thumbs = dlg.querySelector('.pd-thumbs');
-    thumbs.replaceChildren(...items.map((it, n) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<img alt="" loading="lazy">'; b.firstChild.src = it[0]; b.onclick = () => show(n); return b; }));
+    thumbs.replaceChildren(...items.map((it, n) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', ru ? `Изображение ${n + 1} из ${items.length}` : `Image ${n + 1} of ${items.length}`);
+      const image = document.createElement('img');
+      image.alt = '';
+      image.loading = 'lazy';
+      image.src = it[0];
+      button.append(image);
+      button.onclick = () => show(n);
+      return button;
+    }));
     dlg.querySelectorAll('.pd-nav').forEach(b => { b.hidden = items.length < 2; });
     dlg.showModal();
     show(0);
+    syncConfig();
   }
   shop.addEventListener('click', e => {
     const t = e.target.closest('[data-open-product], .shop-art');

@@ -1,4 +1,5 @@
 import { esc } from './site.mjs';
+import { portalBotLink } from './profile.mjs';
 
 // Страница «Личный кабинет». Кабинет — отдельное приложение, поэтому до его запуска страница
 // честно называется предпросмотром, а вход включается одной строкой в content/site.json:
@@ -17,34 +18,7 @@ export function portalLoginLink(lang, portal, tg, classes = 'button') {
   return `<a class="${classes}" href="${esc(tg + (tg.includes('?') ? '&' : '?') + 'text=' + text)}" data-goal="portal_waitlist">${ru ? 'Запросить доступ' : 'Request access'}</a>`;
 }
 
-// Небольшие анимированные иллюстрации для пустых состояний и первого экрана.
-const art = {
-  repo: `<svg class="pt-art" viewBox="0 0 180 120" aria-hidden="true">
-    <path class="draw" pathLength="1" d="M40 14V106"/>
-    <path class="draw d2" pathLength="1" d="M40 38C40 58 94 46 94 68V80C94 98 40 86 40 96"/>
-    <circle class="node" style="--i:0" cx="40" cy="14" r="7"/><circle class="node" style="--i:1" cx="40" cy="38" r="7"/>
-    <circle class="node" style="--i:2" cx="94" cy="68" r="7"/><circle class="node" style="--i:3" cx="40" cy="96" r="7"/>
-    <rect class="tag" style="--i:1" x="108" y="30" width="52" height="11" rx="5.5"/><rect class="tag" style="--i:2" x="108" y="62" width="40" height="11" rx="5.5"/><rect class="tag" style="--i:3" x="62" y="92" width="60" height="11" rx="5.5"/>
-    <circle class="pulse" cx="40" cy="14" r="4"/></svg>`,
-  docs: `<svg class="pt-art" viewBox="0 0 180 120" aria-hidden="true">
-    <g class="doc doc--a"><path class="draw" pathLength="1" d="M26 18h50l14 14v70H26Z"/><path class="draw d2" pathLength="1" d="M76 18v14h14"/>
-      <path class="line" d="M38 50h38M38 62h46M38 74h30"/></g>
-    <g class="doc doc--b"><path class="draw d2" pathLength="1" d="M82 28h50l14 14v70H82Z"/><path class="draw d3" pathLength="1" d="M132 28v14h14"/>
-      <path class="line" d="M94 60h38M94 72h46"/>
-      <circle class="stamp" cx="124" cy="94" r="12"/><path class="tick" pathLength="1" d="M118 94l4.5 4.5L131 89"/></g></svg>`,
-  chat: `<svg class="pt-art" viewBox="0 0 180 120" aria-hidden="true">
-    <rect class="bubble" style="--i:0" x="20" y="16" width="86" height="28" rx="12"/><path class="line" d="M32 30h50"/>
-    <rect class="bubble bubble--me" style="--i:1" x="70" y="52" width="90" height="28" rx="12"/><path class="line line--me" d="M82 66h58"/>
-    <rect class="bubble" style="--i:2" x="20" y="88" width="62" height="24" rx="12"/>
-    <circle class="dot" style="--i:0" cx="38" cy="100" r="3"/><circle class="dot" style="--i:1" cx="51" cy="100" r="3"/><circle class="dot" style="--i:2" cx="64" cy="100" r="3"/></svg>`,
-  orbit: `<svg class="pt-orbits" viewBox="0 0 400 400" aria-hidden="true">
-    <circle class="ring ring--1" cx="200" cy="200" r="86"/><circle class="ring ring--2" cx="200" cy="200" r="132"/><circle class="ring ring--3" cx="200" cy="200" r="178"/>
-    <g class="spin spin--1"><circle class="sat" cx="286" cy="200" r="6"/></g>
-    <g class="spin spin--2"><circle class="sat sat--hollow" cx="200" cy="68" r="7"/></g>
-    <g class="spin spin--3"><circle class="sat" cx="22" cy="200" r="5"/><circle class="sat sat--hollow" cx="378" cy="200" r="4"/></g></svg>`,
-};
-
-export function renderPortalPage(lang, { home, tg, icons, portal, referral, alternate: alt }) {
+export function renderPortalPage(lang, { home, tg, icons, portal, referral, studio, alternate: alt }) {
   const ru = lang === 'ru';
   const l = (a, b) => ru ? a : b;
   const { open, url } = portalState(portal);
@@ -55,10 +29,10 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
   };
   const authLink = mode => portalUrlWith('mode', mode);
   const resetUrl = open ? authLink('reset') : '';
-  const studioUrl = open ? portalUrlWith('studio', '1') : 'https://studio.devlarion.ru/';
+  const studioUrl = open ? portalUrlWith('studio', '1') : studio;
   const actions = `<div class="actions">${portalLoginLink(lang, portal, tg)}
     ${open ? `<a class="ghost" href="${authLink('register')}" data-goal="portal_register">${l('Создать аккаунт', 'Create an account')}</a>` : ''}
-    <a class="ghost" href="${home}#quiz">${l('Рассчитать проект', 'Estimate a project')}</a>
+    <a class="ghost" href="#portal-demo">${l('Открыть демо', 'Open the demo')}</a>
   </div>`;
   const cap = referral?.cap ?? 15;
 
@@ -100,16 +74,13 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
   const thumbDown = thumb.replace('aria-hidden="true"', 'aria-hidden="true" style="transform:scaleY(-1)"');
 
   const mock = `<div class="pt-mode" role="group" aria-label="${l('Режим демонстрации', 'Demo mode')}">
-      <span>${l('Пример для', 'Preview for')}</span>
-      <button type="button" aria-pressed="true" data-pt-mode="new">${l('Новый клиент', 'New client')}</button>
-      <button type="button" aria-pressed="false" data-pt-mode="active">${l('Проект в работе', 'Project in progress')}</button>
+      <button type="button" aria-pressed="true" data-pt-mode="active">${l('Проект в работе', 'Project in progress')}</button>
+      <button type="button" aria-pressed="false" data-pt-mode="new">${l('Новый клиент', 'New client')}</button>
     </div>
-  <div class="pt-app" data-pt-app data-state="new" role="group" aria-label="${l('Демонстрация личного кабинета', 'Client portal demo')}">
+  <div class="pt-app ym-hide-content" data-pt-app data-state="active" role="group" aria-label="${l('Демонстрация личного кабинета', 'Client portal demo')}">
     <div class="pt-topbar">
       <div class="pt-brand"><devlarion-logo variant="mark" height="22" aria-hidden="true"></devlarion-logo><strong>${l('Кабинет', 'Portal')}</strong></div>
-      <span class="pt-project-label"><span data-only="new">${l('Проекта пока нет', 'No project yet')}</span><span data-only="active">${l('Сайт и ИИ-ассистент для заявок', 'Website and enquiry assistant')}</span></span>
-      <span class="pt-demo-badge">${l('Демо-данные', 'Demo data')}</span>
-      <span class="pt-avatar" aria-hidden="true">${l('АК', 'AK')}</span>
+      <span class="pt-demo-badge">${l('Демо', 'Demo')}</span>
     </div>
     <div class="pt-body">
       <div class="pt-rail" role="tablist" aria-orientation="vertical" aria-label="${l('Разделы кабинета', 'Portal sections')}">
@@ -137,16 +108,15 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
               <p>${l('Отправьте черновик в Telegram. Менеджер ответит в рабочие часы.', 'Send the draft in Telegram. A manager will reply during working hours.')}</p>
               <div class="pt-actions"><a class="pt-btn pt-btn--primary" data-pt-telegram data-base="${esc(tg)}" href="${esc(tg)}" target="_blank" rel="noopener">${l('Открыть Telegram', 'Open Telegram')}</a><button type="button" class="pt-btn" data-pt-go="support">${l('Демо-чат', 'Chat demo')}</button><button type="button" class="pt-btn" data-pt-edit-request>${l('Изменить заявку', 'Edit request')}</button></div>
             </article>
-            <article class="pt-card pt-hint-card"><div class="pt-empty-mark"><devlarion-logo variant="mark" height="46" view aria-hidden="true"></devlarion-logo><span class="ring"></span><span class="ring r2"></span></div>
+            <article class="pt-card pt-hint-card">
               <div><strong>${l('Когда откроется доступ к проекту', 'When you can access your project')}</strong><p>${l('После согласования заявки и договора менеджер подключит проект к аккаунту. Здесь появятся этапы, версии, счета и контакты куратора.', 'After you agree on the brief and contract, a manager will link the project to your account. You’ll see the stages, versions, invoices and your project contact.')}</p></div></article>
           </div>
 
           <div data-only="active">
-            <header><h3>${l('Сайт и ИИ-ассистент для заявок', 'Website and enquiry assistant')}</h3><p>${l('Этап «Разработка» · следующий срок 28 ноября', 'Stage “Build” · next deadline 28 November')}</p></header>
+            <header><h3>${l('Сайт и ИИ-ассистент для заявок', 'Website and enquiry assistant')}</h3><p>${l('Этап «Разработка» · на согласовании версия 2', 'Build stage · version 2 ready for review')}</p></header>
             <ol class="pt-stages" aria-label="${l('Этапы проекта', 'Project stages')}">${stageList}</ol>
             <div class="pt-grid">
               <article class="pt-card pt-card--action">
-                <small>${l('Ждём вашего решения', 'Waiting for your decision')}</small>
                 <strong data-pt-action-title>${l('Согласовать версию 2', 'Approve version 2')}</strong>
                 <p data-pt-action-text>${l('Главная страница и форма заявки. После согласования запускаем подключение ассистента.', 'Home page and enquiry form. Once approved, we start connecting the assistant.')}</p>
                 <button type="button" class="pt-btn pt-btn--primary" data-pt-go="versions">${l('Открыть версию', 'Open version')}</button>
@@ -170,13 +140,12 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
 
         <section class="pt-panel" role="tabpanel" id="pt-panel-versions" aria-labelledby="pt-tab-versions" hidden>
           <header><h3>${l('Материалы и версии', 'Materials and versions')}</h3><p>${l('В истории видно, кто и когда согласовал версию или запросил правки.', 'See who approved a version or requested changes, and when.')}</p></header>
-          <div class="pt-empty" data-only="new">${art.repo}
+          <div class="pt-empty" data-only="new">
             <h4>${l('Версий пока нет', 'No versions yet')}</h4>
             <p>${l('Когда начнётся работа, здесь появятся версии со ссылками на GitHub. Сможете посмотреть изменения и принять версию или запросить правки.', 'Once work starts, versions will appear here with GitHub links. You can review the changes, then approve a version or request revisions.')}</p></div>
           <div data-only="active">
             <article class="pt-card pt-version">
               <div class="pt-version-head"><div><small>${l('Версия 2', 'Version 2')}</small><strong>${l('Главная страница и форма заявки', 'Home page and enquiry form')}</strong></div><span class="pt-chip pt-chip--wait" data-pt-version-state>${l('На согласовании', 'Awaiting approval')}</span></div>
-              <div class="pt-preview" aria-hidden="true"><i></i><i></i><i></i></div>
               <p class="pt-repo">${icons.github}<span>github.com/devlarion-demo/enquiry-site</span><code>v2 · 7c1e4fa</code></p>
               <div class="pt-actions" data-pt-version-actions>
                 <button type="button" class="pt-btn pt-btn--primary" data-pt-approve>${l('Принять', 'Approve')}</button>
@@ -208,7 +177,6 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
             </article>
             <article class="pt-card pt-feedback">
               <small>${l('Обратная связь', 'Feedback')}</small>
-              <div class="pt-empty pt-empty--small">${art.chat}</div>
               <strong>${l('Помогла ли поддержка?', 'Did support help?')}</strong>
               <div class="pt-rate" role="group" aria-label="${l('Оценка поддержки', 'Rate support')}">
                 <button type="button" class="pt-btn" data-pt-rate="up" aria-pressed="false">${thumb}<span>${l('Да', 'Yes')}</span></button>
@@ -221,7 +189,7 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
 
         <section class="pt-panel" role="tabpanel" id="pt-panel-billing" aria-labelledby="pt-tab-billing" hidden>
           <header><h3>${l('Договоры и счета', 'Contracts and invoices')}</h3></header>
-          <div class="pt-empty" data-only="new">${art.docs}
+          <div class="pt-empty" data-only="new">
             <h4>${l('Счетов пока нет', 'No invoices yet')}</h4>
             <p>${l('После подписания договора здесь появятся счета и история оплат.', 'Invoices and payment history appear here once the contract is signed.')}</p></div>
           <div data-only="active">
@@ -305,17 +273,8 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
   ];
 
   const roles = [
-    [l('Владелец компании', 'Company owner'), l('Видит проекты компании, приглашает коллег в выбранные проекты и отзывает доступ.', 'Can see company projects, invite colleagues to selected projects and revoke access.')],
-    [l('Коллега', 'Colleague'), l('Видит проекты, к которым получил доступ. Права на согласование и просмотр финансов выдаются отдельно.', 'Can view projects they’ve been given access to. Approval and finance permissions are granted separately.')],
-    [l('Менеджер студии', 'Studio manager'), l('Назначенные проекты, переписка, материалы, счета и отметки об оплате.', 'Assigned projects, messages, materials, invoices and payment records.')],
-    [l('Владелец студии', 'Studio owner'), l('Сотрудники, назначения, скидки и лимиты, справка и журнал действий.', 'Staff, assignments, discounts and limits, help articles and the audit log.')],
-  ];
-
-  const principles = [
-    [l('Данные компаний разделены', 'Company data is isolated'), l('Клиент видит только выданные ему проекты, файлы и счета. Отзыв доступа действует сразу.', 'A client only sees the projects, files and invoices assigned to them. Revoked access takes effect immediately.')],
-    [l('Журнал действий', 'Audit trail'), l('Операции с деньгами и доступом фиксируют автора, время и результат.', 'Operations with money or access record who did what, when, and the result.')],
-    [l('Пароль и одноразовый код', 'Password and one-time code'), l('Для входа нужен пароль. При регистрации и восстановлении доступа бот отправляет одноразовый код в привязанный Telegram.', 'Sign-in requires a password. For registration and recovery, the bot sends a one-time code to your linked Telegram account.')],
-    [l('Оформление кабинета', 'Portal appearance'), l('Светлая и тёмная темы. Анимация учитывает настройку уменьшенного движения.', 'Light and dark themes. Animation respects your reduced-motion preference.')],
+    [l('Клиент', 'Client'), l('Открывает проекты, которые студия подключила к его аккаунту. Может согласовать версию, оставить комментарий и посмотреть документы проекта.', 'Views projects linked to their account. They can review a version, leave a comment and access project documents.')],
+    [l('Администратор студии', 'Studio administrator'), l('Подключает проект к аккаунту клиента, ведёт этапы, переписку, версии и счета.', 'Links projects to client accounts and manages stages, messages, versions and invoices.')],
   ];
 
   const faqs = [
@@ -336,18 +295,17 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
         <h1>${l('Личный кабинет Devlarion', 'Devlarion client portal')}</h1>
         <p class="intro">${l('Следите за этапами проекта, согласовывайте версии и проверяйте счета.', 'Track project milestones, approve versions and check invoices.')}</p>
         ${actions}
-        <div class="actions">
-          <a class="ghost" href="${studioUrl}">${l('Открыть DevLarion Studio', 'Open DevLarion Studio')}</a>
-          <a class="ghost" href="${esc(tg)}">${l('Написать команде о проекте', 'Message the project team')}</a>
-        </div>
         <div class="pt-account-help">
+          <a class="pt-link" href="${portalBotLink(lang)}" data-goal="bot">${l('Бот Devlarion', 'Devlarion bot')}</a>
+          <a class="pt-link" href="${studioUrl}">${l('Открыть DevLarion Studio', 'Open DevLarion Studio')}</a>
+          <a class="pt-link" href="${esc(tg)}">${l('Написать команде', 'Message the team')}</a>
           ${open ? '' : `<p class="pt-status">${l('Регистрация пока закрыта.', 'Registration has not opened yet.')}</p>`}
           ${open ? `<a class="pt-link" href="${resetUrl}">${l('Забыли пароль?', 'Forgot your password?')}</a>` : ''}
         </div>
       </div>
     </section>
-    <section class="wrap pt-stage" aria-labelledby="pt-demo-title">
-      <h2 id="pt-demo-title">${l('Как выглядит кабинет', 'What the portal looks like')}</h2>
+    <section id="portal-demo" class="wrap pt-stage" aria-labelledby="pt-demo-title">
+      <h2 id="pt-demo-title">${l('Демонстрация кабинета', 'Portal demo')}</h2>
       <p class="pt-lead">${l('В демо можно посмотреть кабинет нового клиента и кабинет с проектом в работе.', 'Preview the portal before a project starts or while work is in progress.')}</p>
       ${mock}
     </section>
@@ -355,8 +313,6 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, alte
       <ol class="pt-steps">${steps.map(([h, p], i) => `<li><span>${String(i + 1).padStart(2, '0')}</span><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol></section>
     <section class="wrap pt-section"><h2>${l('Роли и доступы', 'Roles and access')}</h2>
       <div class="pt-roles">${roles.map(([h, p]) => `<article><h3>${h}</h3><p>${p}</p></article>`).join('')}</div></section>
-    <section class="wrap pt-section"><h2>${l('Надёжность', 'Reliability')}</h2>
-      <div class="pt-roles">${principles.map(([h, p]) => `<article><h3>${h}</h3><p>${p}</p></article>`).join('')}</div></section>
     <section class="wrap pt-section"><h2>${l('Вопросы о кабинете', 'Portal questions')}</h2>${faqs.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
   </div>`;
 }

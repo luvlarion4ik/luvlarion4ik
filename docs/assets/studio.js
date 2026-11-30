@@ -1,14 +1,29 @@
 const ru = document.documentElement.lang === 'ru';
 const dialog = document.querySelector('#commands');
+const menu = document.querySelector('[data-menu]');
+let menuOpener;
+function openMenu(trigger, pointer = false) {
+  menuOpener = trigger;
+  dialog.toggleAttribute('data-pointer', pointer);
+  dialog.showModal();
+  menu?.setAttribute('aria-expanded', 'true');
+}
+dialog.addEventListener('close', () => {
+  menu?.setAttribute('aria-expanded', 'false');
+  if (!document.querySelector('#theme-choices:not([hidden])') && !document.querySelector('dialog[open]')) {
+    menuOpener?.focus({ preventScroll: true });
+  }
+});
 document.addEventListener('keydown', event => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
-    if (dialog.open) dialog.close(); else dialog.showModal();
+    if (dialog.open) dialog.close(); else openMenu(document.activeElement);
   }
 });
 dialog.querySelector('nav').addEventListener('click', event => {
-  if (event.target.closest('a, button')) dialog.close();
+  if (event.target.closest('a[href]')) dialog.close();
 });
+menu?.addEventListener('click', event => openMenu(menu, event.detail > 0));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const watch=document.querySelector('[data-watch]');
 if(watch){
@@ -81,17 +96,4 @@ if (!reduced.matches && 'IntersectionObserver' in window) {
   }, { threshold: .35 });
   document.querySelectorAll('.service-mark, [data-company-panel] summary > span, [data-solution] > span')
     .forEach(icon => iconObserver.observe(icon));
-}
-document.querySelector('[data-menu]').addEventListener('click',()=>dialog.showModal());
-if(matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced.matches){
-  for(const card of document.querySelectorAll('.hero .button')){
-    card.addEventListener('pointermove',event=>{
-      if(reduced.matches)return;
-      const box=card.getBoundingClientRect();
-      const x=(event.clientX-box.left)/box.width-.5;
-      const y=(event.clientY-box.top)/box.height-.5;
-      card.style.transform=`translate(${x*5}px,${y*5}px)`;
-    });
-    card.addEventListener('pointerleave',()=>card.style.removeProperty('transform'));
-  }
 }
