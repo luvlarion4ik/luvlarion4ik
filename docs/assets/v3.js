@@ -1,4 +1,4 @@
-/* Homepage v3 behaviour: animate the wordmarks, case slivers, process timeline, brief form.
+/* Homepage v3 behaviour: animate the wordmarks, work carousel, process timeline, brief form.
    Everything degrades to a readable static page without JS. */
 (() => {
   const D = document;
@@ -35,25 +35,31 @@
       fit(fw, word, '--wfs', 520);
     }
 
-    const sl = $$('.sl'), count = $('#slcount');
-    if (sl.length) {
+    const work = $('#work .sliv');
+    if (work) {
+      const previews = $$('.sl', work), choices = $$('.sl-choice', work);
+      const section = work.closest('#work'), count = $('#slcount', section);
+      const initialCount = count.textContent;
       let at = 0;
       const show = i => {
-        at = (i + sl.length) % sl.length;
-        sl.forEach((s, k) => { s.classList.toggle('on', k === at); s.setAttribute('aria-current', String(k === at)); });
-        if (count) count.textContent = (at + 1) + (D.documentElement.lang === 'en' ? ' of ' : ' из ') + sl.length;
+        at = (i + previews.length) % previews.length;
+        previews.forEach((preview, index) => preview.classList.toggle('on', index === at));
+        choices.forEach((choice, index) => choice.setAttribute('aria-pressed', String(index === at)));
+        count.textContent = initialCount.replace(/^\d+/, String(at + 1));
       };
-      const hover = matchMedia('(hover:hover) and (min-width:761px)');
-      sl.forEach((s, k) => {
-        // Hover intent: the panel only opens if the pointer rests on it, so sweeping the mouse across the row does not flicker.
-        let intent = 0;
-        s.addEventListener('mouseenter', () => { if (hover.matches) { clearTimeout(intent); intent = setTimeout(() => show(k), 160); } });
-        s.addEventListener('mouseleave', () => clearTimeout(intent));
-        s.addEventListener('focus', () => show(k));
-        s.addEventListener('click', e => { if (!s.classList.contains('on')) { e.preventDefault(); show(k); } });
+      choices.forEach((choice, index) => {
+        choice.addEventListener('click', () => show(index));
+        choice.addEventListener('keydown', event => {
+          const offset = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+          if (!offset || event.altKey || event.ctrlKey || event.metaKey) return;
+          event.preventDefault();
+          show(index + offset);
+          choices[at].focus();
+        });
       });
-      $('#slprev')?.addEventListener('click', () => show(at - 1));
-      $('#slnext')?.addEventListener('click', () => show(at + 1));
+      $('#slprev', section).addEventListener('click', () => show(at - 1));
+      $('#slnext', section).addEventListener('click', () => show(at + 1));
+      section.dataset.carouselReady = '';
     }
 
     const steps = $$('.tl-step'), panels = $$('.tl-panel');
@@ -77,7 +83,7 @@
       const groups = [
         ['main .sec-head, main .section > h2', 0],
         ['.pk-copy, .pk-builder, .gmt-copy, .book > *, .tl, .tl-body, .sys, .st-hero-copy, .st-package-art', 90],
-        ['.svc-row, .sl, .gmt-examples li, .product-list article, .st-plan, .st-steps li, .shop-item, #faq details, .foot-grid > div, .sys-nodes li', 70],
+        ['.svc-row, .gmt-examples li, .product-list article, .st-plan, .st-steps li, .shop-item, #faq details, .foot-grid > div, .sys-nodes li', 70],
       ];
       const seen = new Set();
       groups.forEach(([selector, step]) => $$(selector).forEach(el => {

@@ -62,19 +62,22 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
   const price = formatStartingPrice(packageBasePrice, lang);
   const livePrice = `<span data-region-price="${packageBasePrice}">${price}</span>`;
 
-  const hero = `<section class="hero2" id="top">
-    <div class="wrap"><div class="giant" aria-hidden="true"><span>Devlarion</span></div></div>
+  const heroPreview = `
     <a class="hero-stage" href="${home}${caseRoute(featured)}" aria-labelledby="featured-case-domain featured-case-caption">
-      <div class="hero-browser"><span id="featured-case-domain">orientlogic.ru</span><img src="${asset + featured.image}" width="1440" height="900" alt="" fetchpriority="high"></div>
-      <img class="hero-phone" src="${asset + featured.mobile}" width="390" height="844" alt="">
+      <div class="hero-browser"><span id="featured-case-domain">${l("orientlogic.ru", featured.name)}</span><img src="${asset + featured.image}" width="${featured.size[0]}" height="${featured.size[1]}" alt="" fetchpriority="high"></div>
+      ${ru ? `<img class="hero-phone" src="${asset + featured.mobile}" width="390" height="844" alt="">` : ""}
     </a>
-    <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Orient Logic freight quote form, shown in a localized preview")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>
-    <div class="wrap hero-copy2">
+    <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Orient Logic freight quote form, shown in a localized preview")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>`;
+  const heroCopy = `<div class="${ru ? "wrap " : ""}hero-copy2">
       <h1>${l("Сайты и боты, которые приносят заявки", "Websites and Telegram bots for small businesses")}</h1>
       <div><p class="intro">${l(`Клиент находит вас, оставляет заявку, а вы сразу видите её в Telegram. Начните с готового сайта и бота за ${livePrice} или посчитайте бесплатно, сколько заявок вы теряете сейчас.`, "Show your services and take enquiries on your site. The Telegram bot forwards each request to your team so you can follow up.")}</p>
         <div class="actions"><a class="button" href="#package" data-goal="hero_package"><span>${l(`Сайт и бот за ${livePrice}`, "Website and bot package")}</span></a><a class="ghost" href="${home}growth-map/" data-goal="hero_growth_map">${l("Сколько я теряю? Бесплатно", "Estimate missed enquiries")}</a></div>
         <ul class="hero-trust">${ru ? "<li>Запуск за 1–3 рабочих дня</li>" : ""}<li>${l("Работаем по договору", "Written contract")}</li><li>${l("2 месяца поддержки включены", "Two months of support for delivered work")}</li></ul>${ru ? "" : `<p class="byline"><a class="underlined" href="${home}#contact">Email or message Ilia</a></p>`}</div>
-    </div></section>`;
+    </div>`;
+  const hero = `<section class="hero2${ru ? "" : " hero2--international"}" id="top">
+    <div class="wrap"><div class="giant" aria-hidden="true"><span>Devlarion</span></div></div>
+    ${ru ? heroPreview + heroCopy : `<div class="wrap hero-layout">${heroCopy}<div class="hero-preview">${heroPreview}</div></div>`}
+  </section>`;
 
   const pack = `<section id="package" class="section wrap pk">
     <div class="pk-copy">
@@ -111,13 +114,15 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
   </section>`;
 
   const clients = work.filter(p => !p.concept).length, demos = work.length - clients;
-  const slivers = work.map((p, i) => `<a class="sl${i === 0 ? " on" : ""}"${p.id === "orient-logic" ? ' id="orient-logic"' : ""} href="${home + caseRoute(p)}">
-      <span class="sl-num" aria-hidden="true">${i + 1}</span>${p.concept ? `<span class="sl-tag demo-badge">${l("Демо", "Demo")}</span>` : ""}
-      <img class="sl-img" src="${asset + p.image}" width="${p.size[0]}" height="${p.size[1]}" alt="" loading="lazy">
-      <span class="sl-cap"><span><small>${esc(p.type)}</small><h3>${esc(p.name)}</h3><p>${esc(p.result)}</p></span><span class="go">${l("Открыть кейс", "Open case")} ${icons.diagonal}</span></span></a>`).join("");
-  const workSec = `<section id="work" class="section wrap"><div class="sec-head"><div><h2>${l("Работы", "Work")}</h2><p class="lede" style="margin-top:.8rem">${l(`${clients} клиентских проекта и ${demos} демонстрационных.`, `${clients} client projects and ${demos} demos.`)}</p></div>
-    <div class="sl-ctrl"><span id="slcount">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div>
-    <div class="sliv">${slivers}</div></section>`;
+  const projectId = project => project.id === "orient-logic" ? "orient-logic" : `work-case-${esc(project.id)}`;
+  const workCards = work.map((p, i) => `<a class="sl${i === 0 ? " on" : ""}" id="${projectId(p)}" href="${home + caseRoute(p)}" aria-labelledby="work-name-${esc(p.id)}">
+      <img class="sl-img" src="${asset + p.image}" width="${p.size[0]}" height="${p.size[1]}" alt="${esc(p.alt)}" loading="lazy" decoding="async">
+      <div class="sl-cap"><div><div class="sl-meta"><small>${esc(p.type)}</small>${p.concept ? `<span class="demo-badge">${l("Демо", "Demo")}</span>` : ""}</div>
+      <h3 id="work-name-${esc(p.id)}">${esc(p.name)}</h3><p>${esc(p.result)}</p></div><span class="go" aria-hidden="true">${l("Открыть кейс", "Open case")} ${icons.diagonal}</span></div></a>`).join("");
+  const workChoices = work.map((p, i) => `<button class="sl-choice" type="button" aria-controls="${projectId(p)}" aria-pressed="${i === 0}"><strong>${esc(p.name)}</strong><small>${esc(p.type)}</small></button>`).join("");
+  const workSec = `<section id="work" class="section wrap" aria-labelledby="work-title"><div class="sec-head"><div><h2 id="work-title">${l("Работы", "Work")}</h2><p class="lede" style="margin-top:.8rem">${l(`${clients} клиентских проекта и ${demos} демонстрационных.`, `${clients} client projects and ${demos} demos.`)}</p></div>
+    <div class="sl-ctrl"><span id="slcount" aria-live="polite" aria-atomic="true">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div>
+    <div class="sliv"><div class="sl-choices" role="group" aria-labelledby="work-title">${workChoices}</div><div class="sl-previews">${workCards}</div></div></section>`;
 
   const timeline = `<section id="process" class="section wrap"><div class="sec-head"><h2>${l("Как идёт работа", "How a project runs")}</h2><p class="lede">${l("Пять шагов от первого сообщения до поддержки после сдачи. Работаем по договору.", "Five steps from your first message to support after handover. We agree the work in writing before we start.")}</p></div>
     <div class="tl" role="tablist" aria-label="${l("Шаги работы", "Steps")}">${steps.map(([h], i) => `<button type="button" class="tl-step${i === 0 ? " on" : ""}" role="tab" aria-selected="${i === 0}"><span class="k">${i + 1}</span><b>${h}</b></button>`).join("")}</div>
