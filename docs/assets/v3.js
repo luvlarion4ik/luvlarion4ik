@@ -1,4 +1,4 @@
-/* Homepage v3 behaviour: fit the giant wordmarks, case slivers, process timeline, brief form.
+/* Homepage v3 behaviour: animate the wordmarks, case slivers, process timeline, brief form.
    Everything degrades to a readable static page without JS. */
 (() => {
   const D = document;
@@ -7,7 +7,7 @@
   const ready = fn => D.readyState === 'loading' ? addEventListener('DOMContentLoaded', fn) : fn();
 
   ready(() => {
-    const fit = (box, word, prop, max, after) => {
+    const fit = (box, word, prop, max) => {
       if (!box || !word) return;
       const run = () => {
         box.style.setProperty(prop, '100px');
@@ -15,7 +15,6 @@
         if (!w) return;
         const size = Math.min(max, 100 * (box.clientWidth - 4) / w);
         box.style.setProperty(prop, size.toFixed(1) + 'px');
-        after?.(size);
       };
       run(); D.fonts?.ready?.then(run); addEventListener('resize', run);
     };
@@ -24,7 +23,6 @@
       const gw = $('span', giant);
       if (gw) { gw.innerHTML = [...gw.textContent].map((ch, i) => `<i style="--i:${i}">${ch}</i>`).join(''); gw.classList.add('letters'); }
     }
-    fit(giant, giant && $('span', giant), '--fs', Math.min(320, Math.max(170, innerHeight * .36)),size => $('.hero-stage')?.style.setProperty('--fs-live', size.toFixed(1) + 'px'));
     const fw = $('.foot-word');
     if (fw) {
       const word = fw.firstElementChild;

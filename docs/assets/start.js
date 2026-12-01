@@ -146,19 +146,30 @@
     directSelection = false;
   });
   document.addEventListener('devlarion:regionchange', render);
-  document.querySelectorAll('a[data-plan]').forEach(link => link.addEventListener('click', () => {
-    chooseRadio('plan', link.dataset.plan);
+  const followsInCurrentTab = event => !event.defaultPrevented && event.button === 0
+    && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+
+  function showSelectedPackage() {
     render();
     rememberPackage();
     form.dispatchEvent(new Event('input', { bubbles: true }));
+    if (!root.hasAttribute('tabindex')) root.tabIndex = -1;
+    if (location.hash === '#order') root.scrollIntoView();
+    else location.hash = 'order';
+    root.focus({ preventScroll: true });
+  }
+
+  document.querySelectorAll('a[data-plan]').forEach(link => link.addEventListener('click', event => {
+    if (!followsInCurrentTab(event)) return;
+    event.preventDefault();
+    chooseRadio('plan', link.dataset.plan);
+    showSelectedPackage();
   }));
   document.querySelector('[data-add-marketing]').addEventListener('click', event => {
+    if (!followsInCurrentTab(event)) return;
     event.preventDefault();
     extraFields.find(({ item }) => item.id === 'smm').input.checked = true;
-    render();
-    rememberPackage();
-    form.dispatchEvent(new Event('input', { bubbles: true }));
-    location.hash = 'order';
+    showSelectedPackage();
   });
   render();
   if (['plan', 'design', 'hosting', 'addons'].some(key => preset.has(key))) syncLanguageLinks();

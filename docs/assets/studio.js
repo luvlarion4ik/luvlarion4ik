@@ -2,14 +2,21 @@ const ru = document.documentElement.lang === 'ru';
 const dialog = document.querySelector('#commands');
 const menu = document.querySelector('[data-menu]');
 let menuOpener;
+let menuDestination;
 function openMenu(trigger, pointer = false) {
   menuOpener = trigger;
+  menuDestination = null;
   dialog.toggleAttribute('data-pointer', pointer);
   dialog.showModal();
   menu?.setAttribute('aria-expanded', 'true');
 }
 dialog.addEventListener('close', () => {
   menu?.setAttribute('aria-expanded', 'false');
+  if (menuDestination) {
+    if (!menuDestination.hasAttribute('tabindex')) menuDestination.tabIndex = -1;
+    menuDestination.focus({ preventScroll: true });
+    return;
+  }
   if (!document.querySelector('#theme-choices:not([hidden])') && !document.querySelector('dialog[open]')) {
     menuOpener?.focus({ preventScroll: true });
   }
@@ -21,7 +28,14 @@ document.addEventListener('keydown', event => {
   }
 });
 dialog.querySelector('nav').addEventListener('click', event => {
-  if (event.target.closest('a[href]')) dialog.close();
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  const destination = new URL(link.href);
+  if (destination.origin === location.origin && destination.pathname === location.pathname
+    && destination.search === location.search && destination.hash) {
+    menuDestination = document.getElementById(destination.hash.slice(1));
+  }
+  dialog.close();
 });
 menu?.addEventListener('click', event => openMenu(menu, event.detail > 0));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');

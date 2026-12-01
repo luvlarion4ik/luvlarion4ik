@@ -94,7 +94,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
       <ul>${p[lang].items.map(item => `<li>${check}${esc(item)}</li>`).join("")}</ul>
       ${p.price === null
         ? `<a class="ghost" href="${home}business/">${l("Обсудить проект", "Discuss a project")}</a>`
-        : `<a class="button" href="#order" data-plan="${p.id}">${l("Выбрать", "Choose")} ${p[lang].name}</a>`}
+        : `<a class="button" href="?plan=${p.id}#order" data-plan="${p.id}">${l("Выбрать", "Choose")} ${p[lang].name}</a>`}
     </article>`).join("")}</div></section>`;
 
   const packageNotes = `<section class="section wrap st-split">
