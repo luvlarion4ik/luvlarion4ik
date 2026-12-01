@@ -1098,3 +1098,40 @@ button.gm-nudge:hover > span:last-child { transform: translateX(2px); }
   .gm-progress li:not(:has([aria-current])) small{display:none}
   .gm-brief input,.gm-brief textarea,.gm-brief select{font-size:16px}
 }
+
+/* unified brief: one question per block, same card pattern everywhere */
+.gm-format-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.gm-format-card{display:grid;gap:.25rem;align-content:start;text-align:left;padding:.9rem 1rem;min-height:5.2rem;border:1px solid var(--gm-line,var(--rule));border-radius:12px;background:var(--paper,#fff);color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,background .2s,transform .25s}
+.gm-format-card strong{font-size:1.05rem}
+.gm-format-card small{color:var(--sub);font-size:.82rem;line-height:1.35}
+.gm-format-card:hover{border-color:var(--ink);transform:translateY(-1px)}
+.gm-format-card[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--paper,#fff));box-shadow:inset 0 0 0 1px var(--accent)}
+.gm-brief-field>legend,.gm-brief-field>label{font-weight:650;font-size:1.02rem;margin-bottom:.5rem}
+.gm-brief-field{animation:gmfieldin .45s var(--ease,ease) both}
+@keyframes gmfieldin{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:760px){.gm-format-cards{grid-template-columns:1fr}.gm-format-card{min-height:0}}
+@media(prefers-reduced-motion:reduce){.gm-brief-field{animation:none}}
+.gm-format-cards{grid-template-columns:1fr}.gm-format-card{min-height:0;grid-template-columns:1fr}
+
+/* every step uses the same card-like choice buttons with comfortable tap targets */
+.gm-brief .gm-chip{min-height:44px;padding:.55rem .95rem;border-radius:12px;font-size:.95rem;line-height:1.25}
+.gm-brief .gm-chip-list{gap:.5rem}
+.gm-brief .gm-chip[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--paper,#fff));box-shadow:inset 0 0 0 1px var(--accent)}
+.gm-brief .gm-brief-field{margin-bottom:1.35rem}
+.gm-brief .gm-brief-field>small,.gm-brief .gm-brief-field>.gm-field-note{display:block;color:var(--sub);margin-top:.5rem}
+.gm-brief input[type=number],.gm-brief input[type=text],.gm-brief input[type=search]{min-height:46px;border-radius:12px}
+.gm-verdict-cta{display:grid;gap:.6rem;margin-top:1.2rem}.gm-verdict-cta a{display:grid;place-items:center;min-height:48px;border-radius:99px;padding:.6rem 1.2rem;font-weight:600;text-decoration:none}.gm-cta-main{background:var(--ink);color:var(--paper,#fff)}.gm-cta-alt{border:1px solid var(--rule-strong,var(--rule));color:inherit}
+
+/* list view: readable on every theme, one row per block */
+.gm-linear-list{background:var(--paper,#fff);color:var(--ink)}
+.gm-linear-list section{padding:.2rem 0 .6rem;border-bottom:1px solid var(--rule)}
+.gm-linear-list section:last-child{border-bottom:0}
+.gm-linear-list h3{color:var(--accent);font-size:.82rem;font-weight:650;letter-spacing:.02em;margin:.2rem 0 .5rem}
+.gm-linear-list ol{list-style:none;padding:0;margin:0;display:grid;gap:.35rem}
+.gm-linear-list li{display:grid;gap:.15rem;padding:.65rem .8rem;border:1px solid var(--rule);border-radius:12px;background:var(--surface)}
+.gm-linear-list li+li{margin-top:0}
+.gm-linear-list li>*{min-width:0}
+.gm-linear-list p{color:var(--sub);font-size:.8rem;line-height:1.35}
+.gm-linear-list strong{margin-inline-start:.5rem;color:#2c7a4b;font-size:.8rem;font-weight:650}
+.gm-list-node{display:inline;padding:0;text-align:left;font-weight:650;font-size:.95rem;text-decoration:none;color:var(--ink)}
+@media(max-width:760px){.gm-stage.is-listing{min-height:26rem}}

@@ -14,7 +14,7 @@ import { enterprisePages, renderEnterprisePage } from "../content/enterprise.mjs
 import { hardware } from "../content/shop.mjs";
 import { shopModelPath } from "../content/shop-visuals.mjs";
 import { auraCopy, auraCover, renderAuraCase } from "../content/aurawatch.mjs";
-import { renderPortalPage } from "../content/portal.mjs";
+import { renderPortalPage, portalState } from "../content/portal.mjs";
 import { growthMapAssets, growthMapText, renderGrowthMapPage, renderGrowthMapServiceButton } from "../content/growth-map.mjs";
 import { validateSite } from "./validate-site.mjs";
 
@@ -67,8 +67,12 @@ const commonStyles = await Promise.all(["brand/fonts.css","portfolio.css","comme
 commonStyles[0] = commonStyles[0].replaceAll("url(fonts/","url(brand/fonts/");
 const finalStyles = await Promise.all(["brand-logo.css","v2.css","commands.css"].map(readAsset));
 const packageStyles = await readAsset("package-builder.css");
+// Dependency-free CSS squeeze: drops comments and layout whitespace, leaves strings and url() untouched.
+const minifyCss = css => css.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\))/).map((part, i) => i % 2 ? part : part
+  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ")
+  .replace(/ ?([{};,>]) ?/g, "$1").replace(/;}/g, "}")).join("").trim();
 const styleLinks = Object.fromEntries(await Promise.all(Object.entries(styleGroups).map(async ([group,extras]) => {
-  const payload = [...commonStyles,...await Promise.all(extras.map(readAsset)),...finalStyles, ...(group === "home" ? [packageStyles] : [])].join("\n");
+  const payload = minifyCss([...commonStyles,...await Promise.all(extras.map(readAsset)),...finalStyles, ...(group === "home" ? [packageStyles] : [])].join("\n"));
   const name = "page-" + group + ".css";
   const version = createHash("sha256").update(payload).digest("hex").slice(0,10);
   files["docs/assets/"+name] = payload;
@@ -118,6 +122,7 @@ for(const lang of ["ru","en"]){
    ["growth-map/", l("Карта роста", "Growth Map")],
    ["#work", l("Работы", "Work")],
    ["#bureau", l("О студии", "Studio")],
+   ["cabinet/", l("Кабинет", "Account")],
  ].map(([target, label]) => `<a href="${home}${target}">${esc(label)}</a>`).join("");
  const servicesMenu = () => {
    const groups = [
@@ -297,17 +302,27 @@ for(const lang of ["ru","en"]){
  const casePages = Object.fromEntries(work.map(project => {
    const gallery = project.gallery;
    const supportingShot = gallery ? `<figure class="case-gallery-frame">${pic(gallery.image,gallery.alt,gallery.size)}<figcaption>${l("Галерея и переход в MAX","Gallery and MAX entry point")}</figcaption></figure>` : "";
-   return [caseRoute(project), `<article class="wrap sub case-detail">
-     <small>${esc(project.type)}</small> ${demoBadge(project)}
-     <h1>${esc(project.name)}</h1><p class="intro">${esc(project.result)}</p>
-     ${project.demoNote ? `<p class="demo-note">${esc(project.demoNote)}</p>` : ""}
+   const idx = work.indexOf(project), next = work[(idx + 1) % work.length];
+   const stackList = Object.values(project.stack ?? {}).flat().slice(0, 6);
+   return [caseRoute(project), `<article class="wrap sub case-detail" data-cv="3">
+     <nav class="cd-back" aria-label="${l("Навигация","Navigation")}"><a href="${home}#work">${l("← Все работы","← All work")}</a><span>${idx + 1} / ${work.length}</span></nav>
+     <div class="cd-head">
+       <div class="cd-kicker"><small>${esc(project.type)}</small> ${demoBadge(project)}</div>
+       <h1>${esc(project.name)}</h1><p class="intro">${esc(project.result)}</p>
+       ${project.demoNote ? `<p class="demo-note">${esc(project.demoNote)}</p>` : ""}
+       <div class="actions">${link(project.concept ? l("Открыть сайт демо","Open demo website") : l("Открыть сайт проекта","Open the project website"),project.href,"button")}${shareButton()}</div>
+     </div>
      <figure class="case-device-pair editorial-cover">
       ${pic(project.image, project.alt, project.size)}
       ${pic(project.mobile, l("Версия интерфейса для телефона", "Mobile interface"), [390, 844])}
      </figure>
-     <h2>${l("Задача и решение","Brief and build")}</h2>
-     ${caseTerms(project)}${renderCaseDetails(lang,project)}${supportingShot}
-     <div class="actions">${link(project.concept ? l("Открыть сайт демо","Open demo website") : l("Открыть сайт проекта","Open the project website"),project.href,"button")}${shareButton()}</div>
+     <section class="cd-story">
+       <div><h2>${l("Задача","Brief")}</h2><p>${esc(project.task)}</p></div>
+       <div><h2>${l("Решение","Build")}</h2><p>${esc(project.solution)}</p></div>
+       ${stackList.length ? `<ul class="cd-stack" aria-label="${l("Технологии","Stack")}">${stackList.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+     </section>
+     ${renderCaseDetails(lang,project)}${supportingShot}
+     <a class="cd-next" href="${home}${caseRoute(next)}"><small>${l("Следующий проект","Next project")}</small><strong>${esc(next.name)}</strong><span aria-hidden="true">→</span></a>
    </article>`];
  }));
 
@@ -399,8 +414,8 @@ for(const lang of ["ru","en"]){
  </nav>`;
  const v3 = renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps: t.steps, teaser: seoTeaser(lang), botLink: "https://t.me/devlarion_ai?start=map_" + lang });
  const homeHTML = `${v3.hero}
- ${v3.pack}
  ${v3.gm}
+ ${v3.pack}
  ${v3.workSec}
  ${directions}
  ${parts.sys}
@@ -477,8 +492,8 @@ for(const lang of ["ru","en"]){
      },
    ];
  })() : [];
- const schema={"@context":"https://schema.org","@graph":route==="aurawatch/"?[{"@type":"SoftwareApplication",name:"AuraWatch",operatingSystem:"iOS, watchOS",applicationCategory:"BusinessApplication"}]:[{"@type":"ProfessionalService",name:id.brand,url:home,logo:abs+"icon-512.png",sameAs:[id.telegram,id.github,id.threads],founder:{"@type":"Person",name:person}},...audienceSchema,...(seoRoutes.includes(route)?[{"@type":"FAQPage",mainEntity:growthMapSeoFaq(lang,route).map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}]:[]),...(route==="start/"?startPlans.filter(p=>p.price).map(p=>({"@type":"Product",name:"Devlarion · "+p[lang].name,description:p[lang].items.join(". "),brand:{"@type":"Brand",name:id.brand},offers:{"@type":"Offer",price:p.price,priceCurrency:"RUB",availability:"https://schema.org/InStock",url:dest}})):[]),...(!route?[{"@type":"FAQPage",mainEntity:t.faqs.map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}]:[])]};
- files["dist/"+lang+"/"+route+(route.endsWith(".html")?"":"index.html")]=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${["404.html","cabinet/"].includes(route)?'<meta name="robots" content="noindex, follow">':""}<title>${title}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${dest}">${["en","ru","x-default"].map(k=>`<link rel="alternate" hreflang="${k}" href="${url(k==="ru"?"ru":"en",route)}">`).join("")}<meta property="og:title" content="${title}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${dest}"><meta property="og:locale" content="${ru?"ru_RU":"en_US"}"><meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="${isAura?"image/jpeg":"image/png"}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${isAura?esc(aura.imageAlt):esc(t.title)+" — Devlarion"}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="${brand}favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="${brand}favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="${brand}favicon-48.png"><link rel="apple-touch-icon" href="${brand}apple-touch-icon.png"><link rel="manifest" href="${brand}site.webmanifest"><script>document.documentElement.classList.add("js");${themeScript}</script>${(ru?["cyrillic","latin"]:["latin"]).map(subset=>`<link rel="preload" href="${brand}fonts/onest-${subset}.woff2" as="font" type="font/woff2" crossorigin>`).join("")}${styleLinks[styleGroup]}${computeAssets}${mapAssets}<script type="application/ld+json">${JSON.stringify(schema).replaceAll("<","\\u003c")}</script><script defer src="${asset}settings.js"></script><script defer src="${asset}studio.js"></script><script defer src="${asset}devlarion-logo.js"></script><script defer src="${asset}currency.js"></script><script defer src="${asset}commercial.js"></script><script defer src="${asset}solutions.js"></script>${audience?.paybackPackages?`<script defer src="${asset}payback.js"></script>`:""}${(route==="shop/"||route==="compute/"||route==="hardware/")?`<script defer src="${asset}shop.js"></script>`:""}${["compute/","shop/","hardware/"].includes(route)?`<script defer src="${asset}viewer3d.js"></script>`:""}${!route?`<script defer src="${asset}quiz.js"></script><script defer src="${asset}package-builder.js"></script>`:""}${route==="cabinet/"?`<script defer src="${asset}portal.js"></script>`:""}<script defer src="${asset}v2.js"></script><script defer src="${asset}v3.js"></script>${route==="start/"?`<script defer src="${asset}start.js"></script>`:""}${auraScripts}</head><body ${!route?'class="hero-page"':""} data-privacy-url="${home}privacy/"><a class="skip" href="#main">${l("К содержанию","Skip to content")}</a><div class="sheet"><header><div class="wrap bar">${headerLogo(!route)}<nav aria-label="${l("Основная навигация","Main navigation")}">${servicesMenu()}${navRest}</nav><div class="tools"><button class="menu" data-menu aria-controls="commands" aria-expanded="false" aria-label="${l("Меню","Menu")}">☰</button>${isMap?"":regionControl(lang,asset)}${themes}${shareButton("","header-share",true)}<a href="${alternate}" hreflang="${other}">${ru?"EN":"RU"}</a>${["links/","404.html"].includes(route) ? "" : link(t.cta,contactUrl,"button","contact_open")}</div></div></header><main id="main">${route==="404.html"?`<div class="wrap sub notfound"><p>404</p><h1>${l("Страница не найдена","Page not found")}</h1><p>${l("Возможно, адрес изменился. Вернитесь на главную или откройте каталог услуг.","The address may have changed. Go to the homepage or browse the services.")}</p><div class="actions">${link(l("На главную","Back to homepage"),home,"button")}${link(l("Все услуги","Browse services"),home+"services/","ghost")}</div></div>`:otherPages[route]??homeHTML}</main>${foot(route)}</div>${mobileBar(route)}<div id="progress" aria-hidden="true"></div>${commands(alternate)}${shareDialog}</body></html>`;
+ const schema={"@context":"https://schema.org","@graph":route==="aurawatch/"?[{"@type":"SoftwareApplication",name:"AuraWatch",operatingSystem:"iOS, watchOS",applicationCategory:"BusinessApplication"}]:[{"@type":"ProfessionalService",name:id.brand,url:home,logo:abs+"icon-512.png",sameAs:[id.telegram,id.github,id.threads],founder:{"@type":"Person",name:person},"@id":home+"#org",inLanguage:lang,areaServed:ru?[{"@type":"Country",name:"Россия"},{"@type":"AdministrativeArea",name:"СНГ, удалённо"}]:[{"@type":"Place",name:"Worldwide, remote"}],availableLanguage:["ru","en"],knowsAbout:["web development","Telegram bots","AI assistants","CRM integration","SEO","generative engine optimization"],contactPoint:{"@type":"ContactPoint",contactType:"sales",url:id.telegram,availableLanguage:["ru","en"]}},{"@type":"WebSite",name:id.brand,url:home,inLanguage:lang,publisher:{"@id":home+"#org"}},...(route&&!audiencePages.some(page=>page.route===route)&&!["404.html"].includes(route)?[{"@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:l("Главная","Home"),item:home},{"@type":"ListItem",position:2,name:title.replace(/ — .*$/,""),item:dest}]}]:[]),...audienceSchema,...(seoRoutes.includes(route)?[{"@type":"FAQPage",mainEntity:growthMapSeoFaq(lang,route).map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}]:[]),...(route==="start/"?startPlans.filter(p=>p.price).map(p=>({"@type":"Product",name:"Devlarion · "+p[lang].name,description:p[lang].items.join(". "),brand:{"@type":"Brand",name:id.brand},offers:{"@type":"Offer",price:p.price,priceCurrency:"RUB",availability:"https://schema.org/InStock",url:dest}})):[]),...(!route?[{"@type":"FAQPage",mainEntity:t.faqs.map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}]:[])]};
+ files["dist/"+lang+"/"+route+(route.endsWith(".html")?"":"index.html")]=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${["404.html","cabinet/"].includes(route)?'<meta name="robots" content="noindex, follow">':""}<title>${title}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${dest}">${["en","ru","x-default"].map(k=>`<link rel="alternate" hreflang="${k}" href="${url(k==="ru"?"ru":"en",route)}">`).join("")}<meta property="og:title" content="${title}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${dest}"><meta property="og:locale" content="${ru?"ru_RU":"en_US"}"><meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="${isAura?"image/jpeg":"image/png"}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${isAura?esc(aura.imageAlt):esc(t.title)+" — Devlarion"}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="${brand}favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="${brand}favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="${brand}favicon-48.png"><link rel="apple-touch-icon" href="${brand}apple-touch-icon.png"><link rel="manifest" href="${brand}site.webmanifest"><script>document.documentElement.classList.add("js");${themeScript}</script>${(ru?["cyrillic","latin"]:["latin"]).map(subset=>`<link rel="preload" href="${brand}fonts/onest-${subset}.woff2" as="font" type="font/woff2" crossorigin>`).join("")}${styleLinks[styleGroup]}${computeAssets}${mapAssets}<script type="application/ld+json">${JSON.stringify(schema).replaceAll("<","\\u003c")}</script><script defer src="${asset}settings.js"></script><script defer src="${asset}studio.js"></script><script defer src="${asset}devlarion-logo.js"></script><script defer src="${asset}currency.js"></script><script defer src="${asset}commercial.js"></script><script defer src="${asset}solutions.js"></script>${audience?.paybackPackages?`<script defer src="${asset}payback.js"></script>`:""}${(route==="shop/"||route==="compute/"||route==="hardware/")?`<script defer src="${asset}shop.js"></script>`:""}${["compute/","shop/","hardware/"].includes(route)?`<script defer src="${asset}viewer3d.js"></script>`:""}${!route?`<script defer src="${asset}quiz.js"></script><script defer src="${asset}package-builder.js"></script>`:""}${route==="cabinet/"?`<script defer src="${asset}portal.js"></script>`:""}<script defer src="${asset}v2.js"></script><script defer src="${asset}v3.js"></script>${route==="start/"?`<script defer src="${asset}start.js"></script>`:""}${auraScripts}</head><body ${!route?'class="hero-page"':""} data-privacy-url="${home}privacy/"><a class="skip" href="#main">${l("К содержанию","Skip to content")}</a><div class="sheet"><header><div class="wrap bar">${headerLogo(!route)}<nav aria-label="${l("Основная навигация","Main navigation")}">${servicesMenu()}${navRest}</nav><div class="tools"><button class="menu" data-menu aria-controls="commands" aria-expanded="false" aria-label="${l("Меню","Menu")}">☰</button>${isMap?"":regionControl(lang,asset)}${themes}<a class="head-account" href="${portalState(portalConfig).open ? portalState(portalConfig).url : home+"cabinet/"}" aria-label="${l("Личный кабинет","Client account")}" title="${l("Личный кабинет","Client account")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></a>${shareButton("","header-share",true)}<a href="${alternate}" hreflang="${other}">${ru?"EN":"RU"}</a>${["links/","404.html"].includes(route) ? "" : link(t.cta,contactUrl,"button","contact_open")}</div></div></header><main id="main">${route==="404.html"?`<div class="wrap sub notfound"><p>404</p><h1>${l("Страница не найдена","Page not found")}</h1><p>${l("Возможно, адрес изменился. Вернитесь на главную или откройте каталог услуг.","The address may have changed. Go to the homepage or browse the services.")}</p><div class="actions">${link(l("На главную","Back to homepage"),home,"button")}${link(l("Все услуги","Browse services"),home+"services/","ghost")}</div></div>`:otherPages[route]??homeHTML}</main>${foot(route)}</div>${mobileBar(route)}<div id="progress" aria-hidden="true"></div>${commands(alternate)}${shareDialog}</body></html>`;
  }
  files[ru?"README.ru.md":"README.md"]=`# Devlarion\n\n${t.eyebrow} · ${person}\n\n${t.intro}\n\n[${t.cases}](${home}#work) · [${t.estimate}](${home}#quiz) · [${t.cta}](${id.telegram}) · [Threads](${id.threads}) · [${ru?"English":"Русский"}](${ru?"README.md":"README.ru.md"})\n\n## ${homeCopy[lang].audience}\n\n${segments.map(page=>`- [${page[lang].label}](${home}${page.route})`).join("\n")}\n\n## ${l("Рост","Growth")}\n\n${topics.map(page=>`- [${page[lang].label}](${home}${page.route})`).join("\n")}\n\n## ${l("Стоимость разработки","Project pricing")}\n\n${packages.map(p=>`- [${p.title}](${home}#small-business) — ${l("от", "from")} ${formatStartingPrice(p.rub,lang)}`).join("\n")}\n\n${l("Для компаний любого размера подбираем условия и возможную скидку индивидуально. Итоговую стоимость сообщим после созвона.","For companies of any size, we tailor the terms and discuss any applicable discount. We send the final quote after our call.")}\n\n## ${t.work}\n\n${work.map(c=>`- [${c.name}](${c.href}) — ${c.result}`).join("\n")}\n\n## ${t.products}\n\n- [AuraWatch](${home}aurawatch/) — ${aura.card}\n${lab.filter(p=>p.name!=="AuraWatch").map(p=>`- **${p.name}** — ${p.summary}`).join("\n")}\n\n${l("Редактирование сайта и учёт рефералов описаны в [инструкции](scripts/README.md).","See the [site maintenance guide](scripts/README.md) for the editor and referral ledger.")}\n`;
 }
@@ -489,9 +504,10 @@ files["bot/tgcloud/lib/growth-map.js"]="// Generated by scripts/build.mjs from d
 // The portal bot (@devlarion_ai, long polling on the server) answers Growth Map questions with the same code.
 files["portal/growth-map.js"]=files["bot/tgcloud/lib/growth-map.js"];
 files["portal/bot-growth.mjs"]="// Generated by scripts/build.mjs from bot/tgcloud/lib/growth.js. Do not edit.\n"+await readFile(new URL("bot/tgcloud/lib/growth.js",root),"utf8");
-for(const lang of ["ru","en"]) files["dist/"+lang+"/sitemap.xml"]='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.filter(r=>r !== "cabinet/").map(r=>"<url><loc>"+url(lang,r)+"</loc></url>").join("")+"</urlset>";
-const robotsAgents = ["*", "GPTBot", "OAI-SearchBot", "PerplexityBot", "YandexBot", "Google-Extended"];
-for(const lang of ["ru","en"]) files["dist/"+lang+"/robots.txt"] = robotsAgents.map(agent => `User-agent: ${agent}\nAllow: /\n`).join("\n") + `\nSitemap: ${bases[lang]}sitemap.xml\n`;
+const lastmod = new Date().toISOString().slice(0, 10);
+for(const lang of ["ru","en"]) files["dist/"+lang+"/sitemap.xml"]='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+routes.filter(r=>r !== "cabinet/").map(r=>"<url><loc>"+url(lang,r)+"</loc><lastmod>"+lastmod+"</lastmod>"+["ru","en"].map(x=>'<xhtml:link rel="alternate" hreflang="'+x+'" href="'+url(x,r)+'"/>').join("")+'<xhtml:link rel="alternate" hreflang="x-default" href="'+url("en",r)+'"/></url>').join("")+"</urlset>";
+const robotsAgents = ["*", "Googlebot", "Bingbot", "YandexBot", "YandexAdditional", "YandexImages", "Applebot", "Applebot-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "CCBot"];
+for(const lang of ["ru","en"]) files["dist/"+lang+"/robots.txt"] = robotsAgents.map(agent => `User-agent: ${agent}\nAllow: /\nDisallow: /account/\nDisallow: /gm-ai/\nDisallow: /orders/\n`).join("\n") + `\nSitemap: ${bases[lang]}sitemap.xml\n`;
 const llmsServices = [
   ["Сайт для заявок", "Enquiry website", "website/", ["landing","small"]],
   ["Сайт компании с админкой", "Company website with CMS", "business/", ["web","small"]],
@@ -532,9 +548,46 @@ ${llmsPages(topics)}
 - [Telegram](${id.telegram})
 - [Threads](${id.threads})
 - [Сайт](${url("ru")}) · [Website](${url("en")})
+
+## Подробно / In depth
+
+- [llms-full.txt](${url("ru","llms-full.txt")}): цены, этапы работы и вопросы одним файлом / prices, process and FAQ in one file
 `;
 
 for(const lang of ["ru","en"]) files["dist/"+lang+"/llms.txt"] = llms;
+for(const lang of ["ru","en"]) files["dist/"+lang+"/dla7c3e91f4b2d485a9c06e1b7d3f58a24.txt"] = "dla7c3e91f4b2d485a9c06e1b7d3f58a24";
+const llmsFull = lang => {
+  const tt = copy[lang], ru = lang === "ru";
+  const plans = startPlans.filter(p => p.price).map(p => `- ${p[lang].name}: ${formatStartingPrice(p.price, lang)}. ${p[lang].items.join("; ")}.`).join("\n");
+  return `# ${id.brand}: ${ru ? "полное описание для ИИ-ассистентов" : "full description for AI assistants"}
+
+${ru ? "Devlarion — студия разработки Ильи Ларионова. Делает сайты, Telegram- и MAX-ботов, ИИ-ассистентов и интеграции с CRM. Работает по договору с ИП, удалённо, по всей России и за её пределами. Сайт: " : "Devlarion is Ilia Larionov’s development studio. It builds websites, Telegram and MAX bots, AI assistants and CRM integrations. Work is done under a contract, remotely, in Russia and abroad. Site: "}${url(lang)}
+
+## ${ru ? "Главное предложение" : "Core offer"}
+
+${plans}
+
+## ${ru ? "Как проходит работа" : "How the work goes"}
+
+${tt.steps.map(([title, text], i) => `${i + 1}. ${title}. ${text}`).join("\n")}
+
+## ${ru ? "Частые вопросы" : "FAQ"}
+
+${tt.faqs.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}
+
+## ${ru ? "Бесплатные инструменты" : "Free tools"}
+
+- ${ru ? "Карта роста: считает, сколько денег бизнес теряет на необработанных заявках" : "Growth Map: estimates how much money a business loses on unanswered enquiries"}: ${url(lang, "growth-map/")}
+- ${ru ? "Telegram-бот Devlarion" : "Devlarion Telegram bot"}: https://t.me/devlarion_ai
+
+## ${ru ? "Контакты" : "Contact"}
+
+- Telegram: ${id.telegram}
+- ${ru ? "Все страницы" : "All pages"}: ${url(lang, "llms.txt")}
+`;
+};
+for(const lang of ["ru","en"]) files["dist/"+lang+"/llms-full.txt"] = llmsFull(lang);
+
 if (bases.ru === "https://devlarion.ru/") {
   files["dist/ru/yandex_f3f4cfac969a4d65.html"] = `<html>
     <head>

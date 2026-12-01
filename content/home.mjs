@@ -115,7 +115,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
       <span class="sl-num" aria-hidden="true">${i + 1}</span>${p.concept ? `<span class="sl-tag demo-badge">${l("Демо", "Demo")}</span>` : ""}
       <img class="sl-img" src="${asset + p.image}" width="${p.size[0]}" height="${p.size[1]}" alt="${esc(p.alt)}" loading="lazy">
       <span class="sl-cap"><span><small>${esc(p.type)}</small><h3>${esc(p.name)}</h3><p>${esc(p.result)}</p></span><span class="go">${l("Открыть кейс", "Open case")} ${icons.diagonal}</span></span></a>`).join("");
-  const workSec = `<section id="work" class="section wrap"><div class="sec-head"><div><h2>${l("Работы", "Work")}</h2><p class="lede" style="margin-top:.8rem">${l(`${clients} клиентских проекта и ${demos} демонстрационных. Наведите или нажмите, чтобы раскрыть.`, `${clients} client projects and ${demos} demos. Hover or tap to open one.`)}</p></div>
+  const workSec = `<section id="work" class="section wrap"><div class="sec-head"><div><h2>${l("Работы", "Work")}</h2><p class="lede" style="margin-top:.8rem">${l(`${clients} клиентских проекта и ${demos} демонстрационных.`, `${clients} client projects and ${demos} demos.`)}</p></div>
     <div class="sl-ctrl"><span id="slcount">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div>
     <div class="sliv">${slivers}</div></section>`;
 
@@ -124,7 +124,25 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
     <div class="tl-body">${steps.map(([h, text], i) => `<div class="tl-panel" role="tabpanel"${i ? " hidden" : ""}><span class="label">${l("Шаг", "Step")} ${i + 1} ${l("из", "of")} ${steps.length}</span><h3>${h}</h3><p>${text}</p></div>`).join("")}</div></section>`;
 
   const bot = botLink ? `<section id="bot" class="section wrap botb">
-    <figure class="botb-art"><img src="${asset}bot/bot-welcome-${ru ? "ru" : "en"}.png" width="1280" height="640" alt="" loading="lazy"></figure>
+    <figure class="botb-art" aria-hidden="true">
+      <svg class="botsvg" viewBox="0 0 640 360" role="img" focusable="false">
+        <g class="bs-flow" fill="none" stroke="currentColor" stroke-width="2">
+          <path class="bs-line" d="M136 70H196M276 70H356M436 70H504" stroke-dasharray="4 8"/><circle class="bs-dot" r="6" fill="var(--accent)" stroke="none" cx="136" cy="70"/>
+          <g class="bs-node"><rect x="56" y="40" width="80" height="60" rx="10" fill="var(--paper)"/><path d="M56 58H136"/><circle cx="68" cy="49" r="2" fill="currentColor"/><circle cx="77" cy="49" r="2" fill="currentColor"/></g>
+          <g class="bs-node"><rect x="196" y="40" width="80" height="60" rx="10" fill="var(--paper)"/><path transform="translate(222 56) scale(1.15)" fill-rule="evenodd" fill="currentColor" stroke="none" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></g>
+          <g class="bs-node"><rect x="356" y="40" width="80" height="60" rx="10" fill="var(--paper)"/><path d="M376 58h40M376 70h40M376 82h24"/></g>
+          <g class="bs-node"><rect x="504" y="40" width="80" height="60" rx="10" fill="var(--paper)"/><path d="M516 54h56v14h-56zM516 76h56v14h-56z"/></g>
+          
+        </g>
+        <g class="bs-chat">
+          <rect class="bs-phone" x="200" y="128" width="240" height="212" rx="22" fill="var(--paper)" stroke="currentColor" stroke-width="2"/>
+          <g class="bs-msg bs-in"><rect x="218" y="150" width="150" height="34" rx="12" fill="var(--surface)"/><rect x="230" y="162" width="90" height="6" rx="3" fill="currentColor" opacity=".35"/></g>
+          <g class="bs-msg bs-out"><rect x="262" y="196" width="160" height="48" rx="12" fill="var(--accent)"/><rect x="274" y="208" width="100" height="6" rx="3" fill="var(--paper)" opacity=".85"/><rect x="274" y="222" width="70" height="6" rx="3" fill="var(--paper)" opacity=".6"/></g>
+          <g class="bs-msg bs-type"><rect x="218" y="258" width="64" height="30" rx="12" fill="var(--surface)"/><circle class="bs-d1" cx="238" cy="273" r="3.5" fill="currentColor"/><circle class="bs-d2" cx="250" cy="273" r="3.5" fill="currentColor"/><circle class="bs-d3" cx="262" cy="273" r="3.5" fill="currentColor"/></g>
+          <rect x="218" y="304" width="204" height="22" rx="11" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"/>
+        </g>
+      </svg>
+    </figure>
     <div class="botb-copy">
       <p class="eyebrow">${l("Telegram-бот Devlarion", "The Devlarion Telegram bot")}</p>
       <h2>${l("Всё о проекте прямо в Telegram", "Your project, right in Telegram")}</h2>

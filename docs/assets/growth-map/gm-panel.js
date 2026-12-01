@@ -77,6 +77,7 @@
     let state;
     let categoryFilter = '';
     let allCategories = false;
+    let formatPick = '';
     const popularCategories = ['beauty', 'food', 'health', 'repair', 'education', 'retail'];
     let blockFilter = '';
     let openGroups = new Set(['suggested']);
@@ -328,8 +329,15 @@
         const quick = '<div class="gm-chip-list">' + quickBusinesses.map(business => button('gm-chip',
           text('brief.quick.' + business.id), { business: business.id }, pressed(data.category === business.category &&
             (data.niche ?? '') === business.niche && (!business.models || has('models', 'in_person'))))).join('') + '</div>';
-        return field('quick', quick) + field('category', categories, { forInput: true }) + niches +
-          (data.category && !nicheProfile(data) ? field('models', chips('models', catalog.models, { multiple: true }), { name: 'model' }) : '');
+        const fmt = formatShown(data);
+        const formatCards = '<div class="gm-format-cards">' + ['offline', 'online', 'mixed'].map(id => button('gm-format-card',
+          '<strong>' + text('brief.format.' + id) + '</strong><small>' + text('brief.format.' + id + '.hint') + '</small>',
+          { format: id }, pressed(fmt === id))).join('') + '</div>';
+        // One question at a time: how clients reach you, then the industry, then the niche, then how you sell.
+        return field('format', formatCards) +
+          (fmt && fmt !== 'online' && !data.category ? field('quick', quick) : '') +
+          (fmt ? field('category', categories, { forInput: true }) + niches : '') +
+          (fmt && data.category && !nicheProfile(data) ? field('models', chips('models', catalog.models.filter(model => model.id !== 'in_person'), { multiple: true }), { name: 'model' }) : '');
       }
       if (step === 2) {
         const current = data.filled?.check === false ? '' : data.check;
@@ -342,18 +350,23 @@
             : choices ? '' : field('cycle', chips('cycle', ['day', 'week', 'month', 'long'].map(id => choice(id, 'brief.cycle.' + id)))));
       }
       if (step === 3) {
+        // Revenue is five tappable bands plus "not sure": easier on a phone than dragging a slider.
         const range = data.revenueBand ?? -1;
-        const revenue = '<output for="' + inputId('revenueBand') + '" data-gm-p-revenue-value>' + escape(revenueBand(range)) + '</output>' +
-          input('revenueBand', { type: 'range', value: range, extra: 'min="-1" max="4" step="1" aria-valuetext="' + escape(revenueBand(range)) + '"' });
-        return field('size', chips('size', ['solo', 'team', 'mid', 'large'].map(id => choice(id, 'brief.size.' + id)))) + locationEditor() +
-          field('revenueBand', revenue, { name: 'revenue', forInput: true }) +
+        const revenue = '<div class="gm-chip-list">' + [0, 1, 2, 3, 4, -1].map(index => button('gm-chip', escape(revenueBand(index)),
+          { field: 'revenueBand', value: String(index) }, pressed(range === index))).join('') + '</div>';
+        return field('size', chips('size', ['solo', 'team', 'mid', 'large'].map(id => choice(id, 'brief.size.' + id)))) +
+          (formatShown(data) === 'online' ? '' : locationEditor()) +
+          field('revenueBand', revenue, { name: 'revenue' }) +
           field('leads', input('leads', { type: 'number', value: data.filled?.leads === false ? '' : data.leads, extra: 'inputmode="numeric" min="0" max="1000000000" step="1"' }),
             { forInput: true, caption: briefText('leads.hint') }) +
           field('repeatBand', chips('repeatBand', [0, 1, 2].map(id => choice(id, 'brief.repeat.' + id))), { name: 'repeat' }) +
           '<p class="gm-field-note">' + escape(briefText('scale.why')) + '</p>';
       }
       if (step === 4) {
-        const sources = physicalRecords('sources', choices && physicalSources).map(source => {
+        // An online business is not asked about signs, flyers, walk-ins, neighbours or trade shows.
+        const offlineOnly = new Set(['src_offline', 'src_maps', 'src_local_partners', 'src_events']);
+        const sources = physicalRecords('sources', choices && physicalSources)
+          .filter(source => formatShown(data) !== 'online' || !offlineOnly.has(source.id) || has('sources', source.id)).map(source => {
           const live = has('sources', source.id);
           const main = data.mainSource === source.id;
           return '<div class="gm-source-row">' + button('gm-chip', icon(source.icon) + label(source),
@@ -1042,13 +1055,30 @@
       changed(profileChanges({ [field]: newValues, ...main }), true);
     }
 
+    // How clients reach the business: offline (they come or you go to them), online, or both.
+    // It is derived from the models list, so saved maps keep working; formatPick remembers an explicit choice.
+    function formatOf(data) {
+      const models = data.models ?? [];
+      if (models.includes('in_person')) return models.includes('digital') ? 'mixed' : 'offline';
+      return data.category && models.length ? 'online' : '';
+    }
+    const formatShown = data => formatPick || formatOf(data);
+    function withFormat(models, format) {
+      const rest = models.filter(model => model !== 'in_person');
+      if (format === 'offline') return ['in_person', ...rest.filter(model => model !== 'digital')];
+      if (format === 'online') return rest.length ? rest : ['services'];
+      if (format === 'mixed') return ['in_person', ...(rest.includes('digital') ? rest : [...rest, 'digital'])];
+      return models;
+    }
+
     function setBusiness(category, niche, explicitModels) {
       const profile = nicheProfile({ category, niche });
-      const models = explicitModels ?? (
+      let models = explicitModels ?? (
         profile === 'food' ? ['in_person', 'goods'] :
         profile === 'appointments' ? ['in_person', 'services', 'booking'] :
         nicheProfile(draft()) ? [] : list(draft().models)
       );
+      if (formatPick) models = withFormat(models, formatPick);
       changed(profileChanges({ category, niche, nicheCustom: '', models },
         profileOf({ category, niche, models, locations: draft().locations })), true);
     }
@@ -1065,8 +1095,9 @@
       } else if (field === 'niche') {
         setBusiness(draft().category, draft().niche === id ? '' : id);
       } else {
-        const numeric = field === 'repeatBand';
-        const value = String(draft()[field]) === id && !['size'].includes(field) ? (numeric ? null : '') : numeric ? Number(id) : id;
+        const numeric = field === 'repeatBand' || field === 'revenueBand';
+        const same = String(draft()[field] ?? (field === 'revenueBand' ? -1 : '')) === id;
+        const value = same && !['size'].includes(field) ? (numeric ? null : '') : numeric ? (id === '-1' ? null : Number(id)) : id;
         changed({ [field]: value }, true);
       }
     }
@@ -1176,11 +1207,17 @@
       } else if ('gmPSkip' in data) emit('skip');
       else if (data.gmPTab) emit('tab', { tab: data.gmPTab });
       else if ('gmPAllcats' in data) { allCategories = !allCategories; content.querySelector('[data-gm-p-category-options]').innerHTML = categoryOptions(); }
+      else if (data.gmPFormat) {
+        formatPick = data.gmPFormat;
+        const models = withFormat(list(draft().models), formatPick);
+        changed(profileChanges({ models }, profileOf({ ...draft(), models })), true);
+      }
       else if (data.gmPStep) emit('step', { step: Number(data.gmPStep) });
       else if ('gmPRecalc' in data) emit('analyze', { draft: draft() });
       else if (data.gmPBusiness) {
         const business = quickBusinesses.find(item => item.id === data.gmPBusiness);
         if (business) {
+          formatPick = 'offline';
           categoryFilter = '';
           setBusiness(business.category, business.niche, business.models);
         }

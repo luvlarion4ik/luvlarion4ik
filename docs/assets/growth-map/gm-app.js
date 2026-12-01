@@ -401,7 +401,10 @@
       '<p class="gm-verdict-meta">' + esc(t('verdict.leads', { n: count.format(Math.round(now.lostLeads)), year: money(Math.max(0, now.leaking) * 12).replace(/^≈\s*/, '') })) + '</p>' +
       (example ? '<p class="gm-verdict-meta">' + esc(t('verdict.example')) + '</p>' : '') + '</div>' +
       (where.length ? '<div class="gm-verdict-where"><p class="gm-verdict-label">' + esc(t('verdict.where')) + '</p><ul>' + where.map(name => '<li>' + esc(name) + '</li>').join('') + '</ul></div>' : '') +
-      '<div class="gm-verdict-paths"><p class="gm-verdict-label">' + esc(t('verdict.paths')) + '</p><div>' + cards + '</div></div>';
+      '<div class="gm-verdict-paths"><p class="gm-verdict-label">' + esc(t('verdict.paths')) + '</p><div>' + cards + '</div></div>' +
+      '<div class="gm-verdict-cta"><a class="gm-cta-main" href="https://t.me/LuvLarion4ik?text=' +
+      encodeURIComponent(t('verdict.cta.msg', { sum: money(Math.max(0, now.leaking)).replace(/^≈\s*/, '') })) + '" target="_blank" rel="noopener">' +
+      esc(t('verdict.cta.talk')) + '</a><a class="gm-cta-alt" href="../start/">' + esc(t('verdict.cta.start')) + '</a></div>';
   }
 
   function refreshPanel() {
@@ -492,7 +495,8 @@
     detected = [];
     selected = '';
     volume = false;
-    list = false;
+    // On a phone the list is the default: dragging blocks on a small canvas is slow, reading a list is not.
+    list = matchMedia('(max-width: 760px)').matches;
     canvas.setVolume(false);
     canvas.setList(list);
     historyByVariant = {};
@@ -500,7 +504,8 @@
     revise();
     render({ fit: true, animate: true });
     if (options.reveal) {
-      find('[data-gm-toolbar]').scrollIntoView({ block: 'start', behavior: 'instant' });
+      // The client should land on the verdict (how much is lost), not in the middle of the map.
+      (verdictBox && !verdictBox.hidden ? verdictBox : find('[data-gm-toolbar]')).scrollIntoView({ block: 'start', behavior: 'instant' });
       find('[data-gm-variant="' + doc.active + '"]').focus({ preventScroll: true });
     }
     if (!options.example && !options.shared) scheduleSave();

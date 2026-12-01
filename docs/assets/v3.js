@@ -20,7 +20,11 @@
       run(); D.fonts?.ready?.then(run); addEventListener('resize', run);
     };
     const giant = $('.giant');
-    fit(giant, giant && $('span', giant), '--fs', 320, size => $('.hero-stage')?.style.setProperty('--fs-live', size.toFixed(1) + 'px'));
+    if (giant && !reduce()) {
+      const gw = $('span', giant);
+      if (gw) { gw.innerHTML = [...gw.textContent].map((ch, i) => `<i style="--i:${i}">${ch}</i>`).join(''); gw.classList.add('letters'); }
+    }
+    fit(giant, giant && $('span', giant), '--fs', Math.min(320, Math.max(170, innerHeight * .36)),size => $('.hero-stage')?.style.setProperty('--fs-live', size.toFixed(1) + 'px'));
     const fw = $('.foot-word');
     if (fw) {
       const word = fw.firstElementChild;
@@ -43,7 +47,10 @@
       };
       const hover = matchMedia('(hover:hover) and (min-width:761px)');
       sl.forEach((s, k) => {
-        s.addEventListener('mouseenter', () => { if (hover.matches) show(k); });
+        // Hover intent: the panel only opens if the pointer rests on it, so sweeping the mouse across the row does not flicker.
+        let intent = 0;
+        s.addEventListener('mouseenter', () => { if (hover.matches) { clearTimeout(intent); intent = setTimeout(() => show(k), 160); } });
+        s.addEventListener('mouseleave', () => clearTimeout(intent));
         s.addEventListener('focus', () => show(k));
         s.addEventListener('click', e => { if (!s.classList.contains('on')) { e.preventDefault(); show(k); } });
       });
@@ -117,6 +124,56 @@
         addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(move); } }, { passive: true });
       }
     }
+
+    const cd = $('.case-detail[data-cv]');
+    if (cd) {
+      const set = v => { cd.dataset.cv = v; $$('.cd-vars button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); };
+      const want = new URLSearchParams(location.search).get('v');
+      if (want) {
+        const bar = D.createElement('div');
+        bar.className = 'cd-vars';
+        bar.innerHTML = [['1', 'A · Журнал'], ['2', 'B · Витрина'], ['3', 'C · Сцена']].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('');
+        bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(b.dataset.v); });
+        D.body.append(bar);
+        set(['1', '2', '3'].includes(want) ? want : '1');
+      }
+    }
+
+    /* images: mark as loaded so the shimmer stops and the picture fades in */
+    $$('img[loading=lazy]').forEach(img => {
+      const done = () => img.classList.add('is-loaded');
+      if (img.complete) done(); else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); }
+    });
+
+    /* once-per-visit loader: the Devlarion mark draws itself, then the page is revealed */
+    try {
+      if (!reduce() && !sessionStorage.getItem('dl-intro') && $('.hero2')) {
+        sessionStorage.setItem('dl-intro', '1');
+        const pl = D.createElement('div');
+        pl.className = 'pl';
+        pl.setAttribute('aria-hidden', 'true');
+        pl.innerHTML = '<svg viewBox="6 4 54 56"><path d="M8 6h20c18 0 30 10 30 26S46 58 28 58H8V6ZM20 16h9v23h13v9H20V16Z" fill-rule="evenodd"/></svg>';
+        D.body.append(pl);
+        const t0 = performance.now();
+        const hide = () => setTimeout(() => { pl.classList.add('fill'); setTimeout(() => { pl.classList.add('out'); setTimeout(() => pl.remove(), 600); }, 250); }, Math.max(0, 900 - (performance.now() - t0)));
+        if (D.readyState === 'complete') hide(); else addEventListener('load', hide, { once: true });
+        setTimeout(() => pl.remove(), 4000);
+      }
+    } catch { /* no loader without storage */ }
+
+    /* reading progress hairline at the top */
+    const bar = D.createElement('div');
+    bar.className = 'read-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    D.body.append(bar);
+    let barQueued = false;
+    const barMove = () => {
+      barQueued = false;
+      const h = D.documentElement.scrollHeight - innerHeight;
+      bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0).toFixed(4) + ')';
+    };
+    addEventListener('scroll', () => { if (!barQueued) { barQueued = true; requestAnimationFrame(barMove); } }, { passive: true });
+    barMove();
 
     $$('form[data-brief-form]').forEach(f => f.addEventListener('submit', e => {
       e.preventDefault();

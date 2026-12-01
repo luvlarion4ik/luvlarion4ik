@@ -72,7 +72,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
       <ul class="hero-trust"><li>${l("Отдельно сайт и бот стоят от", "Built separately: from")} <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span></li><li>${l("Сайт, бот и домен — ваши", "The site, bot and domain are yours")}</li><li>${l("2 раунда правок включены", "2 rounds of edits included")}</li></ul>
       <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build your order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
     </div>
-    <figure class="st-package-art"><img src="/assets/start/hero-site-bot.webp" fetchpriority="high" alt="${l("Эскиз сайта и бота для студии записи", "Illustration of a booking website and bot")}" width="1100" height="825"><figcaption>${l("Пример оформления и диалога", "Example design and conversation")}</figcaption></figure>
+    <figure class="st-package-art"><img src="/assets/start/hero-site-bot-copper.webp" data-theme-image="/assets/start/hero-site-bot" fetchpriority="high" alt="${l("Эскиз сайта и бота для студии записи", "Illustration of a booking website and bot")}" width="1100" height="825"><figcaption>${l("Пример оформления и диалога", "Example design and conversation")}</figcaption></figure>
   </section>`;
 
   const paymentResult = `<section class="wrap st-payment-result" data-start-return hidden tabindex="-1" aria-labelledby="st-return-title">

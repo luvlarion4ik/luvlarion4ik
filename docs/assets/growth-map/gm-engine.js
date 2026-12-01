@@ -120,7 +120,7 @@
   function profileFor(brief = {}) {
     const onsite = brief.models?.includes('in_person') || brief.intake?.includes('counter') || brief.locations?.length > 0;
     if (brief.category === 'food' && (['coffee', 'cafe'].includes(brief.niche) || onsite)) return 'food';
-    if ((brief.category === 'beauty' && brief.niche) ||
+    if ((brief.category === 'beauty' && brief.niche && (onsite || !brief.models?.length)) ||
         (onsite && (brief.models?.includes('booking') || brief.intake?.includes('appointments')))) return 'appointments';
     return onsite ? 'location' : '';
   }
