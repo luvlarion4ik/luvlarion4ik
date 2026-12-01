@@ -316,6 +316,7 @@ dialog:not(#commands)::backdrop{background:rgba(0,0,0,.4)}
 .mani .who i{width:2.7rem;height:2.7rem;border-radius:50%;background:var(--surface);border:1px solid var(--rule-strong);color:var(--ink);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:.9rem}
 
 /* portfolio carousel */
+#work{content-visibility:visible}
 .sl-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0}
 .sl{display:block;min-width:0;overflow:hidden;border:1px solid var(--rule);border-radius:var(--r2);background:var(--paper)}
 .sl:hover{border-color:var(--rule-strong)}
