@@ -8,6 +8,16 @@ runInNewContext(readFileSync(new URL('../docs/assets/growth-map/gm-icons.js', im
 runInNewContext(readFileSync(new URL('../docs/assets/growth-map/gm-catalog.js', import.meta.url), 'utf8'), { window });
 const { copy, icons: gmIcons } = window.DevlarionGM;
 export const growthMapText = (lang, key) => copy[lang][key];
+export function growthMapEnglishMessages() {
+  const messages = new Set(Object.values(copy.en));
+  function collect(value) {
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.en === 'string') messages.add(value.en);
+    for (const child of Object.values(value)) collect(child);
+  }
+  collect(window.DevlarionGM.catalog);
+  return [...messages];
+}
 
 export const growthMapAssets = [
   'gm-copy.js', 'gm-catalog.js', 'gm-icons.js', 'gm-engine.js',

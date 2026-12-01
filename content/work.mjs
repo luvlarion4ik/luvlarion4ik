@@ -16,6 +16,7 @@ const orient = {
   status: 'live',
   size: [1440, 900],
   href: 'https://orientlogic.ru/',
+  hrefLang: 'ru',
   tags: ['Next.js', 'TypeScript', 'Telegram'],
   stack: {
     front: ['Next.js', 'TypeScript', 'Tailwind CSS'],
@@ -33,6 +34,7 @@ const kitchens = {
   status: 'live',
   size: [1440, 900],
   href: 'https://luvlarion4ik.github.io/kuhni/',
+  hrefLang: 'ru',
   tags: ['MAX', 'FastAPI', 'SQLite'],
   stack: {
     front: ['JavaScript', 'Vite'],
@@ -53,6 +55,7 @@ const modular = {
   status: 'demo',
   size: [1440, 900],
   href: 'https://luvlarion4ik.github.io/modular_houses/',
+  hrefLang: 'ru',
   stack: {
     front: ['HTML', 'CSS', 'JavaScript'],
     integrations: ['Telegram'],
@@ -70,6 +73,7 @@ const printed = {
   status: 'demo',
   size: [1440, 900],
   href: 'https://luvlarion4ik.github.io/3dDom/',
+  hrefLang: 'ru',
   stack: {
     front: ['HTML', 'CSS', 'JavaScript'],
     integrations: ['EmailJS'],
@@ -131,7 +135,7 @@ export const cases = {
     {
       ...orient,
       type: 'International freight',
-      task: 'Connect shipping quotes from China to Russia with enquiry handling and order tracking.',
+      task: 'Let customers request a quote for shipping from China to Russia, send enquiries and track their orders.',
       solution: 'We built a site with a shipping quote form, an AI assistant, an enquiry system, a CRM and client accounts. The form works on phones and connects to Telegram.',
       result: 'Clients can clarify terms and send enquiries online. The freight team handles them in the CRM, and clients can track their orders in their accounts.',
       curators: [{ person: 'ilya', role: 'Project lead and developer' }],
@@ -140,7 +144,7 @@ export const cases = {
     },
     {
       ...kitchens,
-      type: 'Interier showroom · website and MAX bot',
+      type: 'Interier kitchen showroom · website and MAX bot',
       task: 'Help buyers preview a kitchen in their own room, estimate the cost and send the showroom a complete enquiry.',
       solution: 'We connected the catalogue to a MAX bot. It accepts room photos, helps buyers choose a kitchen, generates a preview and estimates the cost. Showroom staff control the settings in an admin panel.',
       result: 'The showroom receives the selection, photo, visualisation and estimate in one enquiry. Staff confirm the final specification and price.',
@@ -155,6 +159,7 @@ export const cases = {
     },
     {
       ...modular,
+      name: 'Modular Houses',
       type: 'Modular housing',
       task: 'Build a catalogue for a business that sells and transports modular homes.',
       solution: 'We built a catalogue with floor plans, sizes, finishes and fittings. Quote requests and enquiries go to Telegram.',

@@ -1,6 +1,7 @@
 // "Website + Telegram bot for 12,990 ₽": a ready-made package a visitor can configure and pay for online.
 // The site and order server read the same plans, extras and hosting rates.
 import { esc, formatStartingPrice } from "./site.mjs";
+import { contacts } from "./work.mjs";
 import { builderAddons, marketingChannels, marketingServices, packageBasePrice } from "./package-offer.mjs";
 
 export const plans = [
@@ -61,13 +62,14 @@ export function quote({ plan, addons: chosen = [], hosting: host = "none" }) {
 export function renderStartPage(lang, { home, tg, studio }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const money = rub => `<span data-region-price="${rub}">${formatStartingPrice(rub, lang)}</span>`;
+  const russianStudio = new URL(studio).hostname === 'studio.devlarion.ru';
   const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>`;
   const start = plans[0];
 
   const hero = `<section class="st-hero wrap">
     <div class="st-hero-copy">
       <p class="eyebrow">${l("Для малого бизнеса и самозанятых", "For small businesses and freelancers")}</p>
-      <h1>${l("Сайт и Telegram-бот за 12 990 ₽: максимум заявок за минимальные деньги", "A website and Telegram bot for 12,990 ₽: the most enquiries for the least money")}</h1>
+      <h1>${l(`Сайт и Telegram-бот за ${money(start.price)}: максимум заявок за минимальные деньги`, `A website and Telegram bot for ${money(start.price)}: the most enquiries for the least money`)}</h1>
       <p class="intro">${l("Для тех, кто хочет сразу получить результат и не переплачивать. Клиент открывает сайт, нажимает «Записаться» и попадает в бота. Бот принимает заявку круглосуточно и тут же присылает её вам в Telegram. Запуск за 1–3 рабочих дня.", "For anyone who wants results right away without overpaying. A customer opens the site, taps Book and lands in the bot. The bot takes the enquiry around the clock and sends it to you in Telegram straight away. Live in 1–3 working days.")}</p>
       <ul class="hero-trust"><li>${l("Отдельно сайт и бот стоят от", "Built separately: from")} <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span></li><li>${l("Сайт, бот и домен — ваши", "The site, bot and domain are yours")}</li><li>${l("2 раунда правок включены", "2 rounds of edits included")}</li></ul>
       <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build your order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
@@ -148,7 +150,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
         </label>
         <a href="/assets/start/design-${d.id}.png" target="_blank" rel="noopener">${l("Увеличить эскиз", "Enlarge sketch")}<span class="sr-only"> ${d[lang][0]}</span></a>
       </div>`).join("")}</div>
-      <p class="st-options-note"><a class="link" href="${studio}#examples">${l("Посмотреть интерактивные примеры в Studio", "Explore interactive examples in Studio")}</a></p></fieldset>
+      <p class="st-options-note"><a class="link" href="${esc(studio)}#examples"${russianStudio ? ' hreflang="ru"' : ''}>${l("Посмотреть интерактивные примеры в Studio", russianStudio ? "Explore Studio examples (in Russian)" : "Explore interactive examples in Studio")}</a></p></fieldset>
       <fieldset class="st-group"><legend>${l("4. Хостинг", "4. Hosting")}</legend><div class="st-options">${hosting.map(h => `<label class="st-option"><input type="radio" name="hosting" value="${h.id}" ${h.id === "none" ? "checked" : ""}><span><b>${h[lang].name}</b><small>${h.price ? money(h.price) + l(" / мес", " / mo") : l("без доплаты за хостинг", "No hosting charge")}</small><em>${esc(h[lang].text)}</em></span></label>`).join("")}</div></fieldset>
       <fieldset class="st-group st-contact"><legend>${l("5. Контакты", "5. Contacts")}</legend>
         <label>${l("Как к вам обращаться", "Your name")}<input name="name" autocomplete="name" required maxlength="80"></label>
@@ -168,6 +170,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
         <p class="st-fine" data-start-quote-note hidden>${l("Дополнения по смете согласуем с вами до оплаты.", "We will agree the price of custom extras with you before payment.")}</p>
         <p class="st-fine">${l("Платный хостинг оплачивается ежемесячно с даты запуска. Валюту счёта согласуем отдельно.", "Paid hosting is billed monthly from launch. We confirm the billing currency separately.")}</p>
         <button class="button" type="submit" data-goal="start_pay" disabled>${l("Оформить заказ", "Place order")}</button>
+        ${ru ? "" : `<a class="st-draft" href="mailto:${esc(contacts.email)}">Email for a written quote or to discuss payment</a>`}
         <a class="button" data-start-payment href="#checkout-summary" hidden>${l("Открыть ссылку на оплату", "Open payment link")}</a>
         <p class="st-fine" data-start-status role="status"></p>
         <a class="st-draft" data-start-reference href="#checkout-summary" hidden>${l("Статус заказа", "Order status")}</a>
@@ -193,7 +196,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
     ["Можно потом расширить?", "Да. Пакет можно развить до «Бизнеса» или полноценного проекта: доплачиваете только разницу в работах."],
     ["Как проходит оплата?", "По ссылке на оплату, которую вы получите после заказа. Компаниям выставляем счёт: напишите в Telegram."],
   ] : [
-    ["How is the package different from bespoke work?", "The package uses a ready design and a tested bot flow, so it’s cheaper and faster. Bespoke projects start at 25,000 ₽ for a site and 20,000 ₽ for a bot, with structure and features made for you."],
+    ["How is the package different from bespoke work?", `The package uses a ready design and a tested bot flow, so it’s cheaper and faster. Bespoke projects start at ${money(25000)} for a site and ${money(20000)} for a bot, with structure and features made for you.`],
     ["What do you need from me?", "Name, services and prices, contacts, a logo and a few photos. If something is missing, we can pick photos and write copy (an extra)."],
     ["Who owns the site and bot?", "You do. The domain is registered to you, the bot is created in your Telegram account and source files are handed over on request."],
     ["Can I extend it later?", "Yes. You can grow it into Business or a full project and pay only for the difference in work."],
@@ -205,5 +208,5 @@ export function renderStartPage(lang, { home, tg, studio }) {
 
 export const startMeta = {
   ru: { title: "Сайт и Telegram-бот за 12 990 ₽: запуск за 1–3 дня", description: "Готовый сайт-визитка и Telegram-бот для заявок за 12 990 ₽. Сравните тарифы и выберите дизайн перед заказом. Хостинг от 490 ₽ в месяц." },
-  en: { title: "A website and Telegram bot for 12,990 ₽, live in 1–3 days", description: "A ready one-page website and a Telegram enquiry bot for 12,990 ₽. Compare plans and pick a design before ordering. Hosting from 490 ₽ a month." },
+  en: { title: "Website and Telegram bot package", description: "A ready one-page website and a Telegram enquiry bot. Compare plans, pick a design and choose hosting before ordering." },
 };

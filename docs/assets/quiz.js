@@ -3,8 +3,10 @@
   if (!form) return;
 
   const ru = form.dataset.lang === 'ru';
-  const t = (russian, english) => ru ? russian : english;
-  const locale = t('ru-RU', 'en-US');
+  const t = (russian, english) => ru ? russian : (window.devlarionTranslate?.(english) ?? english);
+  const message = (russian, english, values) => t(russian, english)
+    .replace(/\{(\w+)\}/g, (token, key) => values[key] ?? token);
+  const locale = document.documentElement.lang || (ru ? 'ru-RU' : 'en-US');
   const steps = [...form.querySelectorAll('[data-step]')];
   const services = [...form.querySelectorAll('[name="service"]')];
   const options = [...form.querySelectorAll('[name="option"]')];
@@ -44,9 +46,9 @@
       step.disabled = step.hidden = n !== index;
     });
     const progress = form.querySelector('#quiz-progress');
-    progress.textContent = t(
-      `Шаг ${index + 1} из ${steps.length}`, `Step ${index + 1} of ${steps.length}`
-    );
+    progress.textContent = message('Шаг {step} из {total}', 'Step {step} of {total}', {
+      step: index + 1, total: steps.length,
+    });
     form.querySelector('[data-progress]').value = index + 1;
     back.hidden = index === 0;
     form.querySelector('[data-next]').textContent = index === steps.length - 1
@@ -70,8 +72,8 @@
     });
     const [low, high] = rate.map(rub => amount.format(rub * conversion.rate));
     const approx = conversion.currency === 'RUB' ? '' : '≈ ';
-    if (tier === 'small') return t(`от ${approx}${low}`, `from ${approx}${low}`);
-    return approx + (low === high ? low : t(`от ${low} до ${high}`, `${low} to ${high}`));
+    if (tier === 'small') return message('от {amount}', 'from {amount}', { amount: approx + low });
+    return approx + (low === high ? low : message('от {low} до {high}', '{low} to {high}', { low, high }));
   }
 
   function addLine(list, name, value) {
@@ -117,13 +119,14 @@
     const currencyNote = form.querySelector('[data-currency-note]');
     currencyNote.hidden = !converted;
     if (converted) {
-      const formattedDate = region.date ? new Intl.DateTimeFormat(t('ru-RU', 'en-GB'), {
+      const formattedDate = region.date ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
         timeZone: 'UTC', day: 'numeric', month: ru ? 'numeric' : 'short', year: 'numeric',
       }).format(new Date(region.date)) : '';
       const rateDate = formattedDate ? ' (' + formattedDate + ')' : '';
-      currencyNote.textContent = t(
-        `Ориентир в ${region.currency} по данным ${region.source}${rateDate}. Валюту счёта согласуем в договоре.`,
-        `Approximate conversion to ${region.currency} using ${region.source}${rateDate}. We agree on the billing currency in the contract.`
+      currencyNote.textContent = message(
+        'Ориентир в {currency} по данным {source}{date}. Валюту счёта согласуем в договоре.',
+        'Approximate conversion to {currency} using {source}{date}. We agree on the billing currency in the contract.',
+        { currency: region.currency, source: region.source, date: rateDate },
       );
     }
 

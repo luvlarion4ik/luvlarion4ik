@@ -22,9 +22,9 @@ We design and build websites, apps and AI systems, then connect them to the CRM 
 
 ## Project pricing
 
-- [Enquiry website](https://devlarion.com/#small-business) — from ≈ $305
-- [Telegram or MAX bot](https://devlarion.com/#small-business) — from ≈ $244
-- [Catalogue mini app](https://devlarion.com/#small-business) — from ≈ $671
+- [Enquiry website](https://devlarion.com/#small-business) — from ≈ €278
+- [Telegram or MAX bot](https://devlarion.com/#small-business) — from ≈ €222
+- [Catalogue mini app](https://devlarion.com/#small-business) — from ≈ €612
 
 For companies of any size, we tailor the terms and discuss any applicable discount. We send the final quote after our call.
 
@@ -32,7 +32,7 @@ For companies of any size, we tailor the terms and discuss any applicable discou
 
 - [Orient Logic](https://orientlogic.ru/) — Clients can clarify terms and send enquiries online. The freight team handles them in the CRM, and clients can track their orders in their accounts.
 - [Kitchen Showroom](https://luvlarion4ik.github.io/kuhni/) — The showroom receives the selection, photo, visualisation and estimate in one enquiry. Staff confirm the final specification and price.
-- [Modular House](https://luvlarion4ik.github.io/modular_houses/) — Visitors can compare models and request a quote or leave an enquiry in Telegram.
+- [Modular Houses](https://luvlarion4ik.github.io/modular_houses/) — Visitors can compare models and request a quote or leave an enquiry in Telegram.
 - [3D-printed homes](https://luvlarion4ik.github.io/3dDom/) — Buyers can review the work included at each handover stage and choose the option that suits them.
 
 ## Devlarion products

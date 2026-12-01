@@ -4,9 +4,11 @@
   const root = document.querySelector('[data-gm-app]');
   if (!root) return;
 
-  const { catalog, engine, icons, createCanvas, createPanel, t: translate } = window.DevlarionGM;
-  const lang = document.documentElement.lang;
+  const { catalog, engine, icons, createCanvas, createPanel, t: translate, local } = window.DevlarionGM;
+  const locale = document.documentElement.lang;
+  const lang = locale === 'ru' ? 'ru' : 'en';
   const t = (key, values) => translate(key, lang, values);
+  const fromEnglish = text => window.devlarionTranslate?.(text) ?? text;
   const find = selector => root.querySelector(selector);
   const action = name => find(`[data-gm-action="${name}"]`);
   const fromJSON = id => JSON.parse(document.getElementById(id).textContent);
@@ -114,11 +116,11 @@
       overlay.innerHTML = '<section class="gm-dialog gm-captcha" role="dialog" aria-modal="true" aria-labelledby="gm-captcha-title">' +
         '<h2 id="gm-captcha-title"></h2><div id="gm-captcha-widget"></div><p role="status"></p>' +
         '<button type="button" class="button"></button></section>';
-      overlay.querySelector('h2').textContent = lang === 'en' ? 'Verify to use AI' : 'Пройдите проверку для работы с ИИ';
+      overlay.querySelector('h2').textContent = lang === 'en' ? fromEnglish('Verify to use AI') : 'Пройдите проверку для работы с ИИ';
       const status = overlay.querySelector('p');
-      status.textContent = lang === 'en' ? 'Loading verification…' : 'Загружаем проверку…';
+      status.textContent = lang === 'en' ? fromEnglish('Loading verification…') : 'Загружаем проверку…';
       const cancel = overlay.querySelector('button');
-      cancel.textContent = lang === 'en' ? 'Continue without AI' : 'Продолжить без ИИ';
+      cancel.textContent = lang === 'en' ? fromEnglish('Continue without AI') : 'Продолжить без ИИ';
       const focus = document.activeElement;
       const wasInert = root.inert;
       let widget;
@@ -144,7 +146,7 @@
         widget = api.render('#gm-captcha-widget', { sitekey: siteKey, callback: finish }, false);
         status.textContent = '';
       })).catch(() => {
-        status.textContent = lang === 'en' ? 'Verification is unavailable.' : 'Проверка недоступна.';
+        status.textContent = lang === 'en' ? fromEnglish('Verification is unavailable.') : 'Проверка недоступна.';
       });
     });
   }
@@ -285,7 +287,7 @@
     const amount = Number(rubles) * (region?.rate ?? 1);
     const nearest = Math.round(amount);
     const integer = Math.abs(amount - nearest) <= Math.abs(amount) * Number.EPSILON * 2 ? nearest : Math.ceil(amount);
-    const formatted = new Intl.NumberFormat(lang, {
+    const formatted = new Intl.NumberFormat(locale, {
       currency, style: 'currency', maximumFractionDigits: 0,
     }).format(integer);
     return (currency === 'RUB' ? '' : '≈ ') + formatted;
@@ -377,12 +379,12 @@
     verdictBox.hidden = !on;
     if (!on) return;
     const e = comparison.economies, now = e.now;
-    const count = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+    const count = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
     const esc = value => String(value).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     const nowVariant = doc.variants.now;
     const leakFrom = [...new Set(nowVariant.edges.filter(edge => edge.leak).map(edge => edge.from))]
       .map(id => nowVariant.nodes.find(node => node.id === id)).filter(Boolean)
-      .map(node => blockById[node.block]?.title?.[lang]).filter(Boolean);
+      .map(node => local(blockById[node.block]?.title, lang)).filter(Boolean);
     const where = [...new Set(leakFrom)].slice(0, 4);
     const pct = value => (value > 0 ? '+' : '') + count.format(Math.round(value * 100)) + '%';
     const price = row => row.price.quote || !row.price.max ? t('cmp.quote')

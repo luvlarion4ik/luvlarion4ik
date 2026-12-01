@@ -12,7 +12,7 @@
   const revenueLabel = form.querySelector('[data-payback-revenue]');
   const monthsLabel = form.querySelector('[data-payback-months]');
   const ru = document.documentElement.lang === 'ru';
-  const locale = ru ? 'ru-RU' : 'en-GB';
+  const locale = document.documentElement.lang || 'en-GB';
   const plural = new Intl.PluralRules(locale);
   const monthLabels = ru ? { one: 'месяц', few: 'месяца', many: 'месяцев', other: 'месяца' }
     : { one: 'month', other: 'months' };

@@ -1,8 +1,9 @@
 (() => {
   const app = document.querySelector('[data-pt-app]');
   if (!app) return;
-  const ru = document.documentElement.lang === 'ru';
-  const t = (rus, eng) => ru ? rus : eng;
+  const locale = document.documentElement.lang || 'en';
+  const ru = locale === 'ru';
+  const t = (rus, eng) => ru ? rus : (window.devlarionTranslate?.(eng) ?? eng);
   const tabs = [...app.querySelectorAll('[data-pt-tab]')];
   const panels = [...app.querySelectorAll('.pt-panel')];
   const log = app.querySelector('[data-pt-log]');
@@ -98,7 +99,7 @@
     taskField.focus();
   }));
 
-  const today = () => new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+  const today = () => new Date().toLocaleDateString(locale, { day: '2-digit', month: '2-digit' });
   const addLog = text => {
     const item = document.createElement('li');
     item.className = 'is-new';
@@ -142,7 +143,7 @@
     event.preventDefault();
     if (!comment.value.trim()) { error.hidden = false; comment.focus(); return; }
     error.hidden = true;
-    decide('changes', t('Правки к версии 2: ', 'Changes to version 2: ') + comment.value.trim().slice(0, 80));
+    decide('changes', t('Правки к версии 2:', 'Changes to version 2:') + ' ' + comment.value.trim().slice(0, 80));
   });
   app.querySelector('[data-pt-reset]').addEventListener('click', () => {
     state.className = 'pt-chip pt-chip--wait'; state.textContent = initial.state;

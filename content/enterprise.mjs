@@ -144,9 +144,9 @@ export const enterprisePages = [
       ['Какие модели используете?', 'Открытые модели, которые можно запускать локально, например семейство Qwen. Выбор зависит от задачи, языка и железа.'],
     ],
   }, {
-    eyebrow: 'Private AI inside Russia',
+    eyebrow: 'Private AI in Russia',
     label: 'Private AI',
-    card: 'LLMs, RAG, document and speech recognition on servers in Russia.',
+    card: 'Language models, document processing and speech recognition on servers in Russia.',
     title: 'Corporate AI on infrastructure in Russia',
     description: 'Run language models, speech recognition and document processing in Russian data centres, with isolated infrastructure, controlled data flows and a verifiable processing history.',
     tags: ['Hosted in Russia', 'Private inference', 'Processing audit', 'OpenAI-compatible API'],
@@ -154,7 +154,7 @@ export const enterprisePages = [
     why: [
       ['Who receives the data in your requests', 'An external provider processes any text and documents you submit. Check which country handles that processing.'],
       ['Where processing takes place', 'Hosting documents and request logs help security teams verify where processing takes place.'],
-      ['What happens after a data breach', 'A fine for a repeat personal data breach can be a percentage of revenue.'],
+      ['What happens after a data breach', 'Under Russian law, a fine for a repeat personal data breach can be a percentage of revenue.'],
       ['Whether the provider uses requests for training', 'Check whether your plan allows the provider to use your requests for training.'],
     ],
     tiersTitle: 'Three formats',
@@ -176,12 +176,12 @@ export const enterprisePages = [
       { title: 'Corporate RAG', rub: 100000, items: ['Search across company documents', 'Answers with source links'] },
       { title: 'Model selection and fine-tuning', price: ['fine-tuning', 'small'], items: ['Model chosen for the task and hardware', 'Fine-tuning on your data'] },
       { title: 'Document and speech recognition', priceLabel: 'Quoted', items: ['OCR for contracts and claims', 'Call transcription'] },
-      { title: 'Data and 152-FZ audit', price: ['security', 'small'], items: ['Personal-data flow map', 'Protection plan'] },
+      { title: 'Data review under Russian Law 152-FZ', price: ['security', 'small'], items: ['Personal-data flow map', 'Protection plan'] },
       { title: 'AI service support', rub: 30000, suffix: ' / month', items: ['Model updates', 'Monitoring and support'] },
     ],
     legal: 'A Russian server alone does not make processing lawful: legal grounds, consent and protection measures remain the operator’s responsibility. We provide the infrastructure and the evidence, and help build the legal side with specialists.',
     closeTitle: 'Start with a free discovery call',
-    closeText: 'We review the task and its data requirements, then propose an API or dedicated infrastructure.',
+    closeText: 'We review the task and where your data must be processed, then propose an API or dedicated infrastructure. Tell us if the deployment must stay in your own environment.',
     faq: [
       ['Is this a 152-FZ compliance certificate?', 'No. We document where the infrastructure is and how requests were processed. Whether your processes comply with the law is assessed separately.'],
       ['Can you deploy on our premises without internet?', 'Yes. We size the model for your hardware and deploy it in your environment. Hardware is quoted separately.'],
@@ -277,7 +277,7 @@ export const enterprisePages = [
     label: 'Clinics and healthcare', card: 'Medical records, documents and clinician assistants in a closed perimeter.',
     title: 'AI for clinical documentation',
     description: 'Draft clinical notes, document search and a front-desk assistant, without sending patient data to external services.',
-    risks: [['Special-category data', 'Health data is a special category under Article 10 of Law 152-FZ; a leak can cost up to RUB 15 million.'], ['Medical confidentiality', 'Medical information is protected by Article 13 of Law 323-FZ.'], ['The clinician decides', 'AI drafts, the clinician reviews and approves.']],
+    risks: [['Special-category data', 'Russian Law 152-FZ (Article 10) treats health data as a special category; a leak can cost up to RUB 15 million.'], ['Medical confidentiality', 'Article 13 of Russian Law 323-FZ protects medical information.'], ['The clinician decides', 'AI drafts, the clinician reviews and approves.']],
     uses: [['Draft visit notes', 'Structuring complaints, history and test results.'], ['Clinical system search', 'An internal assistant over the clinic’s knowledge base.'], ['Call quality control', 'Transcribing front-desk conversations.'], ['Anonymised reports', 'Management analytics without personal data.']],
     example: { title: 'Private AI infrastructure for a clinic network', task: 'Automate documentation while keeping control of patient data.', solution: 'A dedicated LLM cluster in a Russian data centre integrated with the clinical system via a secure API. Clinicians get draft notes, staff get a RAG assistant. No external LLM APIs.', checks: ['Time to prepare a draft clinical note', 'Single access management', 'Exportable request reports', 'Medical data never goes to external model providers'] },
     faq: [['Does the AI diagnose?', 'No. It helps with documentation and search; the clinician decides.'], ['Is patient consent needed?', 'The clinic, as operator, sets the legal grounds. We help design the process with lawyers.']],
@@ -621,7 +621,7 @@ function calculator(lang, ctx) {
   </section>`;
 }
 function cloudCompare(lang) {
-  const head = lang === 'ru' ? ['', 'Зарубежный ИИ-сервис', 'Локальный ИИ Devlarion'] : ['', 'Foreign AI service', 'Devlarion private AI'];
+  const head = lang === 'ru' ? ['', 'Зарубежный ИИ-сервис', 'Локальный ИИ Devlarion'] : ['', 'Third-party AI service', 'Devlarion private AI in Russia'];
   const rows = lang === 'ru' ? [
     ['Где обрабатываются данные', 'За рубежом, по правилам провайдера', 'В российском ЦОД, по вашему договору'],
     ['Подтверждение обработки', 'Нет журнала по запросам', 'Журнал: ID, время, модель, узел'],
@@ -630,11 +630,11 @@ function cloudCompare(lang) {
     ['Штраф за утечку (ст. 13.11 КоАП)', 'На вас: от 3 до 15 млн ₽ и выше', 'Риск снижен, ответственность — по договору'],
     ['Скорость старта', 'Минуты', 'Недели (пилот)'],
   ] : [
-    ['Where data is processed', 'Abroad, under the provider’s rules', 'In a Russian data centre, under your contract'],
-    ['Evidence of processing', 'No per-request log', 'Log: ID, time, model, node'],
+    ['Where data is processed', 'In a region offered by the provider, under its terms', 'In a Russian data centre, under your contract'],
+    ['Evidence of processing', 'Depends on the provider and plan', 'Log: ID, time, model, node'],
     ['Training on your data', 'Depends on plan', 'Excluded by configuration'],
     ['Customers’ personal data', 'Cross-border transfer risk', 'Stays in your perimeter'],
-    ['Data breach fine (Art. 13.11)', 'On you: RUB 3–15m and up', 'Risk reduced, liability by contract'],
+    ['Data breach fine under Russian law (Art. 13.11)', 'RUB 3–15m and up, where applicable', 'Incident responsibilities agreed by contract'],
     ['Speed to start', 'Minutes', 'Weeks (pilot)'],
   ];
   return `<section class="section wrap audience-section"><h2>${pick(lang, 'Обработка данных во внешнем сервисе и локальном ИИ', 'Data processing in an external service and in private AI')}</h2><div class="bundle-table cmp3" role="table"><div role="row" class="bundle-row bundle-head">${head.map(x => `<span role="columnheader">${esc(x)}</span>`).join('')}</div>${rows.map(r => `<div role="row" class="bundle-row">${r.map((x, i) => `<span role="${i ? 'cell' : 'rowheader'}"${i ? ` data-label="${esc(head[i])}"` : ''}>${esc(x)}</span>`).join('')}</div>`).join('')}</div><p class="audience-note-line">${pick(lang, 'Сравнение общее и не заменяет юридическую оценку вашего случая.', 'A general comparison; it does not replace a legal assessment of your case.')}</p></section>`;
@@ -678,28 +678,50 @@ const TREE = [
   ]],
   ['grow', ['Рост и сопровождение', 'Growth and support'], ['Чтобы проект приносил заявки и дальше', 'So the project keeps bringing enquiries'], [
     ['why-website/', ['Зачем бизнесу сайт', 'Why a website'], ['Когда сайт помогает получать заявки', 'When a site helps bring enquiries']],
-    ['seo/', ['SEO', 'SEO'], ['Яндекс, Google, карты', 'Yandex, Google, maps']],
+    ['seo/', ['SEO', 'SEO'], ['Яндекс, Google, карты', 'Search Console and local listings']],
     ['geo/', ['GEO', 'GEO'], ['Видимость в ответах ИИ', 'Visibility in AI answers']],
     ['support/', ['Сопровождение', 'Support'], ['Правки, мониторинг, обновления', 'Edits, monitoring, updates']],
     ['outsourcing/', ['ИТ-аутсорсинг и аутстаффинг', 'IT outsourcing'], ['Серверы, 1С, сайты и ИИ по подписке', 'Servers, 1C, sites and AI by subscription']],
   ]],
 ];
 
-const META = {
-  'self-employed/': ['от 20 000 ₽ · 5–7 дней', 'from RUB 20,000 · 5–7 days'], 'business/': ['от 55 000 ₽ · 2–6 недель', 'from RUB 55,000 · 2–6 weeks'], 'enterprise/': ['пилот от 220 000 ₽', 'pilot from RUB 220,000'],
-  'website/': ['от 25 000 ₽ · от 1 недели', 'from RUB 25,000 · 1+ week'], 'telegram-bot/': ['от 20 000 ₽ · 5–7 дней', 'from RUB 20,000 · 5–7 days'], 'solutions/': ['быстрее и дешевле', 'faster and cheaper'], 'bundle/': ['скидка за объём', 'volume discount'],
-  'ai-assistant/': ['от 55 000 ₽ · 2–4 недели', 'from RUB 55,000 · 2–4 weeks'], 'private-ai/': ['от 30 000 ₽', 'from RUB 30,000'], 'documents/': ['от 50 000 ₽ · 1–6 недель', 'from RUB 50,000 · 1–6 weeks'], 'vision/': ['от 150 000 ₽ · 4–10 недель', 'from RUB 150,000 · 4–10 weeks'], 'ml/': ['от 45 000 ₽ · 1–6 недель', 'from RUB 45,000 · 1–6 weeks'], 'scenarios/': ['12 сценариев + наши проекты', '12 scenarios + our projects'],
-  'compute/': ['калькулятор и 3D', 'calculator and 3D'], 'hardware/': ['от 87 900 ₽', 'from RUB 87,900'], 'import/': ['по коммерческому предложению', 'quoted'], 'shop/': ['цены и корзина', 'prices and basket'],
-  'why-website/': ['от 25 000 ₽', 'from RUB 25,000'], 'seo/': ['от 15 000 ₽ · 3–5 дней', 'from RUB 15,000 · 3–5 days'], 'geo/': ['от 20 000 ₽ · 5–7 дней', 'from RUB 20,000 · 5–7 days'], 'support/': ['от 8 000 ₽/мес.', 'from RUB 8,000/month'], 'outsourcing/': ['от 15 000 ₽/мес.', 'from RUB 15,000/month'],
-};
+function serviceMetadata(lang) {
+  const withTerm = (rubles, ru, en) => priceMarkup(lang, rubles) + ' · ' + pick(lang, ru, en);
+  const monthly = rubles => priceMarkup(lang, rubles, pick(lang, '/мес.', '/month'));
+  return {
+    'self-employed/': withTerm(20000, '5–7 дней', '5–7 days'),
+    'business/': withTerm(55000, '2–6 недель', '2–6 weeks'),
+    'enterprise/': pick(lang, 'пилот ', 'pilot ') + priceMarkup(lang, 220000),
+    'website/': withTerm(25000, 'от 1 недели', '1+ week'),
+    'telegram-bot/': withTerm(20000, '5–7 дней', '5–7 days'),
+    'solutions/': pick(lang, 'быстрее и дешевле', 'faster and cheaper'),
+    'bundle/': pick(lang, 'скидка за объём', 'volume discount'),
+    'ai-assistant/': withTerm(55000, '2–4 недели', '2–4 weeks'),
+    'private-ai/': priceMarkup(lang, 30000),
+    'documents/': withTerm(50000, '1–6 недель', '1–6 weeks'),
+    'vision/': withTerm(150000, '4–10 недель', '4–10 weeks'),
+    'ml/': withTerm(45000, '1–6 недель', '1–6 weeks'),
+    'scenarios/': pick(lang, '12 сценариев + наши проекты', '12 scenarios + our projects'),
+    'compute/': pick(lang, 'калькулятор и 3D', 'calculator and 3D'),
+    'hardware/': priceMarkup(lang, 87900),
+    'import/': pick(lang, 'по коммерческому предложению', 'quoted'),
+    'shop/': pick(lang, 'цены и корзина', 'prices and basket'),
+    'why-website/': priceMarkup(lang, 25000),
+    'seo/': withTerm(15000, '3–5 дней', '3–5 days'),
+    'geo/': withTerm(20000, '5–7 дней', '5–7 days'),
+    'support/': monthly(8000),
+    'outsourcing/': monthly(15000),
+  };
+}
 function serviceTree(lang, ctx) {
   const i = lang === 'ru' ? 0 : 1;
+  const meta = serviceMetadata(lang);
   return `<section class="section wrap audience-section svc" data-svc>
     ${renderGrowthMapServiceButton(lang, ctx.home)}
     <label class="shop-search svc-search"><span class="sr-only">${pick(lang, 'Поиск по услугам', 'Search services')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-svc-search placeholder="${pick(lang, 'Бот, сайт, SEO, оборудование', 'Bot, website, SEO, equipment')}"></label>
 
     <ul class="svc-tree">${TREE.map(([, name, sub, leaves], n) => `<li class="svc-branch" style="--b:${n}"><details><summary><span class="svc-num" aria-hidden="true">›</span><span class="svc-name">${esc(name[i])}</span><small>${esc(sub[i])}</small><em>${leaves.length}</em></summary>
-      <ul class="svc-leaves">${leaves.map(([route, t, d], k) => `<li style="--k:${k}"><a href="${ctx.home}${route}"><strong>${esc(t[i])}</strong><span>${esc(d[i])}</span>${META[route] ? `<em class="svc-meta">${esc(META[route][i])}</em>` : ''}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>
+      <ul class="svc-leaves">${leaves.map(([route, t, d], k) => `<li style="--k:${k}"><a href="${ctx.home}${route}"><strong>${esc(t[i])}</strong><span>${esc(d[i])}</span>${meta[route] ? `<em class="svc-meta" data-region-price-row>${meta[route]}</em>` : ''}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>
     <p class="shop-none" data-svc-none hidden>${pick(lang, 'Услуги не найдены. Попробуйте другое слово.', 'No services found. Try a different search term.')}</p>
   </section>`;
 }

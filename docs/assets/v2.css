@@ -984,3 +984,11 @@ main>.gmt.section{margin-top:clamp(1.25rem,3vw,2.5rem);margin-bottom:0}
 main>#package.section{margin-top:0}
 main>#contact{margin-top:clamp(1rem,3vw,2rem)}
 .sec-head{margin-bottom:clamp(1.2rem,2.6vw,2.2rem)}
+
+.site-languages{position:relative;flex:none;margin:0;padding:0;border:0}
+.site-languages summary{display:grid;place-items:center;min-width:2.75rem;min-height:44px;list-style:none;cursor:pointer}
+.site-languages summary::-webkit-details-marker{display:none}
+.site-languages>div{position:absolute;z-index:10;inset-block-start:100%;inset-inline-end:0;min-width:8rem;padding:.3rem;border:1px solid var(--rule);border-radius:var(--r2);background:var(--paper);color:var(--ink);box-shadow:0 .7rem 1.8rem -.9rem var(--shadow)}
+.site-languages a{display:block;padding:.45rem .65rem;border-radius:.3rem}
+.site-languages a[aria-current=page]{font-weight:700;background:var(--surface)}
+@media(max-width:380px){:root header .tools:has(.site-languages)>a.head-account{display:none}}

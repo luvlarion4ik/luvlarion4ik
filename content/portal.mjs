@@ -1,5 +1,6 @@
 import { esc } from './site.mjs';
 import { portalBotLink } from './profile.mjs';
+import { contacts } from './work.mjs';
 
 // Страница «Личный кабинет». Кабинет — отдельное приложение, поэтому до его запуска страница
 // честно называется предпросмотром, а вход включается одной строкой в content/site.json:
@@ -13,7 +14,11 @@ export function portalState(portal = {}) {
 export function portalLoginLink(lang, portal, tg, classes = 'button') {
   const ru = lang === 'ru';
   const { open, url } = portalState(portal);
-  if (open) return `<a class="${classes}" href="${esc(url)}" data-goal="portal_login">${ru ? 'Войти в кабинет' : 'Sign in to the portal'}</a>`;
+  if (open) {
+    const russianSignIn = new URL(url).hostname === 'devlarion.ru';
+    const label = ru ? 'Войти в кабинет' : russianSignIn ? 'Sign in to the portal (Russian)' : 'Sign in to the portal';
+    return `<a class="${classes}" href="${esc(url)}" data-goal="portal_login"${russianSignIn ? ' hreflang="ru"' : ''}>${label}</a>`;
+  }
   const text = encodeURIComponent(ru ? 'Хочу получить доступ к личному кабинету Devlarion.' : 'I’d like access to the Devlarion client portal.');
   return `<a class="${classes}" href="${esc(tg + (tg.includes('?') ? '&' : '?') + 'text=' + text)}" data-goal="portal_waitlist">${ru ? 'Запросить доступ' : 'Request access'}</a>`;
 }
@@ -33,6 +38,7 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
   const actions = `<div class="actions">${portalLoginLink(lang, portal, tg)}
     ${open ? `<a class="ghost" href="${authLink('register')}" data-goal="portal_register">${l('Создать аккаунт', 'Create an account')}</a>` : ''}
     <a class="ghost" href="#portal-demo">${l('Открыть демо', 'Open the demo')}</a>
+    ${ru ? '' : `<a class="underlined" href="mailto:${esc(contacts.email)}">Email for portal help</a>`}
   </div>`;
   const cap = referral?.cap ?? 15;
 

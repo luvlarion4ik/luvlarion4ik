@@ -25,7 +25,7 @@
   const displayControl = shop.querySelector('[data-display-control]');
   const priceFilter = shop.querySelector('[data-price-filter]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const locale = t.lang === 'ru' ? 'ru-RU' : 'en-GB';
+  const locale = document.documentElement.lang || 'en-GB';
   const fmt = rub => {
     const region = window.devlarionRegion;
     const convert = region?.currency && region.currency !== 'RUB' && Number.isFinite(region.rate) && region.rate > 0;

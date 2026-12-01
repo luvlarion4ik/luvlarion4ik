@@ -5,7 +5,8 @@
   const form = root.querySelector('form');
   const config = JSON.parse(root.querySelector('[data-start-config]').textContent);
   const ru = config.lang === 'ru';
-  const t = (rus, eng) => ru ? rus : eng;
+  const locale = document.documentElement.lang || config.lang;
+  const t = (rus, eng) => ru ? rus : (window.devlarionTranslate?.(eng) ?? eng);
   const status = root.querySelector('[data-start-status]');
   const pay = root.querySelector('[data-start-payment]');
   const draft = root.querySelector('[data-start-draft]');
@@ -25,7 +26,7 @@
   const fmt = rub => {
     const region = window.devlarionRegion;
     const currency = region?.currency ?? 'RUB';
-    const value = new Intl.NumberFormat(config.lang, { style: 'currency', currency, maximumFractionDigits: 0 }).format(rub * (region?.rate ?? 1));
+    const value = new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(rub * (region?.rate ?? 1));
     return (currency === 'RUB' ? '' : '≈ ') + value;
   };
   const byId = (list, id) => list.find(item => item.id === id);
@@ -54,8 +55,26 @@
     return url;
   }
 
+  const languageLinks = [...document.querySelectorAll(
+    'header .site-languages [data-language-link], header .tools > a[hreflang], #commands a[hreflang]',
+  )].filter(link => new URL(link.href).pathname.endsWith('/start/'));
+  const packageLinks = document.querySelectorAll('a[data-plan], a[data-add-marketing]');
+  const currencyKeys = ['currency', 'region'];
+
+  function syncCurrencyLinks() {
+    const current = new URLSearchParams(location.search);
+    for (const link of [...languageLinks, ...packageLinks]) {
+      const url = new URL(link.href);
+      for (const key of currencyKeys) {
+        if (current.has(key)) url.searchParams.set(key, current.get(key));
+        else url.searchParams.delete(key);
+      }
+      link.href = url.href;
+    }
+  }
+
   function syncLanguageLinks() {
-    for (const link of document.querySelectorAll('a[hreflang]')) {
+    for (const link of languageLinks) {
       const url = writePackage(new URL(link.href));
       url.hash = 'order';
       link.href = url.href;
@@ -95,7 +114,7 @@
     root.querySelector('[data-start-max-included]').hidden = plan.id !== 'business';
 
     const once = plan.price + extras.reduce((sum, item) => sum + (item.price ?? 0), 0);
-    const monthly = host.price ? ' + ' + fmt(host.price) + (ru ? ' / мес' : ' / mo') : '';
+    const monthly = host.price ? ' + ' + fmt(host.price) + (' ' + t('/ мес', '/ mo')) : '';
     root.dataset.review = String(reviewRequired);
     root.querySelector('[data-start-total-label]').textContent = reviewRequired
       ? t('Позиции с фиксированной ценой', 'Fixed-price items')
@@ -103,7 +122,7 @@
     root.querySelector('[data-start-quote-note]').hidden = !reviewRequired;
     button.textContent = reviewRequired ? t('Запросить смету', 'Request a quote') : t('Оформить заказ', 'Place order');
     root.querySelector('[data-start-once]').textContent = fmt(once);
-    root.querySelector('[data-start-mobile-once]').textContent = reviewRequired ? t('От ', 'From ') + fmt(once) : fmt(once);
+    root.querySelector('[data-start-mobile-once]').textContent = reviewRequired ? t('От {amount}', 'From {amount}').replace('{amount}', () => fmt(once)) : fmt(once);
     for (const amount of root.querySelectorAll('[data-start-monthly], [data-start-mobile-monthly]')) amount.textContent = monthly;
     root.querySelector('[data-start-lines]').replaceChildren(...[
       [plan.name + ' · ' + byId(config.designs, design).name, plan.price],
@@ -145,7 +164,10 @@
     }
     directSelection = false;
   });
-  document.addEventListener('devlarion:regionchange', render);
+  document.addEventListener('devlarion:regionchange', () => {
+    render();
+    syncCurrencyLinks();
+  });
   const followsInCurrentTab = event => !event.defaultPrevented && event.button === 0
     && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
 
@@ -173,6 +195,7 @@
   });
   render();
   if (['plan', 'design', 'hosting', 'addons'].some(key => preset.has(key))) syncLanguageLinks();
+  syncCurrencyLinks();
 
   button.disabled = false;
   let attempt;
@@ -182,15 +205,15 @@
   });
   function telegramDraft(order, fields) {
     const lines = [
-      ru ? 'Заказ: сайт и бот' : 'Order: website and bot',
-      (ru ? 'Тариф: ' : 'Plan: ') + order.plan.name + ', ' + (ru ? 'дизайн: ' : 'design: ') + byId(config.designs, order.design).name,
-      ...(order.addons.length ? [(ru ? 'Доп.: ' : 'Extras: ') + config.addons.filter(a => order.addons.includes(a.id)).map(a => a.name).join(', ')] : []),
+      t('Заказ: сайт и бот', 'Order: website and bot'),
+      (t('Тариф', 'Plan') + ': ') + order.plan.name + ', ' + (t('дизайн', 'design') + ': ') + byId(config.designs, order.design).name,
+      ...(order.addons.length ? [(t('Доп.', 'Extras') + ': ') + config.addons.filter(a => order.addons.includes(a.id)).map(a => a.name).join(', ')] : []),
       ...(order.marketing ? [
         'SMM: ' + byId(config.marketingServices, order.marketing.service).name,
-        ...(order.marketing.channels.length ? [t('Площадки: ', 'Channels: ') + order.marketing.channels.map(id => byId(config.marketingChannels, id).name).join(', ')] : []),
+        ...(order.marketing.channels.length ? [t('Площадки', 'Channels') + ': ' + order.marketing.channels.map(id => byId(config.marketingChannels, id).name).join(', ')] : []),
       ] : []),
-      (ru ? 'Хостинг: ' : 'Hosting: ') + byId(config.hosting, order.hosting).name,
-      (order.reviewRequired ? t('Фиксированные позиции: ', 'Fixed-price items: ') : t('Итого: ', 'Total: ')) + fmt(order.once) + (order.monthly ? ' + ' + fmt(order.monthly) + t('/мес', '/mo') : ''),
+      (t('Хостинг', 'Hosting') + ': ') + byId(config.hosting, order.hosting).name,
+      (order.reviewRequired ? t('Фиксированные позиции', 'Fixed-price items') : t('Итого', 'Total')) + ': ' + fmt(order.once) + (order.monthly ? ' + ' + fmt(order.monthly) + t('/мес', '/mo') : ''),
       fields.get('name') + ', ' + fields.get('business'), fields.get('contact') + ', ' + fields.get('email'),
       ...(fields.get('notes') ? [fields.get('notes')] : []),
     ];
@@ -214,7 +237,7 @@
     const fieldsInProgress = form.querySelectorAll('.st-group');
     fieldsInProgress.forEach(fieldset => { fieldset.inert = true; });
     pay.hidden = draft.hidden = reference.hidden = true;
-    status.textContent = ru ? 'Создаём заказ…' : 'Creating your order…';
+    status.textContent = t('Создаём заказ…', 'Creating your order…');
     try {
       const response = await fetch(config.endpoint, {
         method: 'POST', headers: { 'content-type': 'application/json' },
@@ -224,31 +247,27 @@
       const result = await response.json();
       if (!response.ok || !result.id) throw new Error('order');
       reference.href = '#payment=' + encodeURIComponent(result.id);
-      reference.textContent = t('Статус заказа ', 'Order status ') + result.id.slice(0, 8);
+      reference.textContent = t('Статус заказа {id}', 'Order status {id}').replace('{id}', () => result.id.slice(0, 8));
       reference.hidden = false;
       if (result.status === 'paid') {
-        status.textContent = ru ? 'Оплата подтверждена.' : 'Payment confirmed.';
+        status.textContent = t('Оплата подтверждена.', 'Payment confirmed.');
       } else if (result.status === 'quote_requested') {
         status.textContent = t('Заявка на смету принята. Согласуем стоимость и сроки до оплаты.', 'Quote requested. We’ll agree the price and timing with you before payment.');
       } else if (result.status === 'canceled') {
-        status.textContent = ru ? 'Платёж отменён. Измените заказ или запросите новую ссылку.' : 'This payment was cancelled. Edit the order or request a new link.';
+        status.textContent = t('Платёж отменён. Измените заказ или запросите новую ссылку.', 'This payment was cancelled. Edit the order or request a new link.');
         draft.href = telegramDraft(order, fields);
         draft.hidden = false;
       } else if (result.paymentUrl && new URL(result.paymentUrl).protocol === 'https:') {
         pay.href = result.paymentUrl;
         pay.hidden = false;
-        status.textContent = ru ? 'Заказ создан. Ссылка на оплату готова.' : 'Order created. Your payment link is ready.';
+        status.textContent = t('Заказ создан. Ссылка на оплату готова.', 'Order created. Your payment link is ready.');
       } else if (result.status === 'awaiting_payment') {
-        status.textContent = ru ? 'Заказ ожидает подтверждения оплаты.' : 'The order is awaiting payment confirmation.';
+        status.textContent = t('Заказ ожидает подтверждения оплаты.', 'The order is awaiting payment confirmation.');
       } else {
-        status.textContent = ru
-          ? 'Заказ принят. Илья свяжется с вами и пришлёт ссылку на оплату.'
-          : 'Order received. Ilia will contact you with a payment link.';
+        status.textContent = t('Заказ принят. Илья свяжется с вами и пришлёт ссылку на оплату.', 'Order received. Ilia will contact you with a payment link.');
       }
     } catch {
-      status.textContent = ru
-        ? 'Статус заказа не удалось получить. Повторите попытку или свяжитесь с Ильёй в Telegram.'
-        : 'We could not check the order. Retry or contact Ilia on Telegram.';
+      status.textContent = t('Статус заказа не удалось получить. Повторите попытку или свяжитесь с Ильёй в Telegram.', 'We could not check the order. Retry or contact Ilia on Telegram.');
       draft.href = telegramDraft(order, fields);
       draft.hidden = false;
     } finally {
@@ -265,13 +284,13 @@
     const checkedId = paymentId;
     refresh.disabled = true;
     returned.dataset.state = 'loading';
-    resultStatus.textContent = ru ? 'Проверяем статус…' : 'Checking status…';
+    resultStatus.textContent = t('Проверяем статус…', 'Checking status…');
     const messages = {
-      paid: ru ? 'Оплата подтверждена.' : 'Payment confirmed.',
-      canceled: ru ? 'Платёж отменён. Свяжитесь с Ильёй, чтобы получить новую ссылку.' : 'Payment cancelled. Contact Ilia for a new link.',
-      new: ru ? 'Заказ оформлен. Ссылка на оплату ещё не выдана.' : 'Order received. A payment link has yet to be issued.',
+      paid: t('Оплата подтверждена.', 'Payment confirmed.'),
+      canceled: t('Платёж отменён. Свяжитесь с Ильёй, чтобы получить новую ссылку.', 'Payment cancelled. Contact Ilia for a new link.'),
+      new: t('Заказ оформлен. Ссылка на оплату ещё не выдана.', 'Order received. A payment link has yet to be issued.'),
       quote_requested: t('Заявка на смету принята. Стоимость и сроки согласуем до оплаты.', 'Quote requested. We’ll agree the price and timing before payment.'),
-      awaiting_payment: ru ? 'Платёж ещё ожидает подтверждения. Проверьте статус чуть позже.' : 'Payment is awaiting confirmation. Check again shortly.',
+      awaiting_payment: t('Платёж ещё ожидает подтверждения. Проверьте статус чуть позже.', 'Payment is awaiting confirmation. Check again shortly.'),
     };
     try {
       const response = await fetch(config.endpoint + '?status=' + encodeURIComponent(checkedId), { signal: AbortSignal.timeout(8000) });
@@ -284,7 +303,7 @@
     } catch {
       if (paymentId === checkedId) {
         returned.dataset.state = 'error';
-        resultStatus.textContent = ru ? 'Статус недоступен. Проверьте его снова или свяжитесь с Ильёй.' : 'Status is unavailable. Check again or contact Ilia.';
+        resultStatus.textContent = t('Статус недоступен. Проверьте его снова или свяжитесь с Ильёй.', 'Status is unavailable. Check again or contact Ilia.');
       }
     } finally {
       if (paymentId === checkedId) refresh.disabled = false;
@@ -301,7 +320,7 @@
     if (paymentId) {
       void checkStatus();
     } else {
-      resultStatus.textContent = ru ? 'Проверить оплату по этой ссылке нельзя. Статус можно уточнить у Ильи.' : 'Contact Ilia to check payment from this return link.';
+      resultStatus.textContent = t('Проверить оплату по этой ссылке нельзя. Статус можно уточнить у Ильи.', 'Contact Ilia to check payment from this return link.');
     }
   }
   refresh.addEventListener('click', checkStatus);

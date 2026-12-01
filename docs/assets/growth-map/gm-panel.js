@@ -59,10 +59,10 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const mobile = matchMedia('(max-width: 899px), (max-width: 1024px) and (pointer: coarse)');
     const text = (key, values) => escape(t(key, values));
-    const local = record => record?.[lang] ?? '';
+    const local = record => gm.local(record, lang);
     const label = record => escape(local(record?.title));
     const icon = id => gm.icon?.(id) ?? gm.icons?.[id] ?? '';
-    const numbers = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+    const numbers = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
     const shortMoney = amount => money(amount).replace(/^≈\s*/, '');
     const amountText = amount => escape(money(amount));
     const formatPct = value => (value > 0 ? '+' : '') + numbers.format(Math.round(value * 100)) + '%';

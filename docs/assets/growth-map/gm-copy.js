@@ -1070,8 +1070,13 @@
   };
 
   gm.copy = copy;
+  gm.local = (record, lang) => {
+    const value = record?.[lang] ?? record?.en ?? '';
+    return lang === 'ru' ? value : (globalThis.devlarionTranslate?.(value) ?? value);
+  };
   gm.t = (key, lang = 'ru', values = {}) => {
     const template = copy[lang]?.[key] ?? copy.ru[key] ?? '';
-    return template.replace(/\{([a-zA-Z0-9_.]+)\}/g, (_, name) => String(values[name] ?? ''));
+    const label = lang === 'ru' ? template : (globalThis.devlarionTranslate?.(template) ?? template);
+    return label.replace(/\{([a-zA-Z0-9_.]+)\}/g, (_, name) => String(values[name] ?? ''));
   };
 })();

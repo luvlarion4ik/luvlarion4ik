@@ -59,9 +59,6 @@ for (const entry of quotations) {
   fetchedRates.set(entry.quote, { rate: entry.rate, date: entry.date });
 }
 
-if (!['USD', 'EUR'].every(code => fetchedRates.has(code))) {
-  throw Error('Frankfurter is missing the USD or EUR fallback rate.');
-}
 const asOf = [...fetchedRates.values()].map(({date}) => date).sort().at(-1);
 const requestedDay = rateUrl.searchParams.get('date');
 if (requestedDay && asOf > requestedDay) throw Error('The source returned rates later than the requested date.');
@@ -79,6 +76,8 @@ for (const [territory, entries] of Object.entries(regions).sort()) {
 }
 
 const rates = Object.fromEntries([...fetchedRates].sort().filter(([code]) => code !== base && acceptedFiat.has(code)));
+const missingQuickRates = ['EUR', 'GBP', 'CHF', 'USD'].filter(code => !Object.hasOwn(rates, code));
+if (missingQuickRates.length) throw Error('Missing reference rates for ' + missingQuickRates.join(', ') + '.');
 const territories = Object.fromEntries(Object.entries(primaryTender)
   .filter(([, code]) => code === base || Object.hasOwn(rates, code)));
 if (territories.US !== 'USD' || territories.FR !== 'EUR' || territories.RU !== base) {

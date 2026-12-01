@@ -44,7 +44,7 @@
     const blockOf = node => blocks[node.block];
     const stageOf = node => blockOf(node).stage;
     const orderOf = node => stages.indexOf(stageOf(node));
-    const titleOf = node => blockOf(node).title[lang];
+    const titleOf = node => gm.local(blockOf(node).title, lang);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const mobile = matchMedia('(max-width: 899px), (pointer: coarse)');
     const activePointers = new Map();
@@ -136,7 +136,7 @@
       const heading = html('div', 'gm-lane-heading');
       heading.innerHTML = gm.icon(stageData?.[key]?.icon || 'layers');
       heading.append(html('span', null, t(key)));
-      const description = stageData?.[key]?.description?.[lang] || t('stage.' + key + '.description');
+      const description = gm.local(stageData?.[key]?.description, lang) || t('stage.' + key + '.description');
       lane.append(heading, html('div', 'gm-lane-caption', description));
       lane.style.left = (key === 'insight' ? laneX(2) : laneX(order) - 16) + 'px';
       lanes.append(lane);
@@ -210,10 +210,10 @@
       const orphan = !adjacency.get(node.id)?.size;
       el.classList.toggle('is-orphan', orphan);
       el.classList.toggle('is-leaking', (adjacency.get(node.id) && [...adjacency.get(node.id)].some(edge => edge.from === node.id && edge.leak > 0)) || false);
-      view.title.textContent = block.title[lang];
+      view.title.textContent = titleOf(node);
       const settingKey = block.settings;
       const settingValue = settingKey && node.settings?.[settingKey];
-      view.subtitle.textContent = node.note || (typeof settingValue === 'string' && settingValue) || block.benefit[lang];
+      view.subtitle.textContent = node.note || (typeof settingValue === 'string' && settingValue) || gm.local(block.benefit, lang);
       const effect = graph?.key === 'now' ? '' : effectOf(node);
       view.effect.hidden = !effect;
       view.effect.textContent = effect;
@@ -221,7 +221,7 @@
       view.badge.classList.toggle('is-new', isNew);
       view.badge.hidden = !view.badge.textContent;
       const list = linkedTitles(node.id);
-      el.setAttribute('aria-label', [t(block.stage) + ': ' + block.title[lang], effect, list && t('canvas.connections', { nodes: list }), orphan && t('canvas.orphan')].filter(Boolean).join('. '));
+      el.setAttribute('aria-label', [t(block.stage) + ': ' + titleOf(node), effect, list && t('canvas.connections', { nodes: list }), orphan && t('canvas.orphan')].filter(Boolean).join('. '));
     }
 
     function createNode(node, h) {

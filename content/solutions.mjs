@@ -215,7 +215,7 @@ const bundles = [
 export const readySolutions = [
   { id: 'avito', status: 'progress',
     ru: ['Автоматизация Авито', 'Обработка обращений, сбор заявок и передача в CRM или Telegram.'],
-    en: ['Avito automation', 'Handle enquiries, collect leads and route them to a CRM or Telegram.'] },
+    en: ['Avito marketplace automation', 'Collect customer enquiries from Avito and send them to a CRM or Telegram.'] },
   { id: 'telegram', status: 'progress',
     ru: ['Автоматизация Telegram', 'Бот для заявок, записи и уведомлений.'],
     en: ['Telegram automation', 'A bot for enquiries, bookings and notifications.'] },

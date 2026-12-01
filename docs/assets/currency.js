@@ -2,9 +2,9 @@
   const control = document.querySelector('[data-region-control]');
   if (!control) return;
 
-  const ru = document.documentElement.lang === 'ru';
-  const t = (rus, eng) => ru ? rus : eng;
-  const locale = t('ru-RU', 'en-US');
+  const locale = document.documentElement.lang || 'en-US';
+  const ru = locale === 'ru';
+  const t = (rus, eng) => ru ? rus : (window.devlarionTranslate?.(eng) ?? eng);
   const details = control.querySelector('details');
   const summary = details.querySelector('summary');
   const radios = [...control.querySelectorAll('input[name=region]')];
@@ -17,7 +17,7 @@
   const label = control.querySelector('[data-region-label]');
   const priceNodes = document.querySelectorAll('[data-region-price]');
   const notes = document.querySelectorAll('[data-region-note]');
-  const preferenceKey = t('devlarion-region', 'devlarion-currency-en');
+  const preferenceKey = ru ? 'devlarion-region' : 'devlarion-currency-en';
   const parameters = new URLSearchParams(location.search);
   const aliases = { ru: 'RUB', by: 'BYN', kz: 'KZT', other: 'other' };
   const codeOf = value => {
@@ -26,19 +26,15 @@
     return Object.hasOwn(aliases, key) ? aliases[key] : key.toUpperCase();
   };
   const requested = codeOf(parameters.get('currency') || parameters.get('region'));
-  const fallback = t('RUB', 'USD');
-  const bank = t('Банк России', 'Bank of Russia');
   const market = 'Frankfurter';
-  const { rateDate, bynRate, kztRate, usdRate, eurRate, ratesUrl } = control.dataset;
+  const { defaultCurrency: fallback = ru ? 'RUB' : 'EUR', initialRates = '{}', ratesUrl } = control.dataset;
   const rates = new Map([
     ['RUB', { rate: 1, date: null, source: null }],
-    ...Object.entries({ BYN: bynRate, KZT: kztRate, USD: usdRate, EUR: eurRate })
-      .map(([code, rate]) => [code, { rate: Number(rate), date: rateDate, source: bank }]),
+    ...Object.entries(JSON.parse(initialRates)),
   ]);
-  const countries = { US: 'USD', BY: 'BYN', KZ: 'KZT' };
-  const european = new Set('AD AT BE BG HR CY DE EE ES FI FR GR IE IT LT LU LV MC ME MT NL PT SI SK SM VA XK 150'.split(' '));
+  const countries = { BY: 'BYN', KZ: 'KZT' };
   const formatterOptions = { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 0 };
-  const formatter = new Intl.DateTimeFormat(t('ru-RU', 'en-GB'), {
+  const formatter = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric',
   });
   let displayNames, saved, territory, selected;
@@ -48,13 +44,9 @@
   try { territory = new Intl.Locale(navigator.language).maximize().region; } catch {}
 
   function defaultCurrency() {
-    if (ru) {
-      const local = countries[territory];
-      return local === 'BYN' || local === 'KZT' ? local : fallback;
-    }
-    if (european.has(territory)) return 'EUR';
-    const regional = countries[territory];
-    return regional !== 'RUB' && rates.has(regional) ? regional : fallback;
+    const local = countries[territory];
+    if (ru && (local === 'BYN' || local === 'KZT') && rates.has(local)) return local;
+    return rates.has(fallback) ? fallback : 'RUB';
   }
 
   function preferred() {
@@ -71,7 +63,8 @@
     const stamp = date && formatter.format(new Date(date));
     const rateNote = requestOnly
       ? t('Подготовим смету по запросу.', 'We’ll prepare an estimate on request.')
-      : converted ? t('Ориентир на ', 'Approximate as of ') + stamp + ' · ' + source : '';
+      : converted ? t('Ориентир на {date} · {source}', 'Approximate as of {date} · {source}')
+        .replace('{date}', () => stamp).replace('{source}', () => source) : '';
 
     selected = code;
     window.devlarionRegion = { code: code.toLowerCase(), currency, rate, date, source };
@@ -250,7 +243,7 @@
       refreshIfStale(snapshot.asOf);
     })
     .catch(() => {
-      // Prices and the five quick options remain available if the snapshot cannot load.
+      // The embedded rates remain available if the full snapshot cannot load.
       picker.hidden = false;
       if (details.open) renderList();
     });

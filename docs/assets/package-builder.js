@@ -8,7 +8,7 @@
   const totalLabel = form.querySelector('[data-total-label]');
   const quoteNote = form.querySelector('[data-package-quote]');
   const submit = form.querySelector('[data-package-submit]');
-  const locale = document.documentElement.lang === 'ru' ? 'ru-RU' : 'en-US';
+  const locale = document.documentElement.lang || 'en-US';
   const draftKey = 'devlarion-ready-package';
 
   try {

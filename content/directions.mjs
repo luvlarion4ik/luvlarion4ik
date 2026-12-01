@@ -23,8 +23,8 @@ export const directions = [
     },
     en: {
       eyebrow: 'Documents, OCR and 1C', label: 'Documents, OCR and 1C/ERP', card: 'Scan recognition, document reconciliation and data exchange with 1C.',
-      title: 'Document recognition and 1C integration',
-      description: 'We read documents from scans and photos, reconcile their details with accounting records, and connect 1C with EDI, marketplaces and your warehouse system. Staff review fields the system flags.',
+      title: 'Document recognition and accounting integrations',
+      description: 'We extract details from scans and photos and check them against your accounting records. If you use 1C, we can connect it to EDI, marketplaces and your warehouse system. Staff review fields the system flags.',
       atlas: [
         ['Document recognition (OCR)', 'Read accounting details from invoices, delivery notes and acceptance certificates.', 120000, '3–6 weeks'],
         ['Document reconciliation', 'Match acceptance certificates, invoices and payments and flag discrepancies.', 90000, '2–4 weeks'],

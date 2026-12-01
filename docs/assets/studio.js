@@ -1,4 +1,5 @@
 const ru = document.documentElement.lang === 'ru';
+const studioText = (russian, english) => ru ? russian : (window.devlarionTranslate?.(english) ?? english);
 const dialog = document.querySelector('#commands');
 const menu = document.querySelector('[data-menu]');
 let menuOpener;
@@ -41,7 +42,11 @@ menu?.addEventListener('click', event => openMenu(menu, event.detail > 0));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const watch=document.querySelector('[data-watch]');
 if(watch){
-  const scenes=ru?['Какие следующие шаги?','Согласовать объём и срок.','Подготовить прототип.']:['What are the next steps?','Agree on scope and timing.','Prepare a prototype.'];
+  const scenes = [
+    studioText('Какие следующие шаги?', 'What are the next steps?'),
+    studioText('Согласовать объём и срок.', 'Agree on scope and timing.'),
+    studioText('Подготовить прототип.', 'Prepare a prototype.'),
+  ];
   let current=0;
   setInterval(()=>{if(!document.hidden && !reduced.matches && !watch.closest('.watch').matches(':hover')) watch.textContent=scenes[++current%scenes.length];},3600);
 }
@@ -50,7 +55,7 @@ if (/^https:\/\/t\.me\/[A-Za-z0-9_]+\/?$/.test(settings.channel)){
   for(const slot of document.querySelectorAll('[data-channel]')){
     const a=document.createElement('a');
     a.href=settings.channel;
-    a.textContent=ru?'Telegram-канал':'Telegram channel';
+    a.textContent=studioText('Telegram-канал', 'Telegram channel');
     a.dataset.goal='channel';
     slot.replaceWith(a);
   }
@@ -60,10 +65,10 @@ if (/^[1-9]\d+$/.test(counter)) {
   document.querySelector('[data-preferences]').hidden=false;
   const policyText=document.querySelector('[data-analytics-policy]');
   if(policyText){
-    policyText.textContent=ru?'С вашего согласия Яндекс Метрика использует cookies для оценки источников и нажатий. Вебвизор записывает взаимодействия со страницей. Поля калькулятора скрыты от записи. Вы можете изменить решение в настройках аналитики внизу страницы.':'With your consent, Yandex Metrica uses cookies to measure traffic sources and clicks. Webvisor records page interactions. The estimator fields are masked. You can change your choice using Analytics preferences in the footer.';
+    policyText.textContent=studioText('С вашего согласия Яндекс Метрика использует cookies для оценки источников и нажатий. Вебвизор записывает взаимодействия со страницей. Поля калькулятора скрыты от записи. Вы можете изменить решение в настройках аналитики внизу страницы.', 'With your consent, Yandex Metrica uses cookies to measure traffic sources and clicks. Webvisor records page interactions. The estimator fields are masked. You can change your choice using Analytics preferences in the footer.');
     const contact=document.createElement('a');
     contact.textContent=settings.privacyEmail;contact.href='mailto:'+settings.privacyEmail;
-    document.querySelector('[data-operator]').append((ru?'Оператор — ':'Operator — ')+settings.privacyOperator+' · ',contact);
+    document.querySelector('[data-operator]').append(studioText('Оператор', 'Operator') + ' — ' + settings.privacyOperator + ' · ',contact);
   }
   const choiceKey='devlarion-analytics';
   function load(){
@@ -80,9 +85,9 @@ if (/^[1-9]\d+$/.test(counter)) {
   function promptConsent(){
     document.querySelector('[data-consent]')?.remove();
     const box=document.createElement('div');box.dataset.consent='';box.className='notice';box.setAttribute('role','region');
-    box.textContent=ru?'Разрешить Яндекс Метрику и запись сеанса Вебвизором? ':'Allow Yandex Metrica analytics and Webvisor session recording? ';
-    const policy=document.createElement('a');policy.href=document.body.dataset.privacyUrl;policy.textContent=ru?'Подробнее':'Privacy';box.append(policy);
-    for(const [value,label] of [['yes',ru?'Разрешить':'Allow'],['no',ru?'Отклонить':'Decline']]){
+    box.textContent=studioText('Разрешить Яндекс Метрику и запись сеанса Вебвизором?', 'Allow Yandex Metrica analytics and Webvisor session recording?') + ' ';
+    const policy=document.createElement('a');policy.href=document.body.dataset.privacyUrl;policy.textContent=studioText('Подробнее', 'Privacy');box.append(policy);
+    for(const [value,label] of [['yes',studioText('Разрешить', 'Allow')],['no',studioText('Отклонить', 'Decline')]]){
       const button=document.createElement('button');button.textContent=label;button.onclick=()=>{try{localStorage.setItem(choiceKey,value);}catch{}box.remove();if(value==='yes' && saved!=='yes')load();if(value==='no' && saved==='yes')location.reload();saved=value;};box.append(button);
     }document.body.append(box);
   }

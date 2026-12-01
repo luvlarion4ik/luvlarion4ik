@@ -15,8 +15,9 @@ import { hardware } from "../content/shop.mjs";
 import { shopModelPath } from "../content/shop-visuals.mjs";
 import { auraCopy, auraCover, renderAuraCase } from "../content/aurawatch.mjs";
 import { renderPortalPage, portalState } from "../content/portal.mjs";
-import { growthMapAssets, growthMapText, renderGrowthMapPage, renderGrowthMapServiceButton } from "../content/growth-map.mjs";
+import { growthMapAssets, growthMapEnglishMessages, growthMapText, renderGrowthMapPage, renderGrowthMapServiceButton } from "../content/growth-map.mjs";
 import { validateSite } from "./validate-site.mjs";
+import { demoLanguageUrl, languageMenu, localeAlternates, localeMessage, localeScript, localizePage, publicUrl, translatedLanguages } from "./site-languages.mjs";
 
 await validateSite(site);
 const root=new URL("../",import.meta.url), files={}, icons={};
@@ -27,10 +28,10 @@ const dist = preview && process.env.DEVLARION_PREVIEW_DIR
 for(const f of await readdir(new URL("docs/assets/icons/",root))) icons[f.slice(0,-4)]=await readFile(new URL("docs/assets/icons/"+f,root),"utf8");
 const bases=languageBases(), asset="/assets/", brand=asset+"brand/";
 const siteRoots = Object.values(bases).map(value => new URL(value));
-const link = (label, url, style = "link", goal = "") => {
+const link = (label, url, style = "link", goal = "", hrefLang = "") => {
   const target = new URL(url, siteRoots[0]);
   const external = !siteRoots.some(root => target.origin === root.origin);
-  return `<a class="${style}" href="${esc(url)}"${goal ? ` data-goal="${esc(goal)}"` : ""}>${esc(label)}${external ? ` ${icons.diagonal}` : ""}</a>`;
+  return `<a class="${style}" href="${esc(url)}"${goal ? ` data-goal="${esc(goal)}"` : ""}${hrefLang ? ` hreflang="${esc(hrefLang)}"` : ""}>${esc(label)}${external ? ` ${icons.diagonal}` : ""}</a>`;
 };
 const versionedAssets = await Promise.all([
   "theme.js", "start.js", "package-builder.js", "v2.js", "v3.js", "v2.css", "brand/fonts.css", "studio.js", "currency.js", "commercial.js", "devlarion-logo.js", "solutions.js", "quiz.js", "payback.js", "portal.js", "shop.js", "viewer3d.js",
@@ -79,9 +80,13 @@ const styleLinks = Object.fromEntries(await Promise.all(Object.entries(styleGrou
   return [group,`<link rel="stylesheet" href="${asset}${name}?v=${version}">`];
 })));
 const caseRoute = project => "work/" + project.id + "/";
+const demoSites = cases.en.filter(project => project.concept).map(project => project.href);
 const audiencePages = [...segments,...topics,...enterprisePages];
 const routes = ["", "start/", ...seoRoutes, "links/", "aurawatch/", "privacy/", "licenses/", "solutions/", "cabinet/", "growth-map/", ...Object.keys(offerPages), ...audiencePages.map(page=>page.route), ...cases.ru.map(caseRoute)];
 const url=(l,r="")=>bases[l]+r;
+const htmlAlternates = route => localeAlternates(bases, route).map(([locale, href]) =>
+  `<link rel="alternate" hreflang="${locale}" href="${esc(href)}">`
+).join("");
 const noindexRoutes = new Set(["404.html", "cabinet/"]);
 const organizationId = url("ru", "#org");
 const founderId = url("ru", "#founder");
@@ -185,7 +190,9 @@ for(const lang of ["ru","en"]){
    <span class="dl-footer-word" aria-hidden="true">${Array.from("evlarion", (letter, index) => `<span style="--i:${index}">${letter}</span>`).join("")}</span>
  </a>`;
  const studioSite=siteBase(process.env.DEVLARION_STUDIO_URL || "https://studio.devlarion.ru/");
- const studioLink=studioSite ? link(l("Конструктор «Сборка»","Sborka site builder"),studioSite,"link","studio") : "";
+ const studioLang = new URL(studioSite).hostname === "studio.devlarion.ru" ? "ru" : "";
+ const studioLabel = l("Конструктор «Сборка»", studioLang === "ru" ? "Sborka site builder (Russian)" : "Sborka site builder");
+ const studioLink = link(studioLabel, studioSite, "link", "studio", studioLang);
  const botLink = portalBotLink(lang);
  const botLabel = l("Бот Devlarion","Devlarion bot");
  const commandLinks = [
@@ -212,7 +219,7 @@ for(const lang of ["ru","en"]){
        <ul class="commands-links">
          ${commandLinks.map(([href,label]) => `<li>${link(label,href,"commands-link")}</li>`).join("")}
          <li><a class="commands-link" href="${botLink}" data-goal="bot">${botLabel}</a></li>
-         ${studioLink ? `<li>${link(l("Конструктор «Сборка»","Sborka site builder"),studioSite,"commands-link","studio")}</li>` : ""}
+         <li>${link(studioLabel, studioSite, "commands-link", "studio", studioLang)}</li>
        </ul>
      </div>
      <div class="commands-foot">
@@ -238,7 +245,7 @@ for(const lang of ["ru","en"]){
  const foot = route => `<footer class="foot"><div class="wrap"><div class="foot-grid">
    <div>${headerLogo(false)}<p>${t.intro}</p></div>
    <div><h2>${l("Разделы","Sections")}</h2><ul>${footLinks.map(([a,b])=>`<li><a href="${b}">${a}</a></li>`).join("")}</ul></div>
-   <div><h2>${l("Сервисы","Services")}</h2><ul><li><a href="${home}start/">${l("Готовый сайт с ботом","Ready website and bot")}</a></li><li><a href="${home}growth-map/">${esc(mapLabel)}</a></li><li><a href="${home}shop/">${l("Магазин","Shop")}</a></li><li><a href="${home}cabinet/">${l("Кабинет","Client portal")}</a></li>${studioSite?`<li><a href="${studioSite}" data-goal="studio">${l("Конструктор «Сборка»","Sborka site builder")}</a></li>`:""}</ul></div>
+   <div><h2>${l("Сервисы","Services")}</h2><ul><li><a href="${home}start/">${l("Готовый сайт с ботом","Ready website and bot")}</a></li><li><a href="${home}growth-map/">${esc(mapLabel)}</a></li><li><a href="${home}shop/">${l("Магазин","Shop")}</a></li><li><a href="${home}cabinet/">${l("Кабинет","Client portal")}</a></li><li>${studioLink}</li></ul></div>
    <div><h2>${l("Связь","Contact")}</h2><ul><li><a href="${id.telegram}" data-goal="telegram">${l("Илья в Telegram", "Ilia on Telegram")}</a></li><li><a href="${botLink}" data-goal="bot">${botLabel}</a></li><li><a href="${id.threads}" data-goal="threads">Threads</a></li><li><a href="mailto:${contacts.email}" data-goal="mail">${contacts.email}</a></li></ul>${social}</div>
   </div>
   <div class="foot-word" aria-hidden="true"><span>Devlarion</span></div>
@@ -322,7 +329,11 @@ for(const lang of ["ru","en"]){
        <div class="cd-kicker"><small>${esc(project.type)}</small> ${demoBadge(project)}</div>
        <h1>${esc(project.name)}</h1><p class="intro">${esc(project.result)}</p>
        ${project.demoNote ? `<p class="demo-note">${esc(project.demoNote)}</p>` : ""}
-       <div class="actions">${link(project.concept ? l("Открыть сайт демо","Open demo website") : l("Открыть сайт проекта","Open the project website"),project.href,"button")}${shareButton()}</div>
+       <div class="actions">${link(project.concept
+         ? l("Открыть сайт демо", "Open demo website")
+         : l("Открыть сайт проекта", project.hrefLang === "ru" ? "Open the project website (Russian)" : "Open the project website"),
+         !ru && project.concept ? demoLanguageUrl(project.href, lang) : project.href,
+         "button", "", !ru && project.concept ? lang : project.hrefLang)}${shareButton()}</div>
      </div>
      <figure class="case-device-pair editorial-cover">
       ${pic(project.image, project.alt, project.size)}
@@ -541,10 +552,8 @@ for(const lang of ["ru","en"]){
    ]
  };
  const searchMetadata = noindex ? '<meta name="robots" content="noindex, follow">' :
-   `<link rel="canonical" href="${esc(dest)}">${["en", "ru", "x-default"].map(locale =>
-     `<link rel="alternate" hreflang="${locale}" href="${esc(url(locale === "ru" ? "ru" : "en", route))}">`
-   ).join("")}<script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>`;
- files["dist/"+lang+"/"+route+(route.endsWith(".html")?"":"index.html")]=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${searchMetadata}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${dest}"><meta property="og:locale" content="${ru?"ru_RU":"en_US"}"><meta property="og:locale:alternate" content="${ru?"en_US":"ru_RU"}"><meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="${isAura?"image/jpeg":"image/png"}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${isAura?esc(aura.imageAlt):esc(t.title)+" — Devlarion"}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="${brand}favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="${brand}favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="${brand}favicon-48.png"><link rel="apple-touch-icon" href="${brand}apple-touch-icon.png"><link rel="manifest" href="${brand}site.webmanifest"><script>document.documentElement.classList.add("js");${themeScript}</script>${(ru?["cyrillic","latin"]:["latin"]).map(subset=>`<link rel="preload" href="${brand}fonts/onest-${subset}.woff2" as="font" type="font/woff2" crossorigin>`).join("")}${styleLinks[styleGroup]}${computeAssets}${mapAssets}<script defer src="${asset}settings.js"></script><script defer src="${asset}studio.js"></script><script defer src="${asset}devlarion-logo.js"></script><script defer src="${asset}currency.js"></script><script defer src="${asset}commercial.js"></script><script defer src="${asset}solutions.js"></script>${audience?.paybackPackages?`<script defer src="${asset}payback.js"></script>`:""}${(route==="shop/"||route==="compute/"||route==="hardware/")?`<script defer src="${asset}shop.js"></script>`:""}${["compute/","shop/","hardware/"].includes(route)?`<script defer src="${asset}viewer3d.js"></script>`:""}${!route?`<script defer src="${asset}quiz.js"></script><script defer src="${asset}package-builder.js"></script>`:""}${route==="cabinet/"?`<script defer src="${asset}portal.js"></script>`:""}<script defer src="${asset}v2.js"></script><script defer src="${asset}v3.js"></script>${route==="start/"?`<script defer src="${asset}start.js"></script>`:""}${auraScripts}</head><body ${!route?'class="hero-page"':""} data-privacy-url="${home}privacy/"><a class="skip" href="#main">${l("К содержанию","Skip to content")}</a><div class="sheet"><header><div class="wrap bar">${headerLogo(!route)}<nav aria-label="${l("Основная навигация","Main navigation")}">${servicesMenu()}${navRest}</nav><div class="tools"><button class="menu" data-menu aria-controls="commands" aria-expanded="false" aria-label="${l("Меню","Menu")}">☰</button>${isMap?"":regionControl(lang,asset)}${themes}<a class="head-account" href="${portalState(portalConfig).open ? portalState(portalConfig).url : home+"cabinet/"}" aria-label="${l("Личный кабинет","Client account")}" title="${l("Личный кабинет","Client account")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></a>${shareButton("","header-share",true)}<a href="${alternate}" hreflang="${other}">${ru?"EN":"RU"}</a>${["links/","404.html"].includes(route) ? "" : link(t.cta,contactUrl,"button","contact_open")}</div></div></header><main id="main">${route==="404.html"?`<div class="wrap sub notfound"><p>404</p><h1>${l("Страница не найдена","Page not found")}</h1><p>${l("Возможно, адрес изменился. Вернитесь на главную или откройте каталог услуг.","The address may have changed. Go to the homepage or browse the services.")}</p><div class="actions">${link(l("На главную","Back to homepage"),home,"button")}${link(l("Все услуги","Browse services"),home+"services/","ghost")}</div></div>`:otherPages[route]??homeHTML}</main>${foot(route)}</div>${mobileBar(route)}<div id="progress" aria-hidden="true"></div>${commands(alternate)}${shareDialog}</body></html>`;
+   `<link rel="canonical" href="${esc(dest)}">${htmlAlternates(route)}<script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>`;
+ files["dist/"+lang+"/"+route+(route.endsWith(".html")?"":"index.html")]=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${searchMetadata}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${dest}"><meta property="og:locale" content="${ru?"ru_RU":"en_US"}"><meta property="og:locale:alternate" content="${ru?"en_US":"ru_RU"}"><meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="${isAura?"image/jpeg":"image/png"}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${isAura?esc(aura.imageAlt):esc(t.title)+" — Devlarion"}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="${brand}favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="${brand}favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="${brand}favicon-48.png"><link rel="apple-touch-icon" href="${brand}apple-touch-icon.png"><link rel="manifest" href="${brand}site.webmanifest"><script>document.documentElement.classList.add("js");${themeScript}</script>${(ru?["cyrillic","latin"]:["latin"]).map(subset=>`<link rel="preload" href="${brand}fonts/onest-${subset}.woff2" as="font" type="font/woff2" crossorigin>`).join("")}${styleLinks[styleGroup]}${computeAssets}${mapAssets}<script defer src="${asset}settings.js"></script><script defer src="${asset}studio.js"></script><script defer src="${asset}devlarion-logo.js"></script><script defer src="${asset}currency.js"></script><script defer src="${asset}commercial.js"></script><script defer src="${asset}solutions.js"></script>${audience?.paybackPackages?`<script defer src="${asset}payback.js"></script>`:""}${(route==="shop/"||route==="compute/"||route==="hardware/")?`<script defer src="${asset}shop.js"></script>`:""}${["compute/","shop/","hardware/"].includes(route)?`<script defer src="${asset}viewer3d.js"></script>`:""}${!route?`<script defer src="${asset}quiz.js"></script><script defer src="${asset}package-builder.js"></script>`:""}${route==="cabinet/"?`<script defer src="${asset}portal.js"></script>`:""}<script defer src="${asset}v2.js"></script><script defer src="${asset}v3.js"></script>${route==="start/"?`<script defer src="${asset}start.js"></script>`:""}${auraScripts}</head><body ${!route?'class="hero-page"':""} data-privacy-url="${home}privacy/"><a class="skip" href="#main">${l("К содержанию","Skip to content")}</a><div class="sheet"><header><div class="wrap bar">${headerLogo(!route)}<nav aria-label="${l("Основная навигация","Main navigation")}">${servicesMenu()}${navRest}</nav><div class="tools"><button class="menu" data-menu aria-controls="commands" aria-expanded="false" aria-label="${l("Меню","Menu")}">☰</button>${isMap?"":regionControl(lang,asset)}${themes}<a class="head-account" href="${ru && portalState(portalConfig).open ? portalState(portalConfig).url : home+"cabinet/"}" aria-label="${l("Личный кабинет","Client account")}" title="${l("Личный кабинет","Client account")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></a>${shareButton("","header-share",true)}${ru ? `<a href="${alternate}" hreflang="en" lang="en">EN</a>` : languageMenu(bases, route, "en")}${["links/","404.html"].includes(route) ? "" : link(t.cta,contactUrl,"button","contact_open")}</div></div></header><main id="main">${route==="404.html"?`<div class="wrap sub notfound"><p>404</p><h1>${l("Страница не найдена","Page not found")}</h1><p>${l("Возможно, адрес изменился. Вернитесь на главную или откройте каталог услуг.","The address may have changed. Go to the homepage or browse the services.")}</p><div class="actions">${link(l("На главную","Back to homepage"),home,"button")}${link(l("Все услуги","Browse services"),home+"services/","ghost")}</div></div>`:otherPages[route]??homeHTML}</main>${foot(route)}</div>${mobileBar(route)}<div id="progress" aria-hidden="true"></div>${commands(alternate)}${shareDialog}</body></html>`;
  }
  files[ru?"README.ru.md":"README.md"]=`# Devlarion\n\n${t.eyebrow} · ${person}\n\n${t.intro}\n\n[${t.cases}](${home}#work) · [${t.estimate}](${home}#quiz) · [${t.cta}](${id.telegram}) · [Threads](${id.threads}) · [${ru?"English":"Русский"}](${ru?"README.md":"README.ru.md"})\n\n## ${homeCopy[lang].audience}\n\n${segments.map(page=>`- [${page[lang].label}](${home}${page.route})`).join("\n")}\n\n## ${l("Рост","Growth")}\n\n${topics.map(page=>`- [${page[lang].label}](${home}${page.route})`).join("\n")}\n\n## ${l("Стоимость разработки","Project pricing")}\n\n${packages.map(p=>`- [${p.title}](${home}#small-business) — ${l("от", "from")} ${formatStartingPrice(p.rub,lang)}`).join("\n")}\n\n${l("Для компаний любого размера подбираем условия и возможную скидку индивидуально. Итоговую стоимость сообщим после созвона.","For companies of any size, we tailor the terms and discuss any applicable discount. We send the final quote after our call.")}\n\n## ${t.work}\n\n${work.map(c=>`- [${c.name}](${c.href}) — ${c.result}`).join("\n")}\n\n## ${t.products}\n\n- [AuraWatch](${home}aurawatch/) — ${aura.card}\n${lab.filter(p=>p.name!=="AuraWatch").map(p=>`- **${p.name}** — ${p.summary}`).join("\n")}\n\n${l("Редактирование сайта и учёт рефералов описаны в [инструкции](scripts/README.md).","See the [site maintenance guide](scripts/README.md) for the editor and referral ledger.")}\n`;
 }
@@ -555,13 +564,54 @@ files["bot/tgcloud/lib/growth-map.js"]="// Generated by scripts/build.mjs from d
 // The portal bot (@devlarion_ai, long polling on the server) answers Growth Map questions with the same code.
 files["portal/growth-map.js"]=files["bot/tgcloud/lib/growth-map.js"];
 files["portal/bot-growth.mjs"]="// Generated by scripts/build.mjs from bot/tgcloud/lib/growth.js. Do not edit.\n"+await readFile(new URL("bot/tgcloud/lib/growth.js",root),"utf8");
+const collectionPath = process.env.DEVLARION_COLLECT_MESSAGES;
+const localizedRoutes = new Set([...routes, "404.html"]);
+const runtimeMessages = JSON.parse(await readFile(new URL("content/locales/runtime-en.json", root), "utf8"));
+const mapMessages = [...growthMapEnglishMessages(),
+  "Verify to use AI", "Loading verification…", "Continue without AI", "Verification is unavailable."];
+if (collectionPath) {
+  const collect = new Set();
+  for (const route of localizedRoutes) {
+    const source = files[`dist/en/${route}${route.endsWith(".html") ? "" : "index.html"}`];
+    localizePage(source, { bases, routes: localizedRoutes, route, lang: "es", collect });
+  }
+  for (const message of [...runtimeMessages, ...mapMessages]) {
+    const key = localeMessage(message);
+    if (key) collect.add(key);
+  }
+  await writeFile(collectionPath, JSON.stringify([...collect].sort(), null, 2) + "\n");
+} else {
+  for (const lang of translatedLanguages) {
+    const words = JSON.parse(await readFile(new URL(`content/locales/${lang}.json`, root), "utf8"));
+    const localeAsset = (name, messages) => {
+      const filename = `${name}-${lang}.js`;
+      const script = localeScript(words, messages);
+      files[`dist/en/assets/${filename}`] = script;
+      const version = createHash("sha256").update(script).digest("hex").slice(0, 10);
+      return `<script defer src="${asset}${filename}?v=${version}"></script>`;
+    };
+    const sharedScript = localeAsset("site-language", runtimeMessages);
+    const mapScript = localeAsset("growth-map-language", mapMessages);
+    for (const route of localizedRoutes) {
+      const file = route + (route.endsWith(".html") ? "" : "index.html");
+      const localized = localizePage(files[`dist/en/${file}`], {
+        bases, routes: localizedRoutes, route, lang, demos: demoSites, words
+      });
+      files[`dist/en/${lang}/${file}`] = localized.replace("<head>",
+        `<head>${sharedScript}${route === "growth-map/" ? mapScript : ""}`);
+    }
+  }
+}
+
 for (const lang of ["ru", "en"]) {
-  const links = routes.filter(route => !noindexRoutes.has(route)).map(route => {
-    const alternates = ["ru", "en", "x-default"].map(locale =>
-      `<xhtml:link rel="alternate" hreflang="${locale}" href="${esc(url(locale === "ru" ? "ru" : "en", route))}"/>`
+  const indexable = routes.filter(route => !noindexRoutes.has(route));
+  const sitemapLanguages = lang === "en" ? ["en", ...translatedLanguages] : ["ru"];
+  const links = sitemapLanguages.flatMap(locale => indexable.map(route => {
+    const alternates = localeAlternates(bases, route).map(([code, href]) =>
+      `<xhtml:link rel="alternate" hreflang="${code}" href="${esc(href)}"/>`
     ).join("");
-    return `<url><loc>${esc(url(lang, route))}</loc>${alternates}</url>`;
-  }).join("");
+    return `<url><loc>${esc(publicUrl(bases, locale, route))}</loc>${alternates}</url>`;
+  })).join("");
   files[`dist/${lang}/sitemap.xml`] = '<?xml version="1.0" encoding="UTF-8"?>' +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${links}</urlset>`;
 }

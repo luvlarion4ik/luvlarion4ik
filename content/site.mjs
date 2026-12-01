@@ -1,4 +1,5 @@
 import site from './site.json' with { type: 'json' };
+import exchangeSnapshot from '../docs/assets/exchange-rates.json' with { type: 'json' };
 import { identity } from './profile.mjs';
 
 export { site };
@@ -19,31 +20,59 @@ export const projectTeam = [
 
 const localized = (lang, ru, en) => lang === 'ru' ? ru : en;
 
+const defaultDisplayCurrency = lang => lang === 'ru' ? 'RUB' : 'EUR';
+const priceLocales = { en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', ru: 'ru-RU' };
+const displayLocale = lang => priceLocales[lang] ?? 'en-US';
+const europeanQuickCurrencies = ['EUR', 'GBP', 'CHF', 'USD'];
+
+function initialExchangeRates(lang) {
+  const { date, BYN, KZT, USD, EUR } = site.exchange;
+  const source = localized(lang, 'Банк России', 'Bank of Russia');
+  const rates = {
+    BYN: { rate: 1 / BYN, date, source },
+    KZT: { rate: 100 / KZT, date, source },
+    USD: { rate: 1 / USD, date, source },
+    EUR: { rate: 1 / EUR, date, source },
+  };
+  if (lang !== 'ru') {
+    for (const code of europeanQuickCurrencies) {
+      const quote = exchangeSnapshot.rates[code];
+      if (quote) {
+        rates[code] = { ...quote, source: 'Frankfurter' };
+      }
+    }
+  }
+  return rates;
+}
+
+const ruInitialRates = initialExchangeRates('ru');
+const enInitialRates = initialExchangeRates('en');
+
 export function formatStartingPrice(rubles, lang) {
-  const ru = lang === 'ru';
-  const currency = ru ? 'RUB' : 'USD';
-  const amount = ru ? rubles : rubles / site.exchange.USD;
-  const price = new Intl.NumberFormat(ru ? 'ru-RU' : 'en-US', {
+  const currency = defaultDisplayCurrency(lang);
+  const amount = currency === 'RUB' ? rubles : rubles * enInitialRates[currency].rate;
+  const price = new Intl.NumberFormat(displayLocale(lang), {
     currency, style: 'currency', maximumFractionDigits: 0,
   }).format(amount);
-  return ru ? price : '≈ ' + price;
+  return currency === 'RUB' ? price : '≈ ' + price;
 }
 
 export function regionControl(lang, asset) {
   const ru = lang === 'ru';
   const t = (rus, eng) => ru ? rus : eng;
-  const { date, BYN, KZT, USD, EUR } = site.exchange;
-  const quick = [
-    ['RUB', t('Российский рубль', 'Russian ruble')],
-    ['USD', t('Доллар США', 'US dollar')],
-    ['EUR', t('Евро', 'Euro')],
-    ['BYN', t('Белорусский рубль', 'Belarusian ruble')],
-    ['KZT', t('Казахстанский тенге', 'Kazakhstani tenge')],
-  ];
-  const initial = t('RUB', 'USD');
+  const rates = ru ? ruInitialRates : enInitialRates;
+  const currencyNames = new Intl.DisplayNames(displayLocale(lang), { type: 'currency' });
+  const quick = ru ? [
+    ['RUB', 'Российский рубль'],
+    ['USD', 'Доллар США'],
+    ['EUR', 'Евро'],
+    ['BYN', 'Белорусский рубль'],
+    ['KZT', 'Казахстанский тенге'],
+  ] : europeanQuickCurrencies.filter(code => Object.hasOwn(rates, code))
+    .map(code => [code, currencyNames.of(code)]);
+  const initial = defaultDisplayCurrency(lang);
   return `<div class="region-control" data-region-control data-rates-url="${asset}exchange-rates.json"
-    data-rate-date="${esc(date)}" data-byn-rate="${1 / BYN}" data-kzt-rate="${100 / KZT}"
-    data-usd-rate="${1 / USD}" data-eur-rate="${1 / EUR}" hidden>
+    data-default-currency="${initial}" data-initial-rates="${esc(JSON.stringify(rates))}" hidden>
     <details>
       <summary><span class="region-label-prefix">${t('Выбрать валюту', 'Choose a currency')} </span><span data-region-label>${initial}</span></summary>
       <div class="region-panel">

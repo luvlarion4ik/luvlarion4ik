@@ -31,8 +31,8 @@ function renderPackageBuilder(lang, home) {
     </span></label>`;
   const readyLabel = l("Перейти к заказу", "Continue to order");
   const quoteLabel = l("Запросить расчёт", "Request a quote");
-  const totalLabel = l("Разово", "One-time total");
-  const fixedLabel = l("Фиксированная часть", "Fixed subtotal");
+  const totalLabel = l("Разово", "One-time estimate");
+  const fixedLabel = l("Фиксированная часть", "Estimated subtotal");
 
   return `<form id="package-builder" class="package-builder" data-package-builder data-base-price="${packageBasePrice}" data-ready-label="${readyLabel}" data-quote-label="${quoteLabel}" data-total-label="${totalLabel}" data-fixed-label="${fixedLabel}" action="${home}start/#order" method="get" aria-labelledby="package-builder-title">
     <input type="hidden" name="plan" value="start">
@@ -68,19 +68,19 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
       <div class="hero-browser"><span id="featured-case-domain">orientlogic.ru</span><img src="${asset + featured.image}" width="1440" height="900" alt="" fetchpriority="high"></div>
       <img class="hero-phone" src="${asset + featured.mobile}" width="390" height="844" alt="">
     </a>
-    <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Orient Logic: delivery quotes on the site, enquiries in the CRM and a client portal")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>
+    <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Freight quotes, CRM enquiries and a client portal for Orient Logic’s Russian-language site")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>
     <div class="wrap hero-copy2">
-      <h1>${l("Сайты и боты, которые приносят заявки", "Websites and bots that bring in enquiries")}</h1>
-      <div><p class="intro">${l(`Клиент находит вас, оставляет заявку, а вы сразу видите её в Telegram. Начните с готового сайта и бота за ${livePrice} или посчитайте бесплатно, сколько заявок вы теряете сейчас.`, `Customers find you, leave an enquiry and you see it in Telegram right away. Start with a ready website and bot for ${livePrice}, or check for free how many enquiries you lose today.`)}</p>
-        <div class="actions"><a class="button" href="#package" data-goal="hero_package"><span>${l(`Сайт и бот за ${livePrice}`, `Website and bot, ${livePrice}`)}</span></a><a class="ghost" href="${home}growth-map/" data-goal="hero_growth_map">${l("Сколько я теряю? Бесплатно", "What am I losing? Free check")}</a></div>
-        <ul class="hero-trust"><li>${l("Запуск за 1–3 рабочих дня", "Live in 1–3 working days")}</li><li>${l("Работаем по договору", "Under a written contract")}</li><li>${l("2 месяца поддержки включены", "2 months of support included")}</li></ul></div>
+      <h1>${l("Сайты и боты, которые приносят заявки", "Websites and Telegram bots for small businesses")}</h1>
+      <div><p class="intro">${l(`Клиент находит вас, оставляет заявку, а вы сразу видите её в Telegram. Начните с готового сайта и бота за ${livePrice} или посчитайте бесплатно, сколько заявок вы теряете сейчас.`, "Show your services and take enquiries on your site. The Telegram bot forwards each request to your team so you can follow up.")}</p>
+        <div class="actions"><a class="button" href="#package" data-goal="hero_package"><span>${l(`Сайт и бот за ${livePrice}`, "Website and bot package")}</span></a><a class="ghost" href="${home}growth-map/" data-goal="hero_growth_map">${l("Сколько я теряю? Бесплатно", "Estimate missed enquiries")}</a></div>
+        <ul class="hero-trust">${ru ? "<li>Запуск за 1–3 рабочих дня</li>" : ""}<li>${l("Работаем по договору", "Written contract")}</li><li>${l("2 месяца поддержки включены", "Two months of support for delivered work")}</li></ul>${ru ? "" : `<p class="byline"><a class="underlined" href="${home}#contact">Email or message Ilia</a></p>`}</div>
     </div></section>`;
 
   const pack = `<section id="package" class="section wrap pk">
     <div class="pk-copy">
-      <p class="eyebrow">${l("Готовый пакет «Старт»", "The ready Start package")}</p>
-      <h2>${l(`Сайт + Telegram-бот за ${livePrice}`, `Website + Telegram bot for ${livePrice}`)}</h2>
-      <p class="pk-lede">${l("Для тех, кто хочет сразу получить максимальный результат при минимальных вложениях. Идеальный старт для малого бизнеса и самозанятых: мастеров, салонов, студий, репетиторов, кофеен и небольших магазинов.", "For anyone who wants the biggest result for the smallest spend, right away. The ideal start for small businesses and freelancers: specialists, salons, studios, tutors, cafés and small shops.")}</p>
+      <p class="eyebrow">${l("Готовый пакет «Старт»", "Start package")}</p>
+      <h2>${l(`Сайт + Telegram-бот за ${livePrice}`, `Website and Telegram bot for ${livePrice}`)}</h2>
+      <p class="pk-lede">${l("Для тех, кто хочет сразу получить максимальный результат при минимальных вложениях. Идеальный старт для малого бизнеса и самозанятых: мастеров, салонов, студий, репетиторов, кофеен и небольших магазинов.", "Start with a small site and one place to receive enquiries. The package is for teams like salons, studios and cafés, as well as independent professionals.")}</p>
       <ul class="pk-list">${(ru ? [
         "Сайт по готовому дизайну: услуги, цены, фото и контакты",
         "Telegram-бот принимает заявки круглосуточно и сразу пересылает их вам",
@@ -88,13 +88,13 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
         "Запуск за 1–3 рабочих дня после оплаты",
         "Сайт, бот и домен оформлены на вас",
       ] : [
-        "A website on a ready design: services, prices, photos and contacts",
+        "A website with your services, prices, photos and contact details",
         "A Telegram bot takes enquiries around the clock and forwards them to you",
-        "The Book button on the site opens the bot, no phone calls needed",
+        "The booking button opens the bot in Telegram",
         "Live in 1–3 working days after payment",
         "The site, bot and domain are registered to you",
       ]).map(item => `<li>${check}${item}</li>`).join("")}</ul>
-      <p class="pk-why"><b>${l("Почему так недорого?", "Why so affordable?")}</b> ${l("Дизайн и сценарий бота уже готовы и проверены. Мы не рисуем с нуля, а настраиваем их под ваш бизнес. Отдельно сайт и бот стоят от", "The design and bot flow are ready and tested. We don’t start from scratch, we tailor them to your business. Built separately, a site and bot start at")} <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span>.</p>
+      <p class="pk-why">${l(`<b>Почему так недорого?</b> Дизайн и сценарий бота уже готовы и проверены. Мы не рисуем с нуля, а настраиваем их под ваш бизнес. Отдельно сайт и бот стоят от <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span>.`, "We configure an existing website layout and bot workflow for your business. Displayed prices are estimates. If you’re in Europe, include your country and preferred currency when you ask for a quote. We’ll confirm the price and billing currency in writing.")}</p>
       <p class="pk-links"><a class="link" href="${home}start/">${l("Тарифы, дизайны и что входит", "Plans, designs and what’s included")} →</a></p>
     </div>
     <div class="pk-builder">${renderPackageBuilder(lang, home)}</div>
@@ -104,7 +104,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
     <div class="gmt-copy">
       <p class="eyebrow">${l("Карта роста · бесплатно", "Growth Map · free")}</p>
       <h2>${l("Сколько денег вы теряете на заявках без ответа?", "How much money do unanswered enquiries cost you?")}</h2>
-      <p class="lede">${l("Ответьте на пару вопросов о бизнесе. За 3 минуты Карта роста посчитает потери в рублях и покажет, что их закроет и когда окупится. Без регистрации.", "Answer a couple of questions about your business. In 3 minutes the Growth Map puts a figure on the loss and shows what fixes it and when it pays back. No sign-up.")}</p>
+      <p class="lede">${l("Ответьте на пару вопросов о бизнесе. За 3 минуты Карта роста посчитает потери в рублях и покажет, что их закроет и когда окупится. Без регистрации.", "Enter a few details to estimate what missed enquiries might cost and see where you could improve the process. No sign-up. The figures shown here are illustrative monthly scenarios.")}</p>
       <div class="actions"><a class="button" href="${home}growth-map/" data-goal="home_growth_map">${l("Оценить потери на заявках", "Estimate missed enquiries")}</a>${botLink ? `<a class="ghost" href="${botLink}" data-goal="home_growth_bot">${l("Спросить в Telegram-боте", "Ask the Telegram bot")}</a>` : ""}</div>
     </div>
     <ul class="gmt-examples">${teaser.map(item => `<li><a href="${home}${item.route}"><span>${esc(item.name)}</span><b>≈ ${item.money}</b><small>${l("в месяц", "a month")}</small></a></li>`).join("")}</ul>
@@ -119,7 +119,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
     <div class="sl-ctrl"><span id="slcount">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div>
     <div class="sliv">${slivers}</div></section>`;
 
-  const timeline = `<section id="process" class="section wrap"><div class="sec-head"><h2>${l("Как идёт работа", "How the work goes")}</h2><p class="lede">${l("Пять шагов от первого сообщения до поддержки после сдачи. Работаем по договору.", "Five steps from the first message to support after handover, under a written contract.")}</p></div>
+  const timeline = `<section id="process" class="section wrap"><div class="sec-head"><h2>${l("Как идёт работа", "How a project runs")}</h2><p class="lede">${l("Пять шагов от первого сообщения до поддержки после сдачи. Работаем по договору.", "Five steps from your first message to support after handover. We agree the work in writing before we start.")}</p></div>
     <div class="tl" role="tablist" aria-label="${l("Шаги работы", "Steps")}">${steps.map(([h], i) => `<button type="button" class="tl-step${i === 0 ? " on" : ""}" role="tab" aria-selected="${i === 0}"><span class="k">${i + 1}</span><b>${h}</b></button>`).join("")}</div>
     <div class="tl-body">${steps.map(([h, text], i) => `<div class="tl-panel" role="tabpanel"${i ? " hidden" : ""}><span class="label">${l("Шаг", "Step")} ${i + 1} ${l("из", "of")} ${steps.length}</span><h3>${h}</h3><p>${text}</p></div>`).join("")}</div></section>`;
 
@@ -151,7 +151,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
         "Пришлёт статус проекта, счета и новые версии работы",
         "Код для входа в личный кабинет без паролей",
       ] : [
-        "Works out what your business is losing from a one-message description",
+        "Estimates the cost of missed enquiries from a short description of your business",
         "Sends project status, invoices and new work versions",
         "Gives you a sign-in code for the client portal, no passwords",
       ]).map(item => `<li>${check}${item}</li>`).join("")}</ul>
