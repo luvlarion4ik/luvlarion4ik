@@ -68,7 +68,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
       <div class="hero-browser"><span id="featured-case-domain">orientlogic.ru</span><img src="${asset + featured.image}" width="1440" height="900" alt="" fetchpriority="high"></div>
       <img class="hero-phone" src="${asset + featured.mobile}" width="390" height="844" alt="">
     </a>
-    <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Freight quotes, CRM enquiries and a client portal for Orient Logic’s Russian-language site")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>
+    <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Orient Logic freight quote form, shown in a localized preview")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>
     <div class="wrap hero-copy2">
       <h1>${l("Сайты и боты, которые приносят заявки", "Websites and Telegram bots for small businesses")}</h1>
       <div><p class="intro">${l(`Клиент находит вас, оставляет заявку, а вы сразу видите её в Telegram. Начните с готового сайта и бота за ${livePrice} или посчитайте бесплатно, сколько заявок вы теряете сейчас.`, "Show your services and take enquiries on your site. The Telegram bot forwards each request to your team so you can follow up.")}</p>
@@ -107,7 +107,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
       <p class="lede">${l("Ответьте на пару вопросов о бизнесе. За 3 минуты Карта роста посчитает потери в рублях и покажет, что их закроет и когда окупится. Без регистрации.", "Enter a few details to estimate what missed enquiries might cost and see where you could improve the process. No sign-up. The figures shown here are illustrative monthly scenarios.")}</p>
       <div class="actions"><a class="button" href="${home}growth-map/" data-goal="home_growth_map">${l("Оценить потери на заявках", "Estimate missed enquiries")}</a>${botLink ? `<a class="ghost" href="${botLink}" data-goal="home_growth_bot">${l("Спросить в Telegram-боте", "Ask the Telegram bot")}</a>` : ""}</div>
     </div>
-    <ul class="gmt-examples">${teaser.map(item => `<li><a href="${home}${item.route}"><span>${esc(item.name)}</span><b>≈ ${item.money}</b><small>${l("в месяц", "a month")}</small></a></li>`).join("")}</ul>
+    <ul class="gmt-examples">${teaser.map(item => `<li><a href="${home}${item.route}"><span>${esc(item.name)}</span><b data-region-price="${item.rubles}">≈ ${item.money}</b><small>${l("в месяц", "a month")}</small></a></li>`).join("")}</ul>
   </section>`;
 
   const clients = work.filter(p => !p.concept).length, demos = work.length - clients;

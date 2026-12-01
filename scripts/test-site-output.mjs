@@ -72,6 +72,62 @@ test('the international navigation and both demo case links preserve the selecte
   }
 });
 
+test('example media follows the selected language on homepages and detail pages', async () => {
+  const caseImages = [
+    ['orient-logic', 'orient'], ['kitchens', 'kitchens'],
+    ['modular-houses', 'modular-houses'], ['3d-dom', '3d-dom'],
+  ];
+  for (const locale of ['ru', 'en', 'es', 'de', 'fr']) {
+    const domain = locale === 'ru' ? 'ru' : 'en';
+    const root = ['en', 'ru'].includes(locale) ? '' : locale;
+    const suffix = locale === 'ru' ? '' : `localized/${locale}/`;
+    const home = await html(domain, join(root, 'index.html'));
+    assert(home.includes(`/assets/brand/${suffix}${suffix ? 'og.png' : 'og-ru.png'}`), `${locale}: share image`);
+    for (const [route, image] of caseImages) {
+      const page = await html(domain, join(root, 'work', route, 'index.html'));
+      assert(home.includes(`/assets/work/${suffix}${image}.webp`), `${locale} home: ${image}`);
+      for (const file of [image + '.webp', image + '-mobile.webp']) {
+        assert(page.includes(`/assets/work/${suffix}${file}`), `${locale} ${route}: ${file}`);
+        assert((await readFile(join(output, domain, 'assets', 'work', suffix, file))).length > 0);
+        if (suffix) assert(!page.includes(`/assets/work/${file}`), `${locale} exposes original ${file}`);
+      }
+    }
+    const kitchens = await html(domain, join(root, 'work', 'kitchens', 'index.html'));
+    assert(kitchens.includes(`/assets/work/${suffix}kitchens-gallery.webp`));
+    for (const file of ['city-integration.svg', 'cognivue-attention.svg', 'axenta-tutor.svg']) {
+      assert(home.includes(`/assets/products/${suffix}${file}`), `${locale}: ${file}`);
+    }
+    const aura = await html(domain, join(root, 'aurawatch', 'index.html'));
+    for (const file of ['watch-home.png', 'iphone-knowledge.png', 'session-input.png', 'session-hint.png', 'session-summary.png', 'cover.jpg']) {
+      assert(aura.includes(`/assets/aurawatch/media/${suffix}${file}`), `${locale}: ${file}`);
+      if (suffix) assert(!aura.includes(`/assets/aurawatch/media/${file}`), `${locale} exposes original ${file}`);
+    }
+  }
+});
+
+test('the order form links to examples in the selected language and uses a regional business example', async () => {
+  for (const [locale, city] of [['en', 'Leeds'], ['es', 'Sevilla'], ['de', 'Leipzig'], ['fr', 'Lille']]) {
+    const root = locale === 'en' ? '' : locale;
+    const start = await html('en', join(root, 'start', 'index.html'));
+    assert(start.includes(`class="st-options-note"><a class="link" href="${siteLanguages.get(locale)}/#work"`));
+    assert.match(start, new RegExp(`name="business"[^>]+placeholder="[^"]*${city}`));
+  }
+});
+
+test('public portal invoices show language-appropriate sample amounts before JavaScript loads', async () => {
+  for (const locale of ['ru', 'en', 'es', 'de', 'fr']) {
+    const ru = locale === 'ru';
+    const root = ru || locale === 'en' ? '' : locale;
+    const page = await html(ru ? 'ru' : 'en', join(root, 'cabinet', 'index.html'));
+    const amount = ru ? 35000 : 1400;
+    const formatted = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : locale, {
+      style: 'currency', currency: ru ? 'RUB' : 'EUR', currencyDisplay: ru ? 'symbol' : 'code', maximumFractionDigits: 0,
+    }).format(amount);
+    assert(page.includes(`<span data-pt-money="${amount}">${formatted}</span>`), locale);
+    assert(page.includes(`data-base="${ru ? 100000 : 4000}"`), locale);
+  }
+});
+
 test('utility pages stay out of search and both homepages resolve the original Orient Logic link', async () => {
   for (const lang of domains.keys()) {
     const sitemap = await html(lang, 'sitemap.xml');

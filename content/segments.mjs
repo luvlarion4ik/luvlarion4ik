@@ -48,7 +48,7 @@ export const segments = [
         ['Do I need a contract if I am self-employed?', 'Yes. We work under contract and issue a receipt. We only need your full name and contact details.'],
         ['Can I change prices and text myself?', 'Yes. We’ll show you how and leave a short guide.'],
         ['What if I need more than the package includes?', 'We quote for extra features before work starts.'],
-        ['What are the running costs?', 'Hosting and domain registration depend on the provider and domain extension. For reference, typical Russian-market costs are a few hundred roubles a month for hosting and RUB 200–1,000 a year for a domain.'],
+        ['What are the running costs?', 'Hosting and domain registration depend on your provider and the domain extension. Your quote sets out the recurring costs for the options we agree on.'],
       ],
     },
   },

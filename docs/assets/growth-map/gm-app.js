@@ -4,7 +4,7 @@
   const root = document.querySelector('[data-gm-app]');
   if (!root) return;
 
-  const { catalog, engine, icons, createCanvas, createPanel, t: translate, local } = window.DevlarionGM;
+  const { catalog, engine, icons, createCanvas, createPanel, t: translate, local, example: exampleFor } = window.DevlarionGM;
   const locale = document.documentElement.lang;
   const lang = locale === 'ru' ? 'ru' : 'en';
   const t = (key, values) => translate(key, lang, values);
@@ -43,8 +43,12 @@
   const pdfFormats = find('[data-gm-pdf-formats]');
   const fileLimit = 400000;
   const sessionGoals = new Set();
-  const demoBrief = { ...engine.demoBrief, name: t('mode.demo.name') };
-  const demo = engine.buildDemo(catalog);
+  const localDemo = exampleFor(locale, 4);
+  const localDemoRate = localDemo && exchangeRates[localDemo.brief.currency]?.rate;
+  const demoBrief = localDemoRate > 0
+    ? { ...localDemo.brief, check: localDemo.brief.check / localDemoRate }
+    : { ...engine.demoBrief, name: t('mode.demo.name') };
+  const demo = engine.buildAll(demoBrief, catalog);
   const toolIcons = {
     undo: 'undo', redo: 'redo', layout: 'layout', fit: 'fit',
     minus: 'minus', plus: 'plus', '3d': 'cube', list: 'list',
@@ -401,7 +405,8 @@
       '<p class="gm-verdict-sum"><span>' + esc(money(Math.max(0, now.leaking))) + '</span> <small>' + esc(t('verdict.unit')) + '</small></p>' +
       '<p class="gm-verdict-text">' + esc(t('verdict.text')) + '</p>' +
       '<p class="gm-verdict-meta">' + esc(t('verdict.leads', { n: count.format(Math.round(now.lostLeads)), year: money(Math.max(0, now.leaking) * 12).replace(/^≈\s*/, '') })) + '</p>' +
-      (example ? '<p class="gm-verdict-meta">' + esc(t('verdict.example')) + '</p>' : '') + '</div>' +
+      (example || (lang !== 'ru' && doc.id.startsWith('gm_seo_'))
+        ? '<p class="gm-verdict-meta">' + esc(t('verdict.example')) + '</p>' : '') + '</div>' +
       (where.length ? '<div class="gm-verdict-where"><p class="gm-verdict-label">' + esc(t('verdict.where')) + '</p><ul>' + where.map(name => '<li>' + esc(name) + '</li>').join('') + '</ul></div>' : '') +
       '<div class="gm-verdict-paths"><p class="gm-verdict-label">' + esc(t('verdict.paths')) + '</p><div>' + cards + '</div></div>' +
       '<div class="gm-verdict-cta"><a class="gm-cta-main" href="https://t.me/LuvLarion4ik?text=' +
@@ -1115,8 +1120,12 @@
   const on = (event, handler) => document.addEventListener('gm:' + event, received => handler(received.detail ?? {}));
   on('mode', ({ mode }) => chooseMode(mode));
   on('parse', async ({ text }) => {
-    const parsed = engine.parseText(text, catalog, lang);
-    if (aiOn && aiTextConsent && !aiPending) {
+    const sample = [1, 2, 3, 4].map(id => exampleFor(locale, id))
+      .find(example => example && example.text === text?.trim());
+    const parsed = sample
+      ? { brief: sample.brief, detected: Object.keys(sample.brief) }
+      : engine.parseText(text, catalog, lang);
+    if (!sample && aiOn && aiTextConsent && !aiPending) {
       const submit = find('.gm-text-form button[type="submit"]');
       aiPending = true;
       if (submit) { submit.disabled = true; submit.textContent = t('auto.parsing'); }

@@ -36,7 +36,7 @@ export const auraCopy = {
     eyebrow: 'A Devlarion product · iOS and watchOS',
     subtitle: 'AI assistant for Apple Watch and iPhone',
     intro: 'Ask a question from your wrist, get a prompt during a meeting and review the summary on your iPhone.',
-    status: 'Preparing for private beta. Captured in Demo mode.',
+    status: 'Preparing for private beta.',
     card: 'Voice answers on Apple Watch, prompts during conversations and meeting summaries on iPhone. We’re preparing for private beta.',
     description: 'Devlarion has been building AuraWatch for Apple Watch and iPhone since September 2026. Explore the native screens, a Demo prompter session and preparations for private beta.',
     imageAlt: 'AuraWatch running in Demo mode on iPhone and Apple Watch',

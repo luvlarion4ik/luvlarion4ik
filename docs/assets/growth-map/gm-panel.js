@@ -1201,7 +1201,8 @@
       else if ('gmPImport' in data) emit('import');
       else if (data.gmPExample) {
         const textarea = overlay.querySelector('textarea');
-        textarea.value = t('auto.example' + data.gmPExample + '.text');
+        textarea.value = gm.example(document.documentElement.lang, data.gmPExample)?.text
+          ?? t('auto.example' + data.gmPExample + '.text');
         updateTextCounter(textarea);
         textarea.focus();
       } else if ('gmPSkip' in data) emit('skip');

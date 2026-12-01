@@ -140,7 +140,8 @@ export const cases = {
       result: 'Clients can clarify terms and send enquiries online. The freight team handles them in the CRM, and clients can track their orders in their accounts.',
       curators: [{ person: 'ilya', role: 'Project lead and developer' }],
       flow: ['Website and AI assistant', 'Enquiry', 'CRM', 'Client account'],
-      alt: 'Orient Logic freight website with a link to request a shipping quote',
+      demoNote: 'Localized preview. The original client website is in Russian.',
+      alt: 'Localized illustration of the Orient Logic freight quote form',
     },
     {
       ...kitchens,
@@ -150,11 +151,12 @@ export const cases = {
       result: 'The showroom receives the selection, photo, visualisation and estimate in one enquiry. Staff confirm the final specification and price.',
       curators: [],
       flow: ['Room photo', 'Kitchen selection', 'Visualisation', 'Initial estimate', 'Showroom enquiry'],
-      alt: 'The Interier kitchen showroom homepage',
+      demoNote: 'Localized preview. The original client website is in Russian.',
+      alt: 'Localized illustration of the Interier showroom and its kitchen planning workflow',
       gallery: {
         image: 'work/kitchens-gallery.webp',
         size: [1440, 900],
-        alt: 'Gallery of installed kitchens and the MAX bot section on the Interier showroom site',
+        alt: 'Localized illustration of the Interier kitchen gallery and the MAX bot',
       },
     },
     {

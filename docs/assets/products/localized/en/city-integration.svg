@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" width="480" height="300" viewBox="0 0 480 300" role="img">
+  <title>Illustrative example</title>
+  <rect x="14" y="12" width="452" height="276" rx="20" fill="#fbf4eb" stroke="#ded0c2"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="240" y="40" text-anchor="middle" fill="#705643" font-size="15" font-weight="650">Illustrative example</text>
+    <rect x="41" y="79" width="155" height="145" rx="14" fill="#fffdf9" stroke="#b09b89"/>
+    <text x="118.5" y="176" text-anchor="middle" fill="#41342e" font-size="18" font-weight="600">Commercial</text>
+<text x="118.5" y="199" text-anchor="middle" fill="#41342e" font-size="18" font-weight="600">service</text>
+    <rect x="284" y="79" width="155" height="145" rx="14" fill="#fffdf9" stroke="#b09b89"/>
+    <text x="361.5" y="176" text-anchor="middle" fill="#41342e" font-size="18" font-weight="600">Public-sector</text>
+<text x="361.5" y="199" text-anchor="middle" fill="#41342e" font-size="18" font-weight="600">platform</text>
+    <rect x="95" y="103" width="47" height="34" rx="5" fill="#efdfd2" stroke="#995d42" stroke-width="2"/>
+    <path d="M95 111h47m-38 9h23m-23 7h15M335 136v-21m14 21v-21m15 21v-21m15 21v-21m-47 21h50m-49-22h47l-24-16Z" fill="none" stroke="#995d42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M209 137h62m-11-10 11 10-11 10m11 23h-62m11-10-11 10 11 10" fill="none" stroke="#995d42" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

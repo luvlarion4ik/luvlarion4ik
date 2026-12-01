@@ -604,7 +604,7 @@
       "verdict.payback": "pays back in {n}",
       "verdict.noPayback": "we’ll work out payback on a call",
       "verdict.price": "build {price}",
-      "verdict.example": "This is an example: a coffee shop map with sample numbers.",
+      "verdict.example": "Illustrative example. The business and figures are fictional.",
       "intro.step1": "Tell us about the business",
       "intro.step2": "Get three versions of the map with numbers",
       "intro.step3": "Edit and save your map",
@@ -1070,14 +1070,91 @@
     }
   };
 
+  const exampleFacts = {
+    1: { category: 'beauty', niche: 'barber', size: 'team', check: 35, leads: 220,
+      models: ['services', 'booking', 'in_person'], sources: ['src_maps', 'src_word'], intake: ['appointments', 'dm'] },
+    2: { category: 'repair', niche: 'furniture', size: 'team', check: 9000, leads: 12,
+      models: ['services', 'goods'], sources: ['src_avito', 'src_word'], intake: ['table'], pains: ['manual'] },
+    3: { category: 'education', niche: 'online_school', size: 'solo', check: 120, leads: 100,
+      models: ['digital'], sources: ['src_youtube', 'src_email'], intake: ['site'], payment: ['online'] },
+    4: { category: 'food', niche: 'coffee', size: 'team', check: 8, leads: 1560,
+      models: ['goods', 'in_person'], sources: ['src_offline', 'src_maps'], intake: ['counter'],
+      payment: ['terminal'], pains: ['no_repeat'] },
+  };
+  const marketExamples = {
+    en: {
+      1: ['Harbour Lane Barbers', '{name} is a three-chair barbershop in Dublin. Customers discover us on Google Maps or through referrals and book via WhatsApp. The average order is {amount}. Around {leads} enquiries a month.'],
+      2: ['Rowan Joinery', '{name} is a small workshop in Cork making fitted kitchens. Enquiries come in through Facebook Marketplace and recommendations. We track quotes in Excel. A project starts at {amount}. We receive around {leads} enquiries a month.'],
+      3: ['Fieldnote Illustration', 'I run {name}, an online illustration course from Galway. People find it through YouTube or my email newsletter and pay on the website. The course costs {amount}, and around {leads} people enquire each month.'],
+      4: ['Canal Corner Coffee', '{name} is a coffee shop in Dublin. Guests walk in or find us on Google Maps, order at the counter and pay by card. The average order is {amount}. About {leads} visits a month.'],
+    },
+    es: {
+      1: ['Barbería Patio Norte', '{name} es una barbería de tres puestos en Valencia. Los clientes nos encuentran en Google Maps o por recomendación y reservan por WhatsApp. El ticket medio es de {amount}. Recibimos unas {leads} consultas al mes.'],
+      2: ['Taller Roble Claro', '{name} es un taller de Zaragoza que hace cocinas a medida. Las consultas llegan por Wallapop y por recomendación. Preparamos presupuestos en Excel. Los proyectos parten de {amount} y recibimos unas {leads} consultas al mes.'],
+      3: ['Cuaderno de Luz', 'Dirijo {name}, un curso de ilustración en línea desde Sevilla. Los alumnos llegan de YouTube y del boletín, y pagan en la web. El curso cuesta {amount}. Hay unas {leads} consultas al mes.'],
+      4: ['Café Luz de Barrio', '{name} es una cafetería de Valencia. Los clientes pasan por delante o nos encuentran en Google Maps, piden en la barra y pagan con tarjeta. El ticket medio es de {amount}. Unas {leads} visitas al mes.'],
+    },
+    de: {
+      1: ['Barbier am Lindenhof', '{name} ist ein Barbershop mit drei Plätzen in Leipzig. Kunden finden uns über Google Maps oder auf Empfehlung und buchen per WhatsApp. Pro Besuch setzen wir im Schnitt {amount} um. Etwa {leads} Anfragen im Monat.'],
+      2: ['Werkstatt Eichenbogen', '{name} baut in Bremen maßgefertigte Küchen. Anfragen kommen über Kleinanzeigen und Empfehlungen. Angebote erfassen wir in Excel. Ein Projekt kostet ab {amount}. Etwa {leads} Anfragen im Monat.'],
+      3: ['Skizzenatelier Morgenrot', 'Ich betreibe {name}, einen Onlinekurs für Illustration aus Hamburg. Interessierte finden mich über YouTube und den Newsletter und bezahlen auf der Website. Der Kurs kostet {amount}. Etwa {leads} Anfragen im Monat.'],
+      4: ['Kaffeefenster Nord', '{name} ist ein Café in Leipzig. Gäste kommen zu Fuß vorbei oder finden uns über Google Maps, bestellen am Tresen und zahlen mit Karte. Pro Besuch setzen wir im Schnitt {amount} um. Rund {leads} Besuche im Monat.'],
+    },
+    fr: {
+      1: ['Barbier des Tilleuls', '{name} est un salon de trois fauteuils à Nantes. Les clients nous trouvent sur Google Maps ou par recommandation et réservent sur WhatsApp. Le panier moyen est de {amount}. Environ {leads} demandes par mois.'],
+      2: ['Atelier Chêne Clair', '{name} fabrique des cuisines sur mesure à Rennes. Les contacts viennent du Bon Coin et du bouche-à-oreille. Nous suivons les devis dans Excel. Les projets commencent à {amount}. Environ {leads} demandes par mois.'],
+      3: ['Carnet des Couleurs', 'Je propose {name}, un cours d’illustration en ligne depuis Bordeaux. Les élèves nous découvrent sur YouTube ou dans notre lettre d’information et paient sur le site. Le cours coûte {amount}. Environ {leads} demandes par mois.'],
+      4: ['Comptoir du Jardin', '{name} est un café à Lyon. Les clients passent devant la vitrine ou nous trouvent sur Google Maps, commandent au comptoir et paient par carte. Le panier moyen est de {amount}. Environ {leads} visites par mois.'],
+    },
+  };
+  const marketLabels = {
+    'Illustrative example. The business and figures are fictional.': [
+      'Illustrative example. The business and figures are fictional.',
+      'Ejemplo ilustrativo. El negocio y las cifras son ficticios.',
+      'Rechenbeispiel. Das Unternehmen und die Zahlen sind fiktiv.',
+      'Exemple illustratif. L’entreprise et les chiffres sont fictifs.',
+    ],
+    'Yandex Maps and 2GIS': ['Google Maps and local directories', 'Google Maps y directorios locales', 'Google Maps und lokale Verzeichnisse', 'Google Maps et annuaires locaux'],
+    'Avito': ['Classified listings', 'Anuncios clasificados', 'Kleinanzeigen', 'Petites annonces'],
+    'VK community': ['Social media community', 'Comunidad en redes sociales', 'Community in sozialen Medien', 'Communauté sur les réseaux sociaux'],
+    'People who find your VK page can read, enquire and book in the same place.': ['People can read, enquire and book from your social profile.', 'Desde tu perfil en redes, los clientes pueden informarse, consultar y reservar.', 'Über dein Social-Media-Profil können Kunden sich informieren, anfragen und buchen.', 'Depuis votre profil, les clients peuvent se renseigner, poser une question et réserver.'],
+    'YouTube and VK Video': ['YouTube and video channels', 'YouTube y canales de vídeo', 'YouTube und Videokanäle', 'YouTube et chaînes vidéo'],
+    'Yandex Direct': ['Paid search', 'Publicidad en buscadores', 'Suchmaschinenwerbung', 'Publicité sur les moteurs de recherche'],
+    'VK Ads': ['Paid social ads', 'Publicidad en redes sociales', 'Werbung in sozialen Medien', 'Publicité sur les réseaux sociaux'],
+    'Build a steady flow from Google and Yandex through relevant articles and pages.': ['Attract a steady flow of enquiries from search with relevant articles and pages.', 'Atrae consultas desde los buscadores con artículos y páginas útiles.', 'Relevante Artikel und Seiten bringen regelmäßig Anfragen über die Suche.', 'Générez des demandes via les moteurs de recherche avec des articles et des pages utiles.'],
+    'Marketplaces: Ozon and Wildberries': ['Online marketplaces', 'Mercados en línea', 'Online-Marktplätze', 'Places de marché en ligne'],
+    'VK mini app': ['In-app booking', 'Reserva dentro de la aplicación', 'Buchung in der App', 'Réservation dans l’application'],
+    'Customers book or buy without leaving VK.': ['Customers book or buy from the app they’re already using.', 'Los clientes reservan o compran desde la aplicación que ya usan.', 'Kunden buchen oder kaufen direkt in der App, die sie bereits nutzen.', 'Les clients réservent ou achètent depuis l’application qu’ils utilisent déjà.'],
+    'Delivery: CDEK and Yandex Delivery': ['Parcel and courier delivery', 'Envíos de paquetes y mensajería', 'Paket- und Kurierzustellung', 'Livraison par colis ou coursier'],
+    'Yandex Metrica goals': ['Website conversion tracking', 'Seguimiento de conversiones web', 'Tracking von Website-Conversions', 'Suivi des conversions du site'],
+  };
+  const marketLanguages = ['en', 'es', 'de', 'fr'];
+  const localeLanguage = locale => locale.split('-')[0].toLowerCase();
+
+  gm.example = (locale, id) => {
+    const example = marketExamples[localeLanguage(locale)]?.[id];
+    if (!example || !Object.hasOwn(exampleFacts, id)) return null;
+    const [name, template] = example;
+    const brief = { ...exampleFacts[id], name, currency: 'EUR' };
+    const amount = new Intl.NumberFormat(locale, { style: 'currency', currency: brief.currency, maximumFractionDigits: 0 });
+    const volume = new Intl.NumberFormat(locale);
+    const text = template.replace('{name}', name).replace('{amount}', amount.format(brief.check))
+      .replace('{leads}', volume.format(brief.leads));
+    return { brief, text };
+  };
+
   gm.copy = copy;
   gm.local = (record, lang) => {
     const value = record?.[lang] ?? record?.en ?? '';
-    return lang === 'ru' ? value : (globalThis.devlarionTranslate?.(value) ?? value);
+    if (lang === 'ru') return value;
+    const locale = localeLanguage(globalThis.document?.documentElement.lang || lang);
+    const adapted = Object.hasOwn(marketLabels, value) ? marketLabels[value] : null;
+    if (adapted) return adapted[marketLanguages.indexOf(locale)] ?? adapted[0];
+    return globalThis.devlarionTranslate?.(value) ?? value;
   };
   gm.t = (key, lang = 'ru', values = {}) => {
-    const template = copy[lang]?.[key] ?? copy.ru[key] ?? '';
-    const label = lang === 'ru' ? template : (globalThis.devlarionTranslate?.(template) ?? template);
+    const template = copy[lang]?.[key] ?? copy.en[key] ?? '';
+    const label = gm.local({ [lang]: template }, lang);
     return label.replace(/\{([a-zA-Z0-9_.]+)\}/g, (_, name) => String(values[name] ?? ''));
   };
 })();

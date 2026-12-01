@@ -172,7 +172,7 @@
 .pt-link { font-size: .86rem; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; align-self: center; }
 
 /* настройки */
-.pt-lang { display: flex; gap: .5rem; }
+.pt-lang { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pt-themes { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pt-themes button { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .7rem; border: 1px solid var(--rule); border-radius: 999px; font-size: .82rem; }
 .pt-themes button[aria-pressed="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); font-weight: 600; }

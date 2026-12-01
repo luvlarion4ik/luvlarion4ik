@@ -8,6 +8,15 @@ export const publicLanguages = {
 };
 export const translatedLanguages = Object.keys(publicLanguages).filter(lang => lang !== 'en');
 
+export function localizeExampleImages(html, lang, examples) {
+  return html.replace(/\b(src|srcset|content)="([^"]+)"/g, (original, attribute, value) => {
+    const localized = value.replace(/\/assets\/(work|products|brand|aurawatch\/media)\/([\w-]+\.(?:webp|svg|png|jpg))\b/g, (source, directory, file) => {
+      return examples.has(directory + '/' + file) ? `/assets/${directory}/localized/${lang}/${file}` : source;
+    });
+    return localized === value ? original : `${attribute}="${localized}"`;
+  });
+}
+
 export function publicUrl(bases, lang, route = '') {
   return lang === 'ru' ? bases.ru + route : bases.en + (lang === 'en' ? '' : lang + '/') + route;
 }

@@ -41,6 +41,11 @@ const screens = [
   }
 ];
 
+export const auraExampleImages = [
+  ...screens.map(({file}) => file + ".png"),
+  "session-input.png", "session-hint.png", "session-summary.png", "cover.jpg",
+].map(file => "aurawatch/media/" + file);
+
 export function renderAuraCover(lang, asset) {
   const ru = lang === "ru";
   const media = asset + "aurawatch/media/";
@@ -49,7 +54,7 @@ export function renderAuraCover(lang, asset) {
       <div class="aura-cover-phone"><img src="${media}iphone-knowledge.png" width="720" height="1565" draggable="false" alt="${ru ? "База знаний AuraWatch на iPhone" : "The AuraWatch knowledge base on iPhone"}"></div>
       <div class="aura-cover-watch"><div class="aura-cover-case"><img src="${media}watch-home.png" width="416" height="496" draggable="false" alt="${ru ? "Главный экран Apple Watch с орбом «Матрица»" : "Apple Watch home screen with the Matrix orb"}"></div></div>
     </div>
-    <figcaption>${ru ? "Нативные экраны iOS и watchOS · режим Demo" : "Native iOS and watchOS screens · Demo mode"}</figcaption>
+    <figcaption>${ru ? "Нативные экраны iOS и watchOS · режим Demo" : "Localized illustrations of the iOS and watchOS demo"}</figcaption>
   </figure>`;
 }
 
@@ -72,8 +77,8 @@ export function renderAuraMedia(lang, asset) {
       id: "input",
       label: ru ? "Фраза" : "Input",
       title: ru ? "Одно слово с запястья" : "One word from the wrist",
-      caption: ru ? "На собеседовании спрашивают о нагрузке. Вводим «Нагрузка» прямо на часах." : "The interviewer asks about system load. We enter “Нагрузка” (load) on the watch.",
-      alt: ru ? "Слово «Нагрузка» над клавиатурой Apple Watch" : "The Russian word for load above the Apple Watch keyboard",
+      caption: ru ? "На собеседовании спрашивают о нагрузке. Вводим «Нагрузка» прямо на часах." : "The interviewer asks about system load. We enter “Load” on the watch.",
+      alt: ru ? "Слово «Нагрузка» над клавиатурой Apple Watch" : "The word “Load” above the Apple Watch keyboard",
     },
     {
       id: "hint",
@@ -93,14 +98,14 @@ export function renderAuraMedia(lang, asset) {
   return `<section id="screens" class="aura-media" aria-labelledby="screens-title">
     <h2 id="screens-title">${ru ? "Приложение в работе" : "The app in action"}</h2>
     <div class="aura-gallery-head">
-      <p>${ru ? "Снимки из симуляторов Apple Watch и iPhone в режиме Demo." : "Apple Watch and iPhone simulator screens captured in Demo mode."}</p>
+      <p>${ru ? "Снимки из симуляторов Apple Watch и iPhone в режиме Demo." : "Illustrated Apple Watch and iPhone demo screens with sample data."}</p>
       <div class="aura-gallery-controls" hidden>
         <output class="aura-screen-range" aria-label="${ru ? "Экраны в галерее" : "Screens in view"}"></output>
         <button class="ghost" type="button" data-step="-1" aria-controls="aura-screens"><span aria-hidden="true">←</span> ${ru ? "Назад" : "Previous"}</button>
         <button class="ghost" type="button" data-step="1" aria-controls="aura-screens">${ru ? "Далее" : "Next"} <span aria-hidden="true">→</span></button>
       </div>
     </div>
-    <ul id="aura-screens" class="aura-screens" tabindex="0" aria-label="${ru ? "Скриншоты AuraWatch" : "AuraWatch screenshots"}">${cards}</ul>
+    <ul id="aura-screens" class="aura-screens" tabindex="0" aria-label="${ru ? "Скриншоты AuraWatch" : "AuraWatch demo illustrations"}">${cards}</ul>
   </section>
   <section id="session-video" class="aura-session" aria-labelledby="session">
     <div class="aura-session-layout">

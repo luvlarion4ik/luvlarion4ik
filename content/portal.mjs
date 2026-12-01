@@ -76,6 +76,27 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
 
   const themes = [['auto', l('Авто', 'Auto')], ['copper', l('Медь', 'Copper')], ['sky', l('Небо', 'Sky')], ['midnight', l('Тёмная', 'Midnight')]];
   const alternate = alt ?? (ru ? home.replace(/ru\/$/, '') + 'cabinet/' : home + 'ru/cabinet/');
+  const englishCabinet = ru ? alternate : home + 'cabinet/';
+  const englishBase = new URL('../', englishCabinet);
+  const demoLocales = [
+    ['ru', 'Русский', ru ? home + 'cabinet/' : alternate],
+    ['en', 'English', englishCabinet],
+    ['es', 'Español', new URL('es/cabinet/', englishBase).href],
+    ['de', 'Deutsch', new URL('de/cabinet/', englishBase).href],
+    ['fr', 'Français', new URL('fr/cabinet/', englishBase).href],
+  ];
+  const sampleFormat = new Intl.NumberFormat(ru ? 'ru-RU' : 'en-GB', {
+    style: 'currency', currency: ru ? 'RUB' : 'EUR', currencyDisplay: ru ? 'symbol' : 'code', maximumFractionDigits: 0,
+  });
+  const sampleMoney = number => `<span data-pt-money="${number}">${sampleFormat.format(number)}</span>`;
+  const sampleContract = l(40000, 1600);
+  const sampleInvoice = l(35000, 1400);
+  const samplePayment = l(15000, 600);
+  const sampleBudget = l(100000, 4000);
+  const sampleDiscount = Math.min(17, cap);
+  const sampleSaving = Math.round(sampleBudget * sampleDiscount / 100);
+  const sampleDate = day => `<time datetime="2026-11-${day}">${l(day + '.11', day + ' Nov')}</time>`;
+
   const thumb = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9h3Zm0 0 4-7c1.7 0 2.5 1.2 2.2 3L12.8 10H19a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17.9 20H7"/></svg>';
   const thumbDown = thumb.replace('aria-hidden="true"', 'aria-hidden="true" style="transform:scaleY(-1)"');
 
@@ -135,9 +156,9 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
               <article class="pt-card pt-card--wide">
                 <small>${l('История обновлений', 'Activity')}</small>
                 <ul class="pt-log" data-pt-log>
-                  <li><time>12.11</time>${l('Версия 1 принята', 'Version 1 approved')}</li>
-                  <li><time>14.11</time>${l('Выставлен счёт №2026-014', 'Invoice 2026-014 issued')}</li>
-                  <li><time>19.11</time>${l('Загружена версия 2 на согласование', 'Version 2 uploaded for approval')}</li>
+                  <li>${sampleDate(12)}${l('Версия 1 принята', 'Version 1 approved')}</li>
+                  <li>${sampleDate(14)}${l('Выставлен счёт №2026-014', 'Invoice 2026-014 issued')}</li>
+                  <li>${sampleDate(19)}${l('Загружена версия 2 на согласование', 'Version 2 uploaded for approval')}</li>
                 </ul>
               </article>
             </div>
@@ -194,7 +215,7 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
         </section>
 
         <section class="pt-panel" role="tabpanel" id="pt-panel-billing" aria-labelledby="pt-tab-billing" hidden>
-          <header><h3>${l('Договоры и счета', 'Contracts and invoices')}</h3></header>
+          <header><h3>${l('Договоры и счета', 'Contracts and invoices')}</h3><p>${l('Суммы в примере указаны в рублях.', 'Sample amounts are in euros (EUR).')}</p></header>
           <div class="pt-empty" data-only="new">
             <h4>${l('Счетов пока нет', 'No invoices yet')}</h4>
             <p>${l('После подписания договора здесь появятся счета и история оплат.', 'Invoices and payment history appear here once the contract is signed.')}</p></div>
@@ -202,12 +223,12 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
             <div class="pt-table-wrap"><table class="pt-table">
               <thead><tr><th>${l('Договор', 'Contract')}</th><th>${l('Счёт', 'Invoice')}</th><th>${l('Сумма', 'Amount')}</th><th>${l('Статус', 'Status')}</th></tr></thead>
               <tbody>
-                <tr><td>№Д-2026-07 · PDF</td><td>№2026-014 · PDF</td><td>40 000 ₽</td><td><span class="pt-chip pt-chip--done">${l('Оплачен', 'Paid')}</span></td></tr>
-                <tr><td>${l('Допсоглашение', 'Addendum')} №1 · PDF</td><td>№2026-021 · PDF</td><td>35 000 ₽</td><td><span class="pt-chip pt-chip--wait">${l('Оплачен частично', 'Partly paid')}</span></td></tr>
+                <tr><td>${l('№Д-2026-07 · PDF', 'D-2026-07 · PDF')}</td><td>${l('№2026-014 · PDF', '2026-014 · PDF')}</td><td>${sampleMoney(sampleContract)}</td><td><span class="pt-chip pt-chip--done">${l('Оплачен', 'Paid')}</span></td></tr>
+                <tr><td>${l('Допсоглашение №1 · PDF', 'Addendum 1 · PDF')}</td><td>${l('№2026-021 · PDF', '2026-021 · PDF')}</td><td>${sampleMoney(sampleInvoice)}</td><td><span class="pt-chip pt-chip--wait">${l('Оплачен частично', 'Partly paid')}</span></td></tr>
               </tbody></table></div>
             <article class="pt-card"><small>${l('История оплат по счёту №2026-021', 'Payments on invoice 2026-021')}</small>
-              <ul class="pt-log"><li><time>19.11</time>${l('Платёж 15 000 ₽', 'Payment 15,000 ₽')}</li></ul>
-              <p class="pt-balance">${l('Остаток по счёту', 'Balance due')}: <strong>20 000 ₽</strong></p></article>
+              <ul class="pt-log"><li>${sampleDate(19)}${l('Платёж', 'Payment')} ${sampleMoney(samplePayment)}</li></ul>
+              <p class="pt-balance">${l('Остаток по счёту', 'Balance due')}: <strong>${sampleMoney(sampleInvoice - samplePayment)}</strong></p></article>
           </div>
         </section>
 
@@ -216,15 +237,15 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
           <div class="pt-directions">${directions.map(([id, icon, name, text, href]) => `<article class="pt-direction">
             <span class="pt-direction-icon">${icons[icon]}</span><h4>${name}</h4><p>${text}</p>
             <div class="pt-actions"><button type="button" class="pt-btn pt-btn--primary" data-pt-request-for="${id}">${l('Запросить расчёт', 'Request an estimate')}</button><a class="pt-link" href="${href}">${l('Подробнее', 'Details')}</a></div></article>`).join('')}</div>
-          <article class="pt-card pt-calc" data-pt-calc data-cap="${cap}" data-base="100000" data-locale="${ru ? 'ru-RU' : 'en-US'}">
-            <small>${l('Скидки: пример для работ на 100 000 ₽', 'Discounts: example for 100,000 ₽ of work')}</small>
+          <article class="pt-card pt-calc" data-pt-calc data-cap="${cap}" data-base="${sampleBudget}">
+            <small>${l('Скидки: пример для работ на', 'Discount example for work worth')} ${sampleMoney(sampleBudget)}</small>
             <p>${l(`Скидки складываются, но не больше общего предела ${cap}% на работы.`, `Discounts stack, up to an overall cap of ${cap}% on the work.`)}</p>
             <fieldset><legend class="pt-sr">${l('Скидки', 'Discounts')}</legend>
               <label class="pt-check"><input type="checkbox" value="8" checked><span>${l('Комплект услуг', 'Service bundle')} <b>8%</b></span></label>
               <label class="pt-check"><input type="checkbox" value="4" checked><span>${l('Промокод', 'Promo code')} <b>4%</b></span></label>
               <label class="pt-check"><input type="checkbox" value="5" checked><span>${l('Рекомендация клиента', 'Client referral')} <b>5%</b></span></label>
             </fieldset>
-            <dl class="pt-sums"><div><dt>${l('Сумма скидок', 'Combined')}</dt><dd data-pt-sum>17%</dd></div><div><dt>${l('Применено с учётом предела', 'Applied after the cap')}</dt><dd data-pt-applied>15%</dd></div><div><dt>${l('Экономия', 'You save')}</dt><dd data-pt-saving>15 000 ₽</dd></div><div class="pt-total"><dt>${l('Итого', 'Total')}</dt><dd data-pt-total>85 000 ₽</dd></div></dl>
+            <dl class="pt-sums"><div><dt>${l('Сумма скидок', 'Combined')}</dt><dd data-pt-sum>17%</dd></div><div><dt>${l('Применено с учётом предела', 'Applied after the cap')}</dt><dd data-pt-applied>${sampleDiscount}%</dd></div><div><dt>${l('Экономия', 'You save')}</dt><dd data-pt-saving>${sampleMoney(sampleSaving)}</dd></div><div class="pt-total"><dt>${l('Итого', 'Total')}</dt><dd data-pt-total>${sampleMoney(sampleBudget - sampleSaving)}</dd></div></dl>
             <p class="pt-hint">${l('Ставки в примере условные. Рекомендательная скидка действует после оплаты первого этапа приглашённым клиентом.', 'Rates here are illustrative. A referral discount applies once the referred client has paid for their first stage.')}</p>
           </article>
         </section>
@@ -242,7 +263,9 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
                 <div class="pt-actions"><button class="pt-btn pt-btn--primary" type="submit">${l('Сохранить', 'Save')}</button><span class="pt-hint" role="status" data-pt-profile-note></span></div>
               </form></article>
             <article class="pt-card"><small>${l('Язык и тема', 'Language and theme')}</small>
-              <div class="pt-lang"><a class="pt-btn ${ru ? 'pt-btn--primary' : ''}" href="${ru ? '#' : alternate}" ${ru ? 'aria-current="true"' : ''} lang="ru">Русский</a><a class="pt-btn ${ru ? '' : 'pt-btn--primary'}" href="${ru ? alternate : '#'}" ${ru ? '' : 'aria-current="true"'} lang="en">English</a></div>
+              <div class="pt-lang">${demoLocales.map(([code, label, href]) =>
+                `<a class="pt-btn" href="${esc(href)}" data-language-link lang="${code}" hreflang="${code}">${label}</a>`
+              ).join('')}</div>
               <div class="pt-themes" role="group" aria-label="${l('Цветовая тема', 'Colour theme')}">${themes.map(([id, name]) => `<button type="button" data-pt-theme="${id}" aria-pressed="false"><i class="sw sw--${id}"></i>${name}</button>`).join('')}</div>
               <small>${l('Уведомления', 'Notifications')}</small>
               <table class="pt-table pt-table--compact"><thead><tr><th></th><th>${l('Почта', 'Email')}</th><th>Telegram</th></tr></thead><tbody>${channelRows}</tbody></table>

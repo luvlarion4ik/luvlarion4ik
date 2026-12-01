@@ -179,11 +179,24 @@
   }));
 
   // скидки с общим пределом
+  const language = document.documentElement.lang;
+  const locales = {ru: 'ru-RU', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR'};
+  const formatMoney = new Intl.NumberFormat(locales[language] ?? 'en-GB', {
+    style: 'currency', currency: language === 'ru' ? 'RUB' : 'EUR', currencyDisplay: language === 'ru' ? 'symbol' : 'code', maximumFractionDigits: 0,
+  });
+  const money = value => formatMoney.format(value);
+  app.querySelectorAll('[data-pt-money]').forEach(node => {
+    node.textContent = money(Number(node.dataset.ptMoney));
+  });
+  app.querySelectorAll('.pt-lang [hreflang]').forEach(link => {
+    if (link.hreflang === language) {
+      link.setAttribute('aria-current', 'page');
+      link.classList.add('pt-btn--primary');
+    }
+  });
   const calc = app.querySelector('[data-pt-calc]');
   if (calc) {
     const cap = Number(calc.dataset.cap), base = Number(calc.dataset.base);
-    const format = new Intl.NumberFormat(calc.dataset.locale, { maximumFractionDigits: 0 });
-    const money = value => format.format(value).replace(/ /g, ' ') + ' ₽';
     const render = () => {
       const sum = [...calc.querySelectorAll('input:checked')].reduce((total, input) => total + Number(input.value), 0);
       const applied = Math.min(sum, cap);

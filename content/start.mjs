@@ -63,6 +63,8 @@ export function renderStartPage(lang, { home, tg, studio }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const money = rub => `<span data-region-price="${rub}">${formatStartingPrice(rub, lang)}</span>`;
   const russianStudio = new URL(studio).hostname === 'studio.devlarion.ru';
+  const portfolioExamples = !ru && russianStudio;
+  const examplesUrl = portfolioExamples ? home + '#work' : studio + '#examples';
   const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>`;
   const start = plans[0];
 
@@ -150,11 +152,11 @@ export function renderStartPage(lang, { home, tg, studio }) {
         </label>
         <a href="/assets/start/design-${d.id}.png" target="_blank" rel="noopener">${l("Увеличить эскиз", "Enlarge sketch")}<span class="sr-only"> ${d[lang][0]}</span></a>
       </div>`).join("")}</div>
-      <p class="st-options-note"><a class="link" href="${esc(studio)}#examples"${russianStudio ? ' hreflang="ru"' : ''}>${l("Посмотреть интерактивные примеры в Studio", russianStudio ? "Explore Studio examples (in Russian)" : "Explore interactive examples in Studio")}</a></p></fieldset>
+      <p class="st-options-note"><a class="link" href="${esc(examplesUrl)}"${ru && russianStudio ? ' hreflang="ru"' : ''}>${l("Посмотреть интерактивные примеры в Studio", portfolioExamples ? "See examples in our portfolio" : "Explore interactive examples in Studio")}</a></p></fieldset>
       <fieldset class="st-group"><legend>${l("4. Хостинг", "4. Hosting")}</legend><div class="st-options">${hosting.map(h => `<label class="st-option"><input type="radio" name="hosting" value="${h.id}" ${h.id === "none" ? "checked" : ""}><span><b>${h[lang].name}</b><small>${h.price ? money(h.price) + l(" / мес", " / mo") : l("без доплаты за хостинг", "No hosting charge")}</small><em>${esc(h[lang].text)}</em></span></label>`).join("")}</div></fieldset>
       <fieldset class="st-group st-contact"><legend>${l("5. Контакты", "5. Contacts")}</legend>
         <label>${l("Как к вам обращаться", "Your name")}<input name="name" autocomplete="name" required maxlength="80"></label>
-        <label>${l("Бизнес и город", "Business and city")}<input name="business" required maxlength="120" placeholder="${l("Например: барбершоп в Казани", "For example: barbershop in Kazan")}"></label>
+        <label>${l("Бизнес и город", "Business and city")}<input name="business" required maxlength="120" placeholder="${l("Например: барбершоп в Казани", "For example: a barbershop in Leeds")}"></label>
         <label>${l("Telegram или телефон", "Telegram or phone")}<input name="contact" required maxlength="80" placeholder="@username"></label>
         <label>${l("Электронная почта", "Email address")}<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
         <label class="st-wide">${l("Пожелания (необязательно)", "Notes (optional)")}<textarea name="notes" maxlength="1000" placeholder="${l("Домен, цвета, что важно показать", "Domain, colours, what matters most")}"></textarea></label>

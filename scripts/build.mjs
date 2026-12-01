@@ -14,10 +14,11 @@ import { enterprisePages, renderEnterprisePage } from "../content/enterprise.mjs
 import { hardware } from "../content/shop.mjs";
 import { shopModelPath } from "../content/shop-visuals.mjs";
 import { auraCopy, auraCover, renderAuraCase } from "../content/aurawatch.mjs";
+import { auraExampleImages } from "../content/aurawatch-media.mjs";
 import { renderPortalPage, portalState } from "../content/portal.mjs";
 import { growthMapAssets, growthMapEnglishMessages, growthMapText, renderGrowthMapPage, renderGrowthMapServiceButton } from "../content/growth-map.mjs";
 import { validateSite } from "./validate-site.mjs";
-import { demoLanguageUrl, languageMenu, localeAlternates, localeMessage, localeScript, localizePage, publicUrl, translatedLanguages } from "./site-languages.mjs";
+import { demoLanguageUrl, languageMenu, localeAlternates, localeMessage, localeScript, localizeExampleImages, localizePage, publicLanguages, publicUrl, translatedLanguages } from "./site-languages.mjs";
 
 await validateSite(site);
 const root=new URL("../",import.meta.url), files={}, icons={};
@@ -81,6 +82,11 @@ const styleLinks = Object.fromEntries(await Promise.all(Object.entries(styleGrou
 })));
 const caseRoute = project => "work/" + project.id + "/";
 const demoSites = cases.en.filter(project => project.concept).map(project => project.href);
+const localizedExamples = new Set([
+  ...cases.en.flatMap(project => [project.image, project.mobile, project.gallery?.image].filter(Boolean)),
+  "work/orient-compact.webp", "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg",
+  "brand/og.png", ...auraExampleImages,
+]);
 const audiencePages = [...segments,...topics,...enterprisePages];
 const routes = ["", "start/", ...seoRoutes, "links/", "aurawatch/", "privacy/", "licenses/", "solutions/", "cabinet/", "growth-map/", ...Object.keys(offerPages), ...audiencePages.map(page=>page.route), ...cases.ru.map(caseRoute)];
 const url=(l,r="")=>bases[l]+r;
@@ -487,7 +493,7 @@ for(const lang of ["ru","en"]){
  const description = isMap ? growthMapText(lang, "meta.description")
    : caseProject?.result ?? offer?.description ?? (route==="cabinet/"?portalIntro:isAura?aura.description:route==="links/"?t.close:route==="404.html"?l("Страница не найдена.","Page not found."):route==="privacy/"?l("Как Devlarion обрабатывает данные, настройки браузера и ответы Карты роста.","How Devlarion handles data, browser preferences and Growth Map answers."):route==="licenses/"?l("Лицензии шрифтов, иконок и других компонентов Devlarion.","Licences for fonts, icons and other Devlarion components."):route==="solutions/"?l("Готовые модули для заявок, записи, каталогов и интеграций.","Ready modules for enquiries, booking, catalogues and integrations."):t.intro);
  const dest=url(lang,route),title=isMap?growthMapText(lang, "meta.title"):(caseProject?.name ?? offer?.title ?? (route==="licenses/"?l("Лицензии","Licences"):route==="solutions/"?l("Готовые решения","Ready-made solutions"):route==="cabinet/"?l("Личный кабинет","Client portal"):isAura?"AuraWatch · "+aura.subtitle:route==="privacy/"?privacy:route==="404.html"?"404":route==="links/"?contactTitle:t.title.replace(/<br\s*\/?>/gi," ")))+" — Devlarion";
- const socialImage = isAura ? base + "assets/" + auraCover : abs + "og-" + lang + ".png";
+ const socialImage = isAura ? base + "assets/" + auraCover : abs + (ru ? "og-ru.png" : "og.png");
  const auraScripts = isAura ? `<script defer src="${asset}aurawatch/gallery.js"></script><script defer src="${asset}aurawatch/orb.js"></script>` : "";
  const alternate=url(other,route);
  const audienceSchema = audience ? (() => {
@@ -599,6 +605,16 @@ if (collectionPath) {
       });
       files[`dist/en/${lang}/${file}`] = localized.replace("<head>",
         `<head>${sharedScript}${route === "growth-map/" ? mapScript : ""}`);
+    }
+  }
+  for (const lang of Object.keys(publicLanguages)) {
+    await Promise.all([...localizedExamples].map(path => {
+      const slash = path.lastIndexOf("/");
+      return access(new URL(`docs/assets/${path.slice(0, slash)}/localized/${lang}/${path.slice(slash + 1)}`, root));
+    }));
+    for (const route of localizedRoutes) {
+      const path = `dist/en/${lang === "en" ? "" : lang + "/"}${route}${route.endsWith(".html") ? "" : "index.html"}`;
+      files[path] = localizeExampleImages(files[path], lang, localizedExamples);
     }
   }
 }
