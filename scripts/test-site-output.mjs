@@ -72,6 +72,26 @@ test('the international navigation and both demo case links preserve the selecte
   }
 });
 
+test('browser icon discovery works from both domain roots and localized pages', async () => {
+  for (const domain of domains.keys()) {
+    const favicon = await readFile(join(output, domain, 'favicon.ico'));
+    assert.equal(favicon.subarray(0, 6).toString('hex'), '000001000300');
+    assert.deepEqual([6, 22, 38].map(offset => [favicon[offset], favicon[offset + 1]]),
+      [[16, 16], [32, 32], [48, 48]]);
+    for (const file of ['favicon.ico', 'apple-touch-icon.png']) {
+      assert.deepEqual(await readFile(join(output, domain, file)),
+        await readFile(join(output, domain, 'assets', 'brand', file)));
+    }
+  }
+  for (const locale of siteLanguages.keys()) {
+    const root = ['en', 'ru'].includes(locale) ? '' : locale;
+    const page = await html(locale === 'ru' ? 'ru' : 'en', join(root, 'work', 'orient-logic', 'index.html'));
+    assert.match(page, /rel="icon" type="image\/vnd\.microsoft\.icon" sizes="16x16 32x32 48x48" href="\/assets\/brand\/favicon\.ico\?v=[0-9a-f]{10}"/);
+    assert.match(page, /rel="icon" type="image\/svg\+xml" sizes="any" href="\/assets\/brand\/favicon\.svg\?/);
+    assert.match(page, /rel="apple-touch-icon" sizes="180x180" href="\/assets\/brand\/apple-touch-icon\.png\?/);
+  }
+});
+
 test('example media follows the selected language on homepages and detail pages', async () => {
   const caseImages = [
     ['orient-logic', 'orient'], ['kitchens', 'kitchens'],
