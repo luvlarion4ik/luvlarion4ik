@@ -98,7 +98,7 @@ test('the international navigation and both demo case links preserve the selecte
   }
 });
 
-test('the opening leads into the four navigable case studies, with an opt-in media source and direct access to pricing', async () => {
+test('the opening leads into four navigable case studies with a scroll-controlled film and direct access to pricing', async () => {
   for (const [locale, base] of siteLanguages) {
     const lang = locale === 'ru' ? 'ru' : 'en';
     const prefix = new URL(base).pathname;
@@ -114,6 +114,8 @@ test('the opening leads into the four navigable case studies, with an opt-in med
     assert(widePoster?.includes('width="1536" height="1024"'), locale);
     const film = cover.match(/<video\b[^>]+>/)?.[0];
     assert(film?.includes('preload="none"') && !/\ssrc=/.test(film), locale);
+    assert.doesNotMatch(film, /\s(?:autoplay|loop|controls)\b/, locale);
+    assert.doesNotMatch(cover, /class="studio-cover-toggle"/, locale);
     for (const name of ['home-copper-motion.mp4', 'home-copper-motion-small.mp4']) {
       assert(film.includes('/assets/' + name + '?v='), locale + ' ' + name);
     }
