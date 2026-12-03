@@ -97,6 +97,51 @@ test('the international navigation and both demo case links preserve the selecte
   }
 });
 
+test('the opening leads into the four navigable case studies, with an opt-in media source and direct access to pricing', async () => {
+  for (const [locale, base] of siteLanguages) {
+    const lang = locale === 'ru' ? 'ru' : 'en';
+    const prefix = new URL(base).pathname;
+    const home = await html(lang, join(prefix, 'index.html'));
+    const opening = home.indexOf('data-studio-cover');
+    const work = home.indexOf('data-home-case-reel');
+    const offers = home.indexOf('id="studio-offers"');
+    assert(opening > 0 && opening < work && work < offers, locale);
+    const film = home.slice(opening, work).match(/<video\b[^>]+>/)?.[0];
+    assert(film?.includes('preload="none"') && !/\ssrc=/.test(film), locale);
+    for (const name of ['home-copper-motion.mp4', 'home-copper-motion-small.mp4']) {
+      assert(film.includes('/assets/' + name + '?v='), locale + ' ' + name);
+    }
+    const cases = home.slice(work, offers);
+    for (const id of ['orient-logic', 'kitchens', 'modular-houses', '3d-dom']) {
+      const anchor = id === 'orient-logic' ? id : 'work-case-' + id;
+      assert(cases.includes('href="#' + anchor + '"') && cases.includes('id="' + anchor + '"'), locale + ' ' + id);
+      assert(cases.includes('href="' + base + '/work/' + id + '/"'), locale + ' ' + id);
+    }
+    assert(cases.includes('href="#studio-offers"'), locale);
+    const alias = await html(lang, join(prefix, 'work', 'index.html'));
+    assert(alias.includes('content="0;url=' + base + '/projects/"'), locale);
+    assert(alias.includes('href="' + base + '/projects/"'), locale);
+  }
+});
+
+test('the four product paths reach matching modules and the orderable options retain their checkout selections', async () => {
+  for (const [locale, base] of siteLanguages) {
+    const lang = locale === 'ru' ? 'ru' : 'en';
+    const prefix = new URL(base).pathname;
+    const home = await html(lang, join(prefix, 'index.html'));
+    const catalogue = await html(lang, join(prefix, 'solutions', 'index.html'));
+    for (const id of ['appointments', 'mini-shop', 'assistant', 'crm']) {
+      assert(home.includes('href="' + base + '/solutions/#ready-' + id + '"'), locale + ' ' + id);
+      assert.equal(catalogue.split('id="ready-' + id + '"').length, 2, locale + ' ' + id);
+    }
+    const links = [...catalogue.matchAll(/href="([^"]+\/start\/\?[^"]+)"/g)].map(([, href]) => new URL(href.replaceAll('&amp;', '&')));
+    assert(links.some(url => url.hash === '#order' && url.searchParams.get('plan') === 'start' && url.searchParams.get('addons') === 'booking'), locale);
+    assert(links.some(url => url.hash === '#order' && url.searchParams.get('plan') === 'business'), locale);
+    const menu = home.match(/<dialog id="commands"[\s\S]+?<\/dialog>/)?.[0];
+    for (const route of ['/growth-map/', '/solutions/']) assert(menu?.includes('href="' + base + route + '"'), locale);
+  }
+});
+
 test('all studio offers keep the displayed prices and take visitors to the matching order or brief', async () => {
   const rates = [['start', 12990], ['landing', 20000], ['turnkey', 50000], ['enterprise', 75000]];
   for (const [locale, base] of siteLanguages) {
@@ -189,7 +234,9 @@ test('example media follows the selected language on homepages and detail pages'
     assert(home.includes(`/assets/brand/${suffix}${suffix ? 'og.png' : 'og-ru.png'}`), `${locale}: share image`);
     for (const [route, image] of caseImages) {
       const page = await html(domain, join(root, 'work', route, 'index.html'));
-      assert(home.includes(`/assets/work/${suffix}${image}.webp`), `${locale} home: ${image}`);
+      const reelImage = route === 'kitchens' ? 'kitchens-gallery' : image;
+      assert(home.includes(`/assets/work/${suffix}${reelImage}.webp`), `${locale} home: ${reelImage}`);
+      assert(home.includes(`/assets/work/${suffix}${image}-mobile.webp`), `${locale} mobile home: ${image}`);
       for (const file of [image + '.webp', image + '-mobile.webp']) {
         assert(page.includes(`/assets/work/${suffix}${file}`), `${locale} ${route}: ${file}`);
         assert((await readFile(join(output, domain, 'assets', 'work', suffix, file))).length > 0);

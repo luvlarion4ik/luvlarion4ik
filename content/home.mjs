@@ -1,3 +1,4 @@
+import { renderHomeCaseReel } from "./home-case-reel.mjs";
 import { copy } from "./profile.mjs";
 import { builderAddons, packageBasePrice } from "./package-offer.mjs";
 import { esc, formatStartingPrice } from "./site.mjs";
@@ -53,11 +54,10 @@ function renderPackageBuilder(lang, home) {
   </form>`;
 }
 
-export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps, teaser = [], botLink = "" }) {
+export function renderHomeV3({ lang, asset, home, work, caseRoute, steps, teaser = [], botLink = "" }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const featured = work.find(project => project.id === "orient-logic") ?? work[0];
   const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>';
-  const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const hero = `<section class="studio-cover" id="top" aria-labelledby="studio-cover-title" data-studio-cover>
     <div class="studio-cover-panel">
       <div class="wrap studio-cover-layout">
@@ -71,10 +71,17 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
           </div>
         </div>
         <div class="studio-cover-window">
-          <picture class="studio-cover-art" aria-hidden="true">
-            <source media="(max-width: 700px), (max-width: 950px) and (orientation: portrait)" srcset="${asset}home-copper-loop-small.webp">
-            <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
-          </picture>
+          <div class="studio-cover-art" aria-hidden="true">
+            <picture>
+              <source media="(max-width: 700px), (max-width: 950px) and (orientation: portrait)" srcset="${asset}home-copper-loop-small.webp">
+              <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
+            </picture>
+            <video muted playsinline loop preload="none" tabindex="-1" data-wide="${asset}home-copper-motion.mp4" data-compact="${asset}home-copper-motion-small.mp4"></video>
+          </div>
+          <button class="studio-cover-toggle" type="button" hidden>
+            <span class="sr-only" data-ring-pause>${l("Приостановить вращение кольца", "Pause the ring animation")}</span>
+            <span class="sr-only" data-ring-play hidden>${l("Включить вращение кольца", "Play the ring animation")}</span>
+          </button>
           <a class="studio-cover-case" href="${home}${caseRoute(featured)}" hidden inert>
             <img data-project-cover="${esc(featured.id)}" src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">
             <div class="studio-cover-credit"><strong>${esc(featured.name)}</strong><span>${l("Открыть кейс", "Open case")} <i aria-hidden="true">↗</i></span></div>
@@ -103,16 +110,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
     <ul class="gmt-examples">${teaser.map(item => `<li><a href="${home}${item.route}"><span>${esc(item.name)}</span><b data-region-price="${item.rubles}">≈ ${item.money}</b><small>${l("в месяц", "a month")}</small></a></li>`).join("")}</ul>
   </section>`;
 
-  const clients = work.filter(p => !p.concept).length, demos = work.length - clients;
-  const projectId = project => project.id === "orient-logic" ? "orient-logic" : `work-case-${esc(project.id)}`;
-  const workCards = work.map((p, i) => `<a class="sl${i === 0 ? " on" : ""}" id="${projectId(p)}" href="${home + caseRoute(p)}">
-      <img class="sl-img" src="${asset + p.image}" width="${p.size[0]}" height="${p.size[1]}" alt="${esc(p.alt)}" loading="lazy" decoding="async">
-      <div class="sl-cap"><div><div class="sl-meta"><small>${esc(p.type)}</small>${p.concept ? `<span class="demo-badge">${l("Демо", "Demo")}</span>` : ""}</div>
-      <h3 id="work-name-${esc(p.id)}">${esc(p.name)}</h3><p>${esc(p.result)}</p></div><span class="go">${l("Открыть кейс", "Open case")} ${icons.diagonal}</span></div></a>`).join("");
-  const workChoices = work.map((p, i) => `<button class="sl-choice" type="button" aria-controls="${projectId(p)}" aria-pressed="${i === 0}"><strong>${esc(p.name)}</strong><small>${esc(p.type)}</small></button>`).join("");
-  const workSec = `<section id="work" class="section wrap" aria-labelledby="work-title"><div class="sec-head"><div><h2 id="work-title">${l("Работы", "Work")}</h2><p class="lede" style="margin-top:.8rem">${l(`${clients} клиентских проекта и ${demos} демонстрационных.`, `${clients} client projects and ${demos} demos.`)}</p></div>
-    <div class="studio-work-links"><a class="link" href="${home}projects/">${l("Все проекты", "All projects")} ↗</a><div class="sl-ctrl"><span id="slcount" aria-live="polite" aria-atomic="true">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div></div>
-    <div class="sliv"><div class="sl-choices" role="group" aria-labelledby="work-title">${workChoices}</div><div class="sl-previews">${workCards}</div></div></section>`;
+  const workSec = renderHomeCaseReel({ lang, home, asset, work, caseRoute });
 
   const timeline = `<section id="process" class="section wrap"><div class="sec-head"><h2>${l("Как идёт работа", "How a project runs")}</h2><p class="lede">${l("Пять шагов от первого сообщения до поддержки после сдачи. Работаем по договору.", "Five steps from your first message to support after handover. We agree the work in writing before we start.")}</p></div>
     <div class="tl" role="tablist" aria-label="${l("Шаги работы", "Steps")}">${steps.map(([h], i) => `<button type="button" class="tl-step${i === 0 ? " on" : ""}" role="tab" aria-selected="${i === 0}"><span class="k">${i + 1}</span><b>${h}</b></button>`).join("")}</div>
