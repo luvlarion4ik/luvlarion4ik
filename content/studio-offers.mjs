@@ -1,3 +1,4 @@
+import { contacts } from './work.mjs';
 import { esc, formatStartingPrice } from './site.mjs';
 
 export const packageBasePrice = 12990;
@@ -81,5 +82,6 @@ export function renderStudioOffers(lang, { home, tg, title, offers = studioOffer
         </article>`;
       }).join('')}
     </div>
+    <a class="studio-offers-brief link" href="mailto:${esc(contacts.email)}">${ru ? 'Отправить техническое задание по почте' : 'Email your project brief'} <span aria-hidden="true">↗</span></a>
   </section>`;
 }

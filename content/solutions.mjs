@@ -1,5 +1,6 @@
 import { startingPrice } from './pricing.mjs';
 import { formatStartingPrice } from './site.mjs';
+import { quote } from './start.mjs';
 
 const companySolutions = [
   {
@@ -251,6 +252,92 @@ export const readySolutions = [
     en: ['Enquiries and sales dashboard', 'Enquiry sources, stages and revenue in one report.'] },
 ];
 
+export const solutionsMeta = {
+  ru: {
+    title: 'Каталог модулей',
+    description: 'Подберите решение для онлайн-записи, каталога в Telegram, базы знаний или передачи заявок в CRM. Сравните готовые пакеты и разработку под заказ.',
+  },
+  en: {
+    title: 'Module catalogue',
+    description: 'Find a solution for online bookings, a Telegram catalogue, knowledge-base answers or CRM enquiries. Explore ready packages and bespoke development.',
+  },
+};
+
+export const solutionPaths = [
+  {
+    id: 'appointments',
+    order: { plan: 'start', addons: ['booking'] },
+    ru: {
+      title: 'Записывать клиентов в Telegram',
+      summary: 'Онлайн-запись в боте и сайт для заявок.',
+      details: 'Подключим онлайн-запись к сайту и Telegram-боту из пакета «Старт».',
+      inputs: 'Услуги, расписание и контакт для уведомлений.',
+      action: 'Собрать пакет с записью',
+    },
+    en: {
+      title: 'Take bookings in Telegram',
+      summary: 'Online booking in a bot and a website for enquiries.',
+      details: 'Add online booking to the website and Telegram bot in the Start package.',
+      inputs: 'Your services, opening hours and a contact for notifications.',
+      action: 'Configure the booking package',
+    },
+  },
+  {
+    id: 'mini-shop',
+    order: { plan: 'business', addons: [] },
+    ru: {
+      title: 'Показать товары в Telegram',
+      summary: 'Каталог в боте. Мини-приложение с корзиной — по смете.',
+      details: 'В «Бизнесе» можно выбрать каталог вместо записи. Укажите это в заказе. Мини-приложение с корзиной и оплатой оценим отдельно.',
+      inputs: 'Товары, фотографии, цены и способ оформления заказа.',
+      action: 'Выбрать «Бизнес»',
+      brief: 'Обсудить мини-приложение',
+    },
+    en: {
+      title: 'Show products in Telegram',
+      summary: 'A catalogue in the bot. A mini app with a cart is quoted separately.',
+      details: 'Choose a catalogue for the Business package and mention it in your order. We quote separately for a mini app with a cart and payments.',
+      inputs: 'Products, photos, prices and how customers should place an order.',
+      action: 'Choose Business',
+      brief: 'Discuss a mini app',
+    },
+  },
+  {
+    id: 'assistant',
+    ru: {
+      title: 'Отвечать по базе знаний',
+      summary: 'ИИ-консультант отвечает на вопросы из ваших материалов.',
+      details: 'Настроим ответы по вашим источникам. Согласуем, какие вопросы нужно передавать сотруднику.',
+      inputs: 'FAQ или документы, примеры вопросов и контакт для передачи обращений.',
+      action: 'Обсудить ИИ-консультанта',
+    },
+    en: {
+      title: 'Answer from a knowledge base',
+      summary: 'An AI assistant answers questions using your material.',
+      details: 'We set up answers grounded in your sources and agree on which questions to pass to staff.',
+      inputs: 'FAQs or documents, sample questions and a contact for escalations.',
+      action: 'Discuss an AI assistant',
+    },
+  },
+  {
+    id: 'crm',
+    ru: {
+      title: 'Связать форму с процессом в CRM',
+      summary: 'Передача заявок по правилам вашей CRM и уведомления для команды.',
+      details: 'Проверим, какие поля и события поддерживает CRM, и настроим интеграцию под ваш процесс. Стандартная передача заявок в CRM или таблицу входит в пакет «Бизнес».',
+      inputs: 'Название CRM, поля заявки и канал уведомлений.',
+      action: 'Обсудить интеграцию с CRM',
+    },
+    en: {
+      title: 'Connect your form to a CRM workflow',
+      summary: 'Route enquiries and notify your team according to your CRM rules.',
+      details: 'We check the fields and events your CRM supports, then set up the integration for your workflow. Standard enquiry routing to a CRM or spreadsheet is included in Business.',
+      inputs: 'Your CRM, the enquiry fields and where your team receives notifications.',
+      action: 'Discuss a CRM integration',
+    },
+  },
+];
+
 const pick = (lang, ru, en) => lang === 'ru' ? ru : en;
 const markup = value => String(value)
   .replaceAll('&', '&amp;')
@@ -283,6 +370,12 @@ function readyStatusBadge(solution, status, lang) {
   };
   const value = Object.hasOwn(labels, status) ? status : solution.status;
   return { value, html: `<small class="solution-status" data-status="${value}">${labels[value]}</small>` };
+}
+
+export function solutionPathAvailability(path, lang) {
+  return path.order
+    ? pick(lang, 'В готовом пакете', 'In a ready package')
+    : pick(lang, 'Под заказ', 'Built to order');
 }
 
 export function renderOffers(lang, icons, statusOverrides = {}) {
@@ -376,28 +469,65 @@ export function renderCompanySolutions(lang, icons, pricingOverrides = {}) {
   </div><a class="link ready-catalog-link" href="#ready-solutions">${pick(lang, 'Открыть каталог модулей', 'Browse the module catalogue')}</a>`;
 }
 
+function moduleDraft(solution, lang, telegramUrl, launch) {
+  const [title] = solution[lang];
+  const comment = launch
+    ? pick(lang, 'Хочу обсудить запуск решения', 'I’d like to discuss launching')
+    : pick(lang, 'Хочу узнать о запуске решения', 'I’d like to ask about');
+  const telegram = new URL(telegramUrl);
+  telegram.searchParams.set('text', `${comment} «${title}» [sol_${solution.id.replaceAll('-', '_')}]`);
+  return telegram.href;
+}
+
+function renderSolutionPath(path, lang, home, telegramUrl, statusOverrides) {
+  const solution = readySolutions.find(item => item.id === path.id);
+  const { html: statusBadge } = readyStatusBadge(solution, statusOverrides[solution.id], lang);
+  const copy = path[lang];
+  const briefUrl = moduleDraft(solution, lang, telegramUrl, true);
+  const orderQuote = path.order ? quote(path.order) : null;
+  const checkout = new URLSearchParams();
+  if (orderQuote) {
+    checkout.set('plan', orderQuote.plan);
+    for (const addon of orderQuote.addons) checkout.append('addons', addon);
+  }
+  const price = orderQuote
+    ? `<p class="solution-path-price" data-region-price-row><span data-region-price="${orderQuote.once}">${formatStartingPrice(orderQuote.once, lang)}</span></p>`
+    : `<p class="solution-path-price">${pick(lang, 'По смете', 'Quote on request')}</p>`;
+  return `<article class="solution-path" id="ready-${path.id}" tabindex="-1" aria-labelledby="solution-task-${path.id}">
+    <p class="solution-path-availability">${solutionPathAvailability(path, lang)}</p>
+    <h2 id="solution-task-${path.id}">${markup(copy.title)}</h2>
+    <p>${markup(copy.details)}</p>
+    <dl><dt>${pick(lang, 'Что подготовить', 'What to prepare')}</dt><dd>${markup(copy.inputs)}</dd></dl>
+    ${price}
+    <div class="solution-path-actions">
+      <a class="button" href="${markup(orderQuote ? home + 'start/?' + checkout + '#order' : briefUrl)}"${orderQuote ? '' : ' data-goal="telegram"'}>${markup(copy.action)}</a>
+      ${copy.brief ? `<a class="link" href="${markup(briefUrl)}" data-goal="telegram">${markup(copy.brief)}</a>` : ''}
+    </div>
+    <p class="solution-path-status"><span>${pick(lang, 'Отдельный модуль', 'Standalone module')}</span><strong>${markup(solution[lang][0])}</strong> ${statusBadge}</p>
+  </article>`;
+}
+
 export function renderReadySolutions(lang, telegramUrl, statusOverrides = {}, home) {
   const heading = home ? "h1" : "h2";
-  const cards = readySolutions.map(solution => {
+  const paths = home ? solutionPaths : [];
+  const cards = readySolutions.filter(solution => !paths.some(path => path.id === solution.id)).map(solution => {
     const [title, description] = solution[lang];
     const { value: status, html: statusBadge } = readyStatusBadge(solution, statusOverrides[solution.id], lang);
-    const telegram = new URL(telegramUrl);
-    const comment = status === 'ready'
-      ? pick(lang, 'Хочу обсудить запуск решения', 'I’d like to discuss launching')
-      : pick(lang, 'Хочу узнать о запуске решения', 'I’d like to ask about');
-    telegram.searchParams.set('text', `${comment} «${title}» [sol_${solution.id.replaceAll('-', '_')}]`);
     return `<article id="ready-${solution.id}">
       ${statusBadge}
       <h3>${title}</h3>
       <p>${description}</p>
       <div class="offer-actions">
-        <a class="link" href="${markup(telegram)}" data-goal="telegram">${status === 'ready' ? pick(lang, 'Обсудить запуск', 'Discuss launch') : pick(lang, 'Узнать о запуске', 'Ask about launch')}</a>
+        <a class="link" href="${markup(moduleDraft(solution, lang, telegramUrl, status === 'ready'))}" data-goal="telegram">${status === 'ready' ? pick(lang, 'Обсудить запуск', 'Discuss launch') : pick(lang, 'Узнать о запуске', 'Ask about launch')}</a>
         ${solution.id === 'estimate' ? `<a class="link" href="${home ?? ''}#quiz">${pick(lang, 'Посмотреть пример', 'See example')}</a>` : ''}
       </div>
     </article>`;
   }).join('');
   return `<section class="section wrap ready-solutions" id="ready-solutions" aria-labelledby="ready-solutions-title">
-    <${heading} id="ready-solutions-title">${pick(lang, 'Каталог модулей', 'Modules catalogue')}</${heading}>
+    <${heading} id="ready-solutions-title">${solutionsMeta[lang].title}</${heading}>
+    ${home ? `<p class="solution-paths-intro">${pick(lang, 'Выберите задачу. Посмотрите, что входит в готовый пакет и что понадобится для индивидуального проекта.', 'Choose a task to see what the ready package includes or what we need for a bespoke project.')}</p>
+    <div class="solution-paths-grid">${paths.map(path => renderSolutionPath(path, lang, home, telegramUrl, statusOverrides)).join('')}</div>
+    <h2 class="solution-paths-more">${pick(lang, 'Другие модули', 'Other modules')}</h2>` : ''}
     <div class="ready-solutions-grid">${cards}</div>
   </section>`;
 }

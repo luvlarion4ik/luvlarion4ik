@@ -1,4 +1,4 @@
-/* Homepage v3 behaviour: animate the wordmarks, work carousel, process timeline, brief form.
+/* Homepage v3 behaviour: wordmarks, process timeline and brief form.
    Everything degrades to a readable static page without JS. */
 (() => {
   const D = document;
@@ -33,33 +33,6 @@
         io.observe(fw);
       }
       fit(fw, word, '--wfs', 520);
-    }
-
-    const work = $('#work .sliv');
-    if (work) {
-      const previews = $$('.sl', work), choices = $$('.sl-choice', work);
-      const section = work.closest('#work'), count = $('#slcount', section);
-      const initialCount = count.textContent;
-      let at = 0;
-      const show = i => {
-        at = (i + previews.length) % previews.length;
-        previews.forEach((preview, index) => preview.classList.toggle('on', index === at));
-        choices.forEach((choice, index) => choice.setAttribute('aria-pressed', String(index === at)));
-        count.textContent = initialCount.replace(/^\d+/, String(at + 1));
-      };
-      choices.forEach((choice, index) => {
-        choice.addEventListener('click', () => show(index));
-        choice.addEventListener('keydown', event => {
-          const offset = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-          if (!offset || event.altKey || event.ctrlKey || event.metaKey) return;
-          event.preventDefault();
-          show(index + offset);
-          choices[at].focus();
-        });
-      });
-      $('#slprev', section).addEventListener('click', () => show(at - 1));
-      $('#slnext', section).addEventListener('click', () => show(at + 1));
-      section.dataset.carouselReady = '';
     }
 
     const steps = $$('.tl-step'), panels = $$('.tl-panel');

@@ -509,7 +509,7 @@
 .shift>div {padding:1.1rem 1.3rem;border-radius:14px;border:1px solid var(--rule)}
 .shift small {display:block;margin-bottom:.35rem;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
 .shift p {margin:0;line-height:1.45}
-.shift-before {background:transparent;opacity:.78}
+.shift-before {background:transparent}
 .shift-after {background:var(--surface);border-color:var(--accent)}
 .shift-after small {color:var(--accent)}
 .shift-arrow {align-self:center;font-size:1.5rem;color:var(--accent)}
@@ -909,7 +909,6 @@ dialog.shop-cart::backdrop {background:rgba(8,10,12,.5)}
 .calc-table {border:1px solid var(--rule);border-radius:16px;overflow:hidden}
 .calc-row {display:grid;grid-template-columns:1.4fr 1fr 1fr 1.1fr;gap:.5rem;padding:.75rem 1rem;border-top:1px solid var(--rule);align-items:center;transition:background .3s}
 .calc-head {border-top:0;background:var(--surface);color:var(--sub);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase}
-.calc-row.is-no {opacity:.45}
 .calc-row.is-best {background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .calc-row.is-best span:first-child::after {content:" · лучший вариант";color:var(--accent);font-size:.8rem;font-weight:700}
 :root[lang="en"] .calc-row.is-best span:first-child::after {content:" · best fit"}

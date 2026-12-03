@@ -33,6 +33,14 @@
   line-height: 1.3;
 }
 
+.studio-offers .studio-offers-brief {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  margin-top: .65rem;
+}
+
 @media (min-width: 701px) {
   .studio-offers .studio-offers-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

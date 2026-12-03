@@ -562,17 +562,24 @@
   const box = document.querySelector('[data-gpucalc]');
   if (!box) return;
   const ru = box.dataset.lang === 'ru';
-  const f = n => Math.round(n).toLocaleString(ru ? 'ru-RU' : 'en-GB');
-  const gb = n => (n < 10 ? n.toFixed(1) : f(n)) + (ru ? ' ГБ' : ' GB');
+  const locale = document.documentElement.lang || 'en-GB';
+  const text = (russian, english, values = {}) => {
+    const message = ru ? russian : globalThis.devlarionTranslate?.(english) ?? english;
+    return message.replace(/\{(\w+)\}/g, (token, key) => values[key] ?? token);
+  };
+  const f = n => Math.round(n).toLocaleString(locale);
+  const gb = n => text('{memory} ГБ', '{memory} GB', {
+    memory: n < 10 ? n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : f(n),
+  });
   // Catalogue ID, name, memory per unit, price per unit and illustrative grouping limit.
   const options = [
-    ['rtx5090-ws', ru ? 'ИИ-станция RTX 5090' : 'RTX 5090 workstation', 32, 1490000, 1, 'buy'],
+    ['rtx5090-ws', text('ИИ-станция RTX 5090', 'RTX 5090 workstation'), 32, 1490000, 1, 'buy'],
     ['dgx-spark', 'DGX Spark', 128, 939000, 2, 'buy'],
-    ['rtx-pro-ws', ru ? 'Станция RTX PRO 6000' : 'RTX PRO 6000 workstation', 96, 3150000, 1, 'buy'],
-    ['rtx-pro-server', ru ? 'Сервер 4× RTX PRO 6000' : '4× RTX PRO 6000 server', 384, 12300000, 4, 'buy'],
+    ['rtx-pro-ws', text('Станция RTX PRO 6000', 'RTX PRO 6000 workstation'), 96, 3150000, 1, 'buy'],
+    ['rtx-pro-server', text('Сервер 4× RTX PRO 6000', '4× RTX PRO 6000 server'), 384, 12300000, 4, 'buy'],
     ['hgx-h200', 'HGX 8× H200', 1128, 68900000, 4, 'buy'],
-    ['rent-h100', ru ? 'Аренда H100 80 ГБ' : 'Rent H100 80 GB', 80, 640 * 720, 16, 'rent'],
-    ['rent-h200', ru ? 'Аренда H200 141 ГБ' : 'Rent H200 141 GB', 141, 770 * 720, 16, 'rent'],
+    ['rent-h100', text('Аренда H100 80 ГБ', 'Rent H100 80 GB'), 80, 640 * 720, 16, 'rent'],
+    ['rent-h200', text('Аренда H200 141 ГБ', 'Rent H200 141 GB'), 141, 770 * 720, 16, 'rent'],
   ];
   const singleMemory = new Set(['rtx5090-ws', 'dgx-spark', 'rtx-pro-ws']);
   const form = box.querySelector('form');
@@ -593,10 +600,13 @@
     box.querySelector('[data-bar="w"]').style.flexBasis = (r.w / sum * 100) + '%';
     box.querySelector('[data-bar="k"]').style.flexBasis = (r.k / sum * 100) + '%';
     box.querySelector('[data-bar="o"]').style.flexBasis = (r.o / sum * 100) + '%';
-    $('[data-why]').textContent = ru
-      ? `Веса: ${gb(r.w)} (${p} млрд × ${q} байт) · кэш контекста: ${gb(r.k)} · запас: ${gb(r.o)}`
-      : `Weights: ${gb(r.w)} (${p}B × ${q} bytes) · context cache: ${gb(r.k)} · margin: ${gb(r.o)}`;
-    $('[data-matrix]').replaceChildren(...[[2, 'FP16'], [1, 'FP8'], [0.55, '4 bit']].map(([qq, label]) => {
+    const bytes = text(q === 1 ? '{n} байт' : '{n} байта', q === 1 ? '{n} byte' : '{n} bytes', { n: q.toLocaleString(locale) });
+    $('[data-why]').textContent = text(
+      'Веса: {weights} ({parameters} млрд × {bytes}) · кэш контекста: {cache} · запас: {margin}',
+      'Weights: {weights} ({parameters}B × {bytes}) · context cache: {cache} · margin: {margin}',
+      { weights: gb(r.w), parameters: f(p), bytes, cache: gb(r.k), margin: gb(r.o) },
+    );
+    $('[data-matrix]').replaceChildren(...[[2, 'FP16'], [1, 'FP8'], [0.55, text('4 бита', '4 bit')]].map(([qq, label]) => {
       const el = document.createElement('div');
       el.className = 'calc-cell' + (qq === q ? ' is-on' : '');
       el.innerHTML = '<span></span><b></b>';
@@ -616,9 +626,12 @@
       const featured = !o.head && best?.id === o.id;
       row.className = 'calc-row' + (o.head ? ' calc-head' : '') + (!o.head && !o.ok ? ' is-no' : '') + (featured ? ' is-best' : '');
       row.setAttribute('role', 'row');
-      const cells = o.head ? (ru ? ['Вариант', 'Память', 'Количество', 'Стоимость'] : ['Option', 'Memory', 'Units needed', 'Cost'])
-        : [o.name, gb(o.mem) + (ru ? ' на устройство' : ' each'), o.ok ? o.units + (ru ? ' шт.' : ' unit' + (o.units > 1 ? 's' : '')) : (ru ? 'Нужен кластер' : 'Cluster required'),
-           o.ok ? (o.kind === 'rent' ? (ru ? 'от ' : 'from ') + f(o.cost) + (ru ? ' ₽/мес.' : ' RUB/month') : (ru ? 'от ' : 'from ') + f(o.cost) + ' ₽') : '—'];
+      const cells = o.head
+        ? [text('Вариант', 'Option'), text('Память', 'Memory'), text('Количество', 'Units needed'), text('Стоимость', 'Cost')]
+        : [o.name, text('{memory} на устройство', '{memory} each', { memory: gb(o.mem) }),
+           o.ok ? text('{units} шт.', o.units === 1 ? '{units} unit' : '{units} units', { units: f(o.units) }) : text('Нужен кластер', 'Cluster required'),
+           o.ok ? (o.kind === 'rent' ? text('от {amount} ₽/мес.', 'from {amount} RUB/month', { amount: f(o.cost) })
+             : text('от {amount} ₽', 'from {amount} ₽', { amount: f(o.cost) })) : '—'];
       cells.forEach((c, i) => {
         const cell = document.createElement('span');
         cell.setAttribute('role', o.head ? 'columnheader' : i ? 'cell' : 'rowheader');
@@ -632,7 +645,7 @@
           if (featured) {
             const badge = document.createElement('small');
             badge.className = 'calc-estimate';
-            badge.textContent = ru ? 'Минимум для одного устройства' : 'Lowest single-device estimate';
+            badge.textContent = text('Минимум для одного устройства', 'Lowest single-device estimate');
             cell.append(badge);
           }
         }

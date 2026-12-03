@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { access, mkdir, readFile, writeFile, readdir, cp } from "node:fs/promises";
 import { identity as id, copy, homeCopy, siteBase, languageBases, portalBotLink } from "../content/profile.mjs";
 import { renderStudioOffers } from "../content/studio-offers.mjs";
+import { renderHomeSolutions } from "../content/home-solutions.mjs";
 import { renderHome, renderHomeV3 } from "../content/home.mjs";
 import { renderStartPage, startMeta, plans as startPlans } from "../content/start.mjs";
 import { seoTeaser, seoRoutes, growthMapSeoMeta, renderGrowthMapSeoPage, growthMapSeoFaq } from "../content/growth-map-seo.mjs";
@@ -10,7 +11,7 @@ import { cases, products, contacts } from "../content/work.mjs";
 import { projectsCatalogId, projectsDescription, projectsTitle, renderProjects } from "../content/projects.mjs";
 import { renderOrientFlow } from "../content/orient-flow.mjs";
 import { estimator, serviceRate, starterPackages, renderQuiz, packageStartingPrice } from "../content/pricing.mjs";
-import { offerPages, renderOfferPage, renderReadySolutions } from "../content/solutions.mjs";
+import { offerPages, renderOfferPage, renderReadySolutions, solutionsMeta } from "../content/solutions.mjs";
 import { site, esc, formatStartingPrice, regionControl, renderCaseFilter, renderCaseDetails, renderCurators, renderProductDetails, renderReferral, renderLegal } from "../content/site.mjs";
 import { segments, topics, pageFAQ, renderSegmentPage, renderTopicPage } from "../content/segments.mjs";
 import { enterprisePages, renderEnterprisePage } from "../content/enterprise.mjs";
@@ -51,7 +52,8 @@ const versionedAssets = await Promise.all([
   "brand/logo-horizontal-copper-light.svg", "brand/logo-horizontal-copper.svg", "brand/og-ru.png", "brand/og-en.png",
   "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg", "growth-map/growth-flow.svg",
   "aurawatch/gallery.js", "aurawatch/orb.js",
-  "home-showcase.js", "home-copper-loop.webp", "home-copper-loop-small.webp", "studio-offers.css", "case-next.css",
+  "home-showcase.js", "home-case-reel.js", "home-solutions.css",
+  "home-copper-loop.webp", "home-copper-loop-small.webp", "home-copper-motion.mp4", "home-copper-motion-small.mp4", "studio-offers.css", "case-next.css",
   "projects.js", "projects-scene.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
   "project-scene-sky.webp", "project-scene-sky-small.webp",
   "project-scene-airpods-pro.webp", "project-scene-dji-mic.webp", "project-scene-dgx-spark.webp",
@@ -85,7 +87,7 @@ const styleGroups = {
 const commonStyles = await Promise.all(["brand/fonts.css","portfolio.css","commercial.css","solutions.css"].map(readAsset));
 commonStyles[0] = commonStyles[0].replaceAll("url(fonts/","url(brand/fonts/");
 const finalStyles = await Promise.all(["brand-logo.css","v2.css","commands.css"].map(readAsset));
-const homeStyles = await Promise.all(["package-builder.css", "home-showcase.css"].map(readAsset));
+const homeStyles = await Promise.all(["package-builder.css", "home-showcase.css", "home-case-reel.css"].map(readAsset));
 // Dependency-free CSS squeeze: drops comments and layout whitespace, leaves strings and url() untouched.
 const minifyCss = css => css.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\))/).map((part, i) => i % 2 ? part : part
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ")
@@ -221,7 +223,8 @@ for(const lang of ["ru","en"]){
  const botLink = portalBotLink(lang);
  const botLabel = l("Бот Devlarion","Devlarion bot");
  const commandLinks = [
-   [home + "start/", l("Готовые решения", "Ready packages")],
+   [home + "solutions/", solutionsMeta[lang].title],
+   [home + "growth-map/", l("Карта роста", "Growth Map")],
    [home + "services/", l("Все услуги", "All services")],
    [projectsUrl, projectsLabel],
    [home + "private-ai/", l("Корпоративный ИИ", "Enterprise AI")],
@@ -461,17 +464,18 @@ for(const lang of ["ru","en"]){
    <a class="buying-path-visual" href="${home}enterprise/" data-goal="enterprise_home"><span><strong>${l("Проект для компании", "Enterprise projects")}</strong>
      <small>${l("Пилот, интеграции и развёртывание на ваших серверах", "Pilots, integrations and deployment on your servers")}</small></span><span aria-hidden="true">→</span></a>
  </nav>`;
- const v3 = renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps: t.steps, teaser: seoTeaser(lang), botLink: "https://t.me/devlarion_ai?start=map_" + lang });
+ const v3 = renderHomeV3({ lang, asset, home, work, caseRoute, steps: t.steps, teaser: seoTeaser(lang), botLink: "https://t.me/devlarion_ai?start=map_" + lang });
  const homeHTML = `${v3.hero}
- ${renderStudioOffers(lang, { home, tg: id.telegram, title: l("Форматы и цены", "Formats and pricing") })}
  ${v3.workSec}
+ ${renderStudioOffers(lang, { home, tg: id.telegram, title: l("Форматы и цены", "Formats and pricing") })}
+ ${renderHomeSolutions({ lang, home })}
  ${v3.pack}
+ ${section("products", t.products, `<div class="lab product-list"><article class="product-lead"><small>watchOS / iOS</small><h3>AuraWatch</h3><p>${esc(aura.card)}</p>${link(l("Читать кейс","Read the case study"),home+"aurawatch/","link")}</article>${productCards}</div>`)}
  ${directions}
  ${parts.sys}
  ${v3.timeline}
  ${v3.gm}
  ${v3.bot}
- ${section("products", t.products, `<div class="lab product-list"><article class="product-lead"><small>watchOS / iOS</small><h3>AuraWatch</h3><p>${esc(aura.card)}</p>${link(l("Читать кейс","Read the case study"),home+"aurawatch/","link")}</article>${productCards}</div>`)}
  ${section("quiz", t.estimate, renderQuiz(lang,id.telegram,site.pricing,portalConfig)+renderReferral(lang,id.telegram))}
  ${section("faq", t.faq, t.faqs.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join(""))}
  <section id="contact" class="book"><div><h2>${l("Расскажите о задаче", "Tell us about the task")}</h2><p>${t.close}</p>${social}</div>
@@ -509,14 +513,15 @@ for(const lang of ["ru","en"]){
  for(const route of [...routes,"404.html"]){
  const caseProject = work.find(project => caseRoute(project) === route);
  const audience = audiencePages.find(page=>page.route===route);
- const offer = offerPages[route]?.[lang] ?? audience?.[lang] ?? (route==="start/"?startMeta[lang]:growthMapSeoMeta(lang,route) ?? undefined);
+ const offer = offerPages[route]?.[lang] ?? audience?.[lang] ?? (route==="start/"?startMeta[lang]:route==="solutions/"?solutionsMeta[lang]:growthMapSeoMeta(lang,route) ?? undefined);
  const isMap = route === "growth-map/";
  const isAura = route === "aurawatch/";
  const isProjects = route === projectsRoute;
  const usesPortfolioMotion = !route || isProjects || isAura || Boolean(caseProject);
  const portfolioAssets = [
    ...(!route || route === "services/" || route === "start/" ? [`<link rel="stylesheet" href="${asset}studio-offers.css">`] : []),
-   ...(!route ? [`<script defer src="${asset}home-showcase.js"></script>`] : []),
+   ...(!route || route === "solutions/" ? [`<link rel="stylesheet" href="${asset}home-solutions.css">`] : []),
+   ...(!route ? [`<script defer src="${asset}home-showcase.js"></script>`, `<script defer src="${asset}home-case-reel.js"></script>`] : []),
    ...(caseProject ? [`<link rel="stylesheet" href="${asset}case-next.css">`] : []),
    ...(usesPortfolioMotion ? [`<link rel="stylesheet" href="${asset}project-transition.css" data-portfolio-routes="${[projectsRoute, "aurawatch/", ...work.map(caseRoute)].join(" ")}">`] : []),
    ...(caseProject?.id === "orient-logic" ? [`<link rel="stylesheet" href="${asset}orient-flow.css">`] : []),
@@ -529,8 +534,8 @@ for(const lang of ["ru","en"]){
  const computeAssets = ["compute/", "hardware/"].includes(route) ? `<link rel="stylesheet" href="${asset}compute.css">` : "";
  const mapAssets = isMap ? `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="${asset}growth-map/growth-map.css"><link rel="stylesheet" href="${asset}growth-map/gm-locations.css">${growthMapAssets.map(src => `<script defer src="${asset}${src}"></script>`).join("")}` : "";
  const description = isProjects ? projectsDescription(lang) : isMap ? growthMapText(lang, "meta.description")
-   : caseProject?.result ?? offer?.description ?? (route==="cabinet/"?portalIntro:isAura?aura.description:route==="links/"?t.close:route==="404.html"?l("Страница не найдена.","Page not found."):route==="privacy/"?l("Как Devlarion обрабатывает данные, настройки браузера и ответы Карты роста.","How Devlarion handles data, browser preferences and Growth Map answers."):route==="licenses/"?l("Лицензии шрифтов, иконок и других компонентов Devlarion.","Licences for fonts, icons and other Devlarion components."):route==="solutions/"?l("Готовые модули для заявок, записи, каталогов и интеграций.","Ready modules for enquiries, booking, catalogues and integrations."):t.intro);
- const dest=url(lang,route),title=isProjects?projectsTitle(lang)+" — Devlarion":isMap?growthMapText(lang, "meta.title"):(caseProject?.name ?? offer?.title ?? (route==="licenses/"?l("Лицензии","Licences"):route==="solutions/"?l("Готовые решения","Ready-made solutions"):route==="cabinet/"?l("Личный кабинет","Client portal"):isAura?"AuraWatch · "+aura.subtitle:route==="privacy/"?privacy:route==="404.html"?"404":route==="links/"?contactTitle:t.title.replace(/<br\s*\/?>/gi," ")))+" — Devlarion";
+   : caseProject?.result ?? offer?.description ?? (route==="cabinet/"?portalIntro:isAura?aura.description:route==="links/"?t.close:route==="404.html"?l("Страница не найдена.","Page not found."):route==="privacy/"?l("Как Devlarion обрабатывает данные, настройки браузера и ответы Карты роста.","How Devlarion handles data, browser preferences and Growth Map answers."):route==="licenses/"?l("Лицензии шрифтов, иконок и других компонентов Devlarion.","Licences for fonts, icons and other Devlarion components."):t.intro);
+ const dest=url(lang,route),title=isProjects?projectsTitle(lang)+" — Devlarion":isMap?growthMapText(lang, "meta.title"):(caseProject?.name ?? offer?.title ?? (route==="licenses/"?l("Лицензии","Licences"):route==="cabinet/"?l("Личный кабинет","Client portal"):isAura?"AuraWatch · "+aura.subtitle:route==="privacy/"?privacy:route==="404.html"?"404":route==="links/"?contactTitle:t.title.replace(/<br\s*\/?>/gi," ")))+" — Devlarion";
  const social = isAura ? { path: auraCover, type: "image/jpeg", size: [1200, 630], alt: aura.imageAlt }
    : caseProject ? { path: caseProject.image.replace(".webp", "-share.jpg"), type: "image/jpeg", size: [1200, 630], alt: caseProject.name }
    : isProjects ? { path: "work/orient-share.jpg", type: "image/jpeg", size: [1200, 630], alt: "Orient Logic" }
@@ -660,6 +665,13 @@ if (collectionPath) {
       files[path] = localizeExampleImages(files[path], lang, localizedExamples);
     }
   }
+}
+
+const workIndexLabels = { ru: "Проекты", en: "Projects", de: "Projekte", es: "Proyectos", fr: "Projets" };
+for (const [locale, label] of Object.entries(workIndexLabels)) {
+  const folder = locale === "ru" || locale === "en" ? locale : "en/" + locale;
+  const target = esc(publicUrl(bases, locale, projectsRoute));
+  files[`dist/${folder}/work/index.html`] = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} — Devlarion</title><link rel="canonical" href="${target}"><meta name="robots" content="noindex, follow"><meta http-equiv="refresh" content="0;url=${target}"></head><body><main><h1><a href="${target}">${label}</a></h1></main></body></html>`;
 }
 
 for (const lang of ["ru", "en"]) {
