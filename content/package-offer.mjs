@@ -1,7 +1,7 @@
 import { startingPrice } from './pricing.mjs';
 import { site } from './site.mjs';
 
-export const packageBasePrice = 12990;
+export { packageBasePrice } from './studio-offers.mjs';
 
 function option(id, price, group, labels, details, extra = {}) {
   const [ru, en] = labels;

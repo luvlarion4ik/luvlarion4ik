@@ -53,54 +53,42 @@ function renderPackageBuilder(lang, home) {
   </form>`;
 }
 
-// Conversion homepage pieces (v3). The hero keeps the approved look (giant wordmark over a real case),
-// the first offer is the ready package, the second is the free Growth Map.
 export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps, teaser = [], botLink = "" }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const featured = work.find(project => project.id === "orient-logic") ?? work[0];
-  const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>`;
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>';
   const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const price = formatStartingPrice(packageBasePrice, lang);
-  const livePrice = `<span data-region-price="${packageBasePrice}">${price}</span>`;
-
-  const previewImage = ru ? { src: "work/orient-quote.webp", width: 1080, height: 750 }
-    : { src: featured.image, width: featured.size[0], height: featured.size[1] };
-  const heroPreview = `
-    <a class="hero-stage" href="${home}${caseRoute(featured)}" aria-labelledby="featured-case-domain featured-case-caption">
-      <div class="hero-browser"><span id="featured-case-domain">${l("orientlogic.ru", featured.name)}</span><img src="${asset + previewImage.src}" width="${previewImage.width}" height="${previewImage.height}" alt="" fetchpriority="high"></div>
-    </a>
-    <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Orient Logic freight quote form, shown in a localized preview")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>`;
-  const heroCopy = `<div class="hero-copy2">
-      <h1>${l("Сайты и боты, которые приносят заявки", "Websites and Telegram bots for small businesses")}</h1>
-      <div><p class="intro">${l("Покажите на сайте услуги и цены. Когда клиент оставит заявку, бот пришлёт её вам в Telegram.", "Show your services and take enquiries on your site. The Telegram bot forwards each request to your team so you can follow up.")}</p>
-        <div class="actions"><a class="button" href="${home}start/#order" data-goal="hero_package"><span>${l(`Сайт и бот за ${livePrice}`, "Website and bot package")}</span></a><a class="ghost" href="${home}growth-map/" data-goal="hero_growth_map">${l("Сколько я теряю? Бесплатно", "Estimate missed enquiries")}</a></div>
-        <ul class="hero-trust">${ru ? "<li>Запуск за 1–3 рабочих дня</li>" : ""}<li>${l("Работаем по договору", "Written contract")}</li><li>${l("2 месяца поддержки включены", "Two months of support for delivered work")}</li></ul>${ru ? "" : `<p class="byline"><a class="underlined" href="${home}#contact">Email or message Ilia</a></p>`}</div>
-    </div>`;
-  const hero = `<section class="hero2" id="top">
-    <div class="wrap"><div class="giant" aria-hidden="true"><span>Devlarion</span></div></div>
-    <div class="wrap hero-layout">${heroCopy}<div class="hero-preview">${heroPreview}</div></div>
+  const hero = `<section class="studio-cover" id="top" aria-labelledby="studio-cover-title" data-studio-cover>
+    <div class="studio-cover-panel">
+      <div class="wrap studio-cover-layout">
+        <div class="studio-cover-copy">
+          <p class="studio-cover-label">${l("Студия разработки", "Development studio")}</p>
+          <h1 id="studio-cover-title"><span>${l("Сайты, боты", "Websites, bots")}</span> <em>${l("и системы", "and systems")}</em></h1>
+          <p class="studio-cover-intro">${l("Проектируем интерфейсы, автоматизируем продажи и разворачиваем ИИ в контуре компании.", "We design interfaces, automate sales and run AI on your own infrastructure.")}</p>
+          <div class="studio-cover-links">
+            <a class="studio-cover-primary" href="#studio-offers" data-goal="hero_pricing">${l("Форматы и цены", "Formats and pricing")} <span aria-hidden="true">↓</span></a>
+            <a class="studio-cover-secondary" href="${home}projects/">${l("Смотреть проекты", "Explore projects")} <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="studio-cover-window">
+          <picture class="studio-cover-art" aria-hidden="true">
+            <source media="(max-width: 700px), (max-width: 950px) and (orientation: portrait)" srcset="${asset}home-copper-loop-small.webp">
+            <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
+          </picture>
+          <a class="studio-cover-case" href="${home}${caseRoute(featured)}" hidden inert>
+            <img data-project-cover="${esc(featured.id)}" src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">
+            <div class="studio-cover-credit"><strong>${esc(featured.name)}</strong><span>${l("Открыть кейс", "Open case")} <i aria-hidden="true">↗</i></span></div>
+          </a>
+        </div>
+      </div>
+    </div>
   </section>`;
 
   const pack = `<section id="package" class="section wrap pk">
     <div class="pk-copy">
-      <p class="eyebrow">${l("Готовый пакет «Старт»", "Start package")}</p>
-      <h2>${l(`Сайт + Telegram-бот за ${livePrice}`, `Website and Telegram bot for ${livePrice}`)}</h2>
-      <p class="pk-lede">${l("Для тех, кто хочет сразу получить максимальный результат при минимальных вложениях. Идеальный старт для малого бизнеса и самозанятых: мастеров, салонов, студий, репетиторов, кофеен и небольших магазинов.", "Start with a small site and one place to receive enquiries. The package is for teams like salons, studios and cafés, as well as independent professionals.")}</p>
-      <ul class="pk-list">${(ru ? [
-        "Сайт по готовому дизайну: услуги, цены, фото и контакты",
-        "Telegram-бот принимает заявки круглосуточно и сразу пересылает их вам",
-        "Кнопка «Записаться» на сайте ведёт прямо в бота, без звонков",
-        "Запуск за 1–3 рабочих дня после оплаты",
-        "Сайт, бот и домен оформлены на вас",
-      ] : [
-        "A website with your services, prices, photos and contact details",
-        "A Telegram bot takes enquiries around the clock and forwards them to you",
-        "The booking button opens the bot in Telegram",
-        "Live in 1–3 working days after payment",
-        "The site, bot and domain are registered to you",
-      ]).map(item => `<li>${check}${item}</li>`).join("")}</ul>
-      <p class="pk-why">${l(`<b>Почему так недорого?</b> Дизайн и сценарий бота уже готовы и проверены. Мы не рисуем с нуля, а настраиваем их под ваш бизнес. Отдельно сайт и бот стоят от <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span>.`, "We configure an existing website layout and bot workflow for your business. Displayed prices are estimates. If you’re in Europe, include your country and preferred currency when you ask for a quote. We’ll confirm the price and billing currency in writing.")}</p>
-      <p class="pk-links"><a class="link" href="${home}start/">${l("Тарифы, дизайны и что входит", "Plans, designs and what’s included")} →</a></p>
+      <h2>${l("Соберите свой стартовый пакет", "Build your starter package")}</h2>
+      <p class="pk-lede">${l("Пришлите тексты, фотографии и контакты. Мы соберём страницы по готовому дизайну и настроим доставку заявок в ваш Telegram.", "Send us your copy, photos and contact details. We adapt the website design and set up enquiry notifications in Telegram.")}</p>
+      <p class="pk-links"><a class="link" href="${home}start/">${l("Посмотреть варианты дизайна", "Browse the designs")} →</a></p>
     </div>
     <div class="pk-builder">${renderPackageBuilder(lang, home)}</div>
   </section>`;
@@ -123,7 +111,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
       <h3 id="work-name-${esc(p.id)}">${esc(p.name)}</h3><p>${esc(p.result)}</p></div><span class="go">${l("Открыть кейс", "Open case")} ${icons.diagonal}</span></div></a>`).join("");
   const workChoices = work.map((p, i) => `<button class="sl-choice" type="button" aria-controls="${projectId(p)}" aria-pressed="${i === 0}"><strong>${esc(p.name)}</strong><small>${esc(p.type)}</small></button>`).join("");
   const workSec = `<section id="work" class="section wrap" aria-labelledby="work-title"><div class="sec-head"><div><h2 id="work-title">${l("Работы", "Work")}</h2><p class="lede" style="margin-top:.8rem">${l(`${clients} клиентских проекта и ${demos} демонстрационных.`, `${clients} client projects and ${demos} demos.`)}</p></div>
-    <div class="sl-ctrl"><span id="slcount" aria-live="polite" aria-atomic="true">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div>
+    <div class="studio-work-links"><a class="link" href="${home}projects/">${l("Все проекты", "All projects")} ↗</a><div class="sl-ctrl"><span id="slcount" aria-live="polite" aria-atomic="true">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div></div>
     <div class="sliv"><div class="sl-choices" role="group" aria-labelledby="work-title">${workChoices}</div><div class="sl-previews">${workCards}</div></div></section>`;
 
   const timeline = `<section id="process" class="section wrap"><div class="sec-head"><h2>${l("Как идёт работа", "How a project runs")}</h2><p class="lede">${l("Пять шагов от первого сообщения до поддержки после сдачи. Работаем по договору.", "Five steps from your first message to support after handover. We agree the work in writing before we start.")}</p></div>

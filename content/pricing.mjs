@@ -1,3 +1,5 @@
+import { studioOffers } from './studio-offers.mjs';
+
 const services = [
   {
     id: 'agents',
@@ -49,8 +51,8 @@ const services = [
 
 // Rates are in integer rubles. A null tier requires a quote after scoping.
 export const estimator = {
-  landing: { small: 25000, medium: [60000, 120000], large: [120000, 250000] },
-  web: { small: 55000, medium: [100000, 250000], large: [250000, 700000] },
+  landing: { small: studioOffers.find(offer => offer.id === 'landing').rub, medium: [60000, 120000], large: [120000, 250000] },
+  web: { small: studioOffers.find(offer => offer.id === 'turnkey').rub, medium: [100000, 250000], large: [250000, 700000] },
   shop: { small: 90000, medium: [150000, 330000], large: [350000, 1300000] },
   automation: { small: 20000, medium: [110000, 300000], large: [330000, 850000] },
   assistant: { small: 55000, medium: [120000, 450000], large: [450000, 1800000] },

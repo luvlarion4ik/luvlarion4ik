@@ -8,7 +8,7 @@
   --scene-header: 3.75rem;
   --scene-bottom: 0px;
   --scene-height: min(56rem, calc(100svh - var(--scene-header) - var(--scene-bottom) - var(--inset)));
-  --scene-travel: clamp(13rem, 61svh, 33rem);
+  --scene-travel: clamp(41rem, 123svh, 76rem);
   --scene-floor: #172131;
   --scene-cream: #fff5e8;
   --scene-copper: #f5ceb2;
@@ -214,6 +214,9 @@
 }
 
 .project-scene-copy {
+  --scene-title-size: clamp(2rem, min(9.1vw, 24cqw), 9rem);
+  --scene-copy-height: calc(var(--scene-title-size) * 1.89 + clamp(1.38rem, 2vw, 1.725rem));
+  position: relative;
   grid-area: copy;
   align-self: center;
   min-width: 0;
@@ -221,8 +224,8 @@
 }
 
 .project-scene-copy h1 {
-  margin: 0 0 .28em -.05em;
-  font-size: clamp(2rem, min(9.1vw, 24cqw), 9rem);
+  margin: 0 0 0 -.05em;
+  font-size: var(--scene-title-size);
   font-weight: 680;
   letter-spacing: -.071em;
   line-height: .89;
@@ -233,21 +236,55 @@
   display: block;
 }
 
-.project-scene-copy h1 span + span {
-  margin: .17em 0 0 .04em;
-  color: var(--scene-copper);
-  font-size: .59em;
-  font-weight: 470;
-  letter-spacing: -.064em;
-  line-height: 1.05;
+/* Keep the title and orbit positions stable as the words change. */
+.project-scene-copy > [data-scene-chapter] {
+  min-block-size: var(--scene-copy-height);
 }
 
-.project-scene-copy p {
+.project-scene-directions {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  max-width: 29ch;
-  color: #fff4e7;
-  font-size: clamp(1rem, 1.45vw, 1.25rem);
-  line-height: 1.38;
+  padding: 0;
+  visibility: hidden;
+  list-style: none;
+  pointer-events: none;
+}
+
+.project-scene-heading {
+  position: absolute;
+  inset: 0 0 auto -.05em;
+  padding-block-start: calc((var(--scene-title-size) - 1em) * .28);
+  opacity: 0;
+  font-size: var(--scene-title-size);
+  font-weight: 680;
+  letter-spacing: -.071em;
+  line-height: .96;
+}
+
+.project-scene-heading[data-scene-heading-size="medium"] {
+  font-size: min(var(--scene-title-size), 15cqw);
+}
+
+.project-scene-heading[data-scene-heading-size="long"] {
+  font-size: min(var(--scene-title-size), 11.6cqw);
+}
+
+.project-scene-heading span {
+  display: block;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.project-scene-heading small {
+  display: block;
+  margin-block-start: .6em;
+  color: var(--scene-copper);
+  font: inherit;
+  font-size: clamp(.95rem, 4.5cqw, 1.4rem);
+  font-weight: 470;
+  letter-spacing: -.025em;
+  line-height: 1.25;
 }
 
 .project-scene-link {
@@ -298,6 +335,8 @@
   mask-image: linear-gradient(#000 0% 40%, transparent);
 }
 
+.project-catalog-trace { display: none; }
+
 .project-catalog {
   position: relative;
   padding-block: clamp(2.4rem, 6vw, 5.5rem) clamp(2.5rem, 6vw, 5rem);
@@ -336,6 +375,12 @@
   line-height: 1;
 }
 
+.project-catalog-description {
+  max-width: 59ch;
+  margin-block-start: .8rem;
+  color: var(--sub);
+}
+
 [data-project-scene-live]::after {
   display: block;
   height: var(--scene-travel);
@@ -349,6 +394,27 @@
 
 [data-project-scene-live] .project-scene-object { inset: 0 auto auto 0; }
 [data-project-scene-live] .project-thread-glint { display: block; }
+[data-project-scene-live] .project-scene-directions { visibility: visible; }
+[data-project-scene-live] + .project-catalog-region .project-catalog-description { display: none; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .project-catalog-thread { view-timeline-name: --project-catalog-thread; }
+
+    [data-project-scene-live] + .project-catalog-region .project-catalog-trace {
+      display: inline;
+      stroke-width: 2;
+      animation: project-catalog-trace linear both;
+      animation-timeline: --project-catalog-thread;
+      animation-range: entry 12% cover 57%;
+    }
+
+    @keyframes project-catalog-trace {
+      from { clip-path: inset(0 0 100%); }
+      to { clip-path: inset(0); }
+    }
+  }
+}
 
 @media (max-width: 750px) {
   .project-scene { --scene-header: 3.4rem; }
@@ -361,7 +427,7 @@
 @media (max-width: 52rem) and (orientation: portrait), (max-width: 30rem) and (min-height: 26rem) {
   .project-scene {
     --scene-height: min(52rem, calc(100svh - var(--scene-header) - var(--scene-bottom) - var(--inset)));
-    --scene-travel: clamp(13rem, 48svh, 24rem);
+    --scene-travel: clamp(39rem, 125svh, 62rem);
   }
 
   .project-scene-frame {
@@ -372,14 +438,13 @@
     padding-block: clamp(.9rem, 4.8svh, 3rem) clamp(.7rem, 2.4svh, 1.45rem);
   }
 
-  .project-scene-copy h1 {
-    font-size: clamp(2.4rem, min(14.8vw, 11svh), 6.25rem);
-    margin-block-end: .25em;
+  .project-scene-copy {
+    --scene-title-size: clamp(2.4rem, min(14.8vw, 11svh), 6.25rem);
+    --scene-copy-height: calc(var(--scene-title-size) * 1.86 + 1.31rem);
   }
 
   .project-scene-visual { margin-inline: calc(-1 * min(var(--pad) * .68, 1.15rem)); }
   .project-scene-macbook { width: 67%; }
-  .project-scene-copy p { font-size: .95rem; }
   .project-scene-sky img { object-position: 64% 57%; }
   .project-thread-wide { display: none; }
   .project-thread-narrow { display: inline; }
@@ -398,14 +463,15 @@
     padding-block: .6rem;
   }
 
-  .project-scene-copy h1 {
-    margin-block-end: .18em;
-    font-size: clamp(1.65rem, min(8.7vw, 21.7cqw, 16svh), 5.5rem);
+  .project-scene-copy {
+    --scene-title-size: clamp(1.65rem, min(8.7vw, 21.7cqw, 16svh), 5.5rem);
+    --scene-copy-height: calc(var(--scene-title-size) * 1.79 + 1.19rem);
   }
+}
 
-  .project-scene-copy p {
-    font-size: .9rem;
-    line-height: 1.32;
+@media (max-width: 700px) and (max-height: 33rem) and (orientation: landscape) {
+  .project-scene-copy {
+    --scene-copy-height: calc(var(--scene-title-size) * 1.79 + 2.38rem);
   }
 }
 

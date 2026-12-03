@@ -3,11 +3,12 @@
 // цены железа — по запросу (поставка под заказ через партнёров).
 import { esc } from './site.mjs';
 import { renderGrowthMapServiceButton } from './growth-map.mjs';
-import { packageStartingPrice } from './pricing.mjs';
+import { packageStartingPrice, startingPrice } from './pricing.mjs';
 import { parts, segments as segmentPages } from './segments.mjs';
 import { renderShop, hardware, deviceArt } from './shop.mjs';
 import { shopModelPath, shopProductImage } from './shop-visuals.mjs';
 import { directions, scenarios, beforeOrder } from './directions.mjs';
+import { renderStudioOffers } from './studio-offers.mjs';
 
 const { hero, trustStrip, renderCapacity, renderFAQ, section, priceMarkup, estimateLink, telegramLink, pick } = parts;
 
@@ -685,14 +686,16 @@ const TREE = [
   ]],
 ];
 
-function serviceMetadata(lang) {
+function serviceMetadata(lang, overrides) {
+  const landing = startingPrice('landing', 'small', overrides);
+  const website = startingPrice('web', 'small', overrides);
   const withTerm = (rubles, ru, en) => priceMarkup(lang, rubles) + ' · ' + pick(lang, ru, en);
   const monthly = rubles => priceMarkup(lang, rubles, pick(lang, '/мес.', '/month'));
   return {
     'self-employed/': withTerm(20000, '5–7 дней', '5–7 days'),
-    'business/': withTerm(55000, '2–6 недель', '2–6 weeks'),
+    'business/': website === null ? undefined : withTerm(website, '2–6 недель', '2–6 weeks'),
     'enterprise/': pick(lang, 'пилот ', 'pilot ') + priceMarkup(lang, 220000),
-    'website/': withTerm(25000, 'от 1 недели', '1+ week'),
+    'website/': withTerm(landing, 'от 1 недели', '1+ week'),
     'telegram-bot/': withTerm(20000, '5–7 дней', '5–7 days'),
     'solutions/': pick(lang, 'быстрее и дешевле', 'faster and cheaper'),
     'bundle/': pick(lang, 'скидка за объём', 'volume discount'),
@@ -706,7 +709,7 @@ function serviceMetadata(lang) {
     'hardware/': priceMarkup(lang, 87900),
     'import/': pick(lang, 'по коммерческому предложению', 'quoted'),
     'shop/': pick(lang, 'цены и корзина', 'prices and basket'),
-    'why-website/': priceMarkup(lang, 25000),
+    'why-website/': priceMarkup(lang, landing),
     'seo/': withTerm(15000, '3–5 дней', '3–5 days'),
     'geo/': withTerm(20000, '5–7 дней', '5–7 days'),
     'support/': monthly(8000),
@@ -715,7 +718,7 @@ function serviceMetadata(lang) {
 }
 function serviceTree(lang, ctx) {
   const i = lang === 'ru' ? 0 : 1;
-  const meta = serviceMetadata(lang);
+  const meta = serviceMetadata(lang, ctx.pricing);
   return `<section class="section wrap audience-section svc" data-svc>
     ${renderGrowthMapServiceButton(lang, ctx.home)}
     <label class="shop-search svc-search"><span class="sr-only">${pick(lang, 'Поиск по услугам', 'Search services')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-svc-search placeholder="${pick(lang, 'Бот, сайт, SEO, оборудование', 'Bot, website, SEO, equipment')}"></label>
@@ -815,7 +818,7 @@ export function renderEnterprisePage(lang, route, ctx) {
       ${section(pick(lang, 'Другие услуги', 'Related services'), links(lang, ctx, ['hardware/', 'shop/', 'enterprise/']), 'audience-next')}
       ${close(lang, p, ctx, c.closeTitle, c.closeText)}`;
   } else if (route === 'services/') {
-    body = `${serviceTree(lang, ctx)}${renderFAQ(lang, p, ctx)}${leadForm(lang)}${close(lang, p, ctx, pick(lang, 'Подобрать услугу', 'Find the right service'), pick(lang, 'Расскажите о задаче. В течение дня подскажем, какая услуга подойдёт.', 'Tell us what you need. We’ll suggest a service within a day.'))}`;
+    body = `${renderStudioOffers(lang, ctx)}${serviceTree(lang, ctx)}${renderFAQ(lang, p, ctx)}${leadForm(lang)}${close(lang, p, ctx, pick(lang, 'Подобрать услугу', 'Find the right service'), pick(lang, 'Расскажите о задаче. В течение дня подскажем, какая услуга подойдёт.', 'Tell us what you need. We’ll suggest a service within a day.'))}`;
   } else if (p.direction) {
     const acc = c.accuracy;
     const related = scenarios[lang].filter(x => x[4] === route);
