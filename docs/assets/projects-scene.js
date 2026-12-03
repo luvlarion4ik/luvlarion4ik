@@ -36,8 +36,18 @@
     screen.setAttribute('data-screen-ready', '');
   }
 
+  function readScroll() {
+    const y = window.scrollY;
+    // Keep the position actually displayed, including early scrolls during font
+    // or image layout. Ignore scrolls produced by resizing the old viewport.
+    if (!correctionFrame && layout?.width === window.innerWidth && layout.height === window.innerHeight) {
+      savedScroll = y;
+    }
+    return y;
+  }
+
   function scrollProgress() {
-    return Math.max(0, Math.min(1, (window.scrollY - layout.start) / layout.travel));
+    return Math.max(0, Math.min(1, (readScroll() - layout.start) / layout.travel));
   }
 
   function onTrack(turn) {
@@ -100,21 +110,11 @@
   }
 
   function rememberScroll() {
-    // Resizing can trigger a native scroll event before ResizeObserver runs.
-    if (!resizeFrame && !correctionFrame && layout?.width === window.innerWidth && layout.height === window.innerHeight) {
-      savedScroll = window.scrollY;
-    }
+    readScroll();
     schedule();
   }
 
-  function keepPosition(previous, next) {
-    let target = savedScroll;
-    if (savedScroll > previous.start) {
-      const travelled = savedScroll - previous.start;
-      target = travelled < previous.travel
-        ? next.start + travelled / previous.travel * next.travel
-        : savedScroll + next.catalogStart - previous.catalogStart;
-    }
+  function restoreScroll(target) {
     const restore = () => {
       if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target, behavior: 'instant' });
     };
@@ -128,6 +128,17 @@
       savedScroll = window.scrollY;
       schedule();
     });
+  }
+
+  function keepPosition(previous, next) {
+    let target = savedScroll;
+    if (savedScroll > previous.start) {
+      const travelled = savedScroll - previous.start;
+      target = travelled < previous.travel
+        ? next.start + travelled / previous.travel * next.travel
+        : savedScroll + next.catalogStart - previous.catalogStart;
+    }
+    restoreScroll(target);
   }
 
   function sync() {
@@ -185,5 +196,22 @@
   window.addEventListener('pageshow', scheduleResize);
   document.addEventListener('visibilitychange', schedule);
   motion.addEventListener('change', scheduleResize);
+
+  const entry = catalog.querySelector('.project-catalog');
+  if (location.hash === '#' + entry.id && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    // On a direct link the browser may aim at the catalogue before the runway
+    // or fonts have settled. A visitor who has already interacted owns the scroll.
+    const visit = new AbortController();
+    for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
+      window.addEventListener(type, () => visit.abort(), { passive: true, signal: visit.signal });
+    }
+    window.addEventListener('pageshow', () => document.fonts.ready.then(() => requestAnimationFrame(() => {
+      if (visit.signal.aborted || location.hash !== '#' + entry.id) return;
+      visit.abort();
+      sync();
+      entry.scrollIntoView({ block: 'start', behavior: 'instant' });
+      restoreScroll(window.scrollY);
+    })), { once: true });
+  }
   sync();
 })();
