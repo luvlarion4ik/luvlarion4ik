@@ -52,8 +52,7 @@ const versionedAssets = await Promise.all([
   "aurawatch/gallery.js", "aurawatch/orb.js",
   "projects.js", "projects-scene.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
   "project-scene-sky.webp", "project-scene-sky-small.webp",
-  "project-scene-earbuds.webp", "project-scene-keyboard.webp", "project-scene-mic.webp", "project-scene-computer.webp",
-  "project-scene-rtx.webp",
+  "project-scene-earbuds.webp", "project-scene-rtx.webp", "project-scene-macbook.webp",
   "exchange-rates.json", "compute.css", "growth-map/growth-map.css", "growth-map/gm-locations.css", ...growthMapAssets,
 ].map(async name => {
   const bytes = await readFile(new URL("docs/assets/" + name, root));
