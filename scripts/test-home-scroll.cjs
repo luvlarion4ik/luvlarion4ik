@@ -7,6 +7,7 @@ const engine = process.env.BROWSER || 'chromium';
 const viewport = { width: 1440, height: 940 };
 const cover = '[data-studio-cover]';
 const video = cover + ' video';
+const canvas = cover + ' .studio-cover-art canvas';
 const turnEnd = .74;
 
 async function openHome(context) {
@@ -26,18 +27,35 @@ async function scrollTo(page, y) {
 }
 
 async function readFrame(page) {
-  return page.locator(video).evaluate(movie => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 48;
-    canvas.height = 32;
-    const context = canvas.getContext('2d');
-    context.drawImage(movie, 0, 0, canvas.width, canvas.height);
+  const frame = await page.locator(canvas).evaluate((rendered, videoSelector) => {
+    const movie = document.querySelector(videoSelector);
+    const sample = document.createElement('canvas');
+    sample.width = 48;
+    sample.height = 32;
+    const context = sample.getContext('2d');
+    context.drawImage(rendered, 0, 0, sample.width, sample.height);
+    const pixels = Array.from(context.getImageData(0, 0, sample.width, sample.height).data);
+    let opaque = 0;
+    let darkest = 255;
+    let brightest = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] < 128) continue;
+      opaque++;
+      const light = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+      darkest = Math.min(darkest, light);
+      brightest = Math.max(brightest, light);
+    }
     return {
       time: movie.currentTime,
       paused: movie.paused,
-      pixels: Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data),
+      pixels,
+      opaque,
+      contrast: brightest - darkest,
     };
-  });
+  }, video);
+  assert(frame.opaque > frame.pixels.length / 8 && frame.contrast > 25,
+    'The visible canvas should contain a rendered frame');
+  return frame;
 }
 
 function frameDifference(a, b) {
@@ -62,6 +80,7 @@ async function testScroll(browser) {
     const caseLink = page.locator(cover + ' .studio-cover-case');
     assert.equal(await movie.evaluate(element => element.paused && !element.autoplay), true);
     assert.equal(await art.locator('picture img').isVisible(), true);
+    assert.equal(await page.locator(canvas).isVisible(), false);
     assert.equal(await caseLink.isVisible(), false);
     const openingTime = await movie.evaluate(element => element.currentTime);
     await page.waitForTimeout(300);
@@ -84,6 +103,7 @@ async function testScroll(browser) {
         return element.hasAttribute('data-ready') && element.paused && !element.seeking &&
           Math.abs(element.currentTime / element.duration - expected) < .07;
       }, { selector: video, expected: fraction / turnEnd });
+      await page.locator(canvas).waitFor();
       return readFrame(page);
     };
 
@@ -103,6 +123,7 @@ async function testScroll(browser) {
 
     await scrollTo(page, position(.97));
     await art.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator(canvas).isVisible(), false);
     await caseLink.waitFor();
     assert.equal(await caseLink.evaluate(link => link.inert), false);
 
@@ -127,6 +148,7 @@ async function testReducedMotion(browser) {
     });
     const page = await openHome(context);
     assert.equal(await page.locator(cover + ' .studio-cover-art picture img').isVisible(), true);
+    assert.equal(await page.locator(canvas).isVisible(), false);
     await scrollTo(page, 520);
     await scrollTo(page, 0);
     assert.equal(await page.locator(video).getAttribute('src'), null);

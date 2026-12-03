@@ -6,6 +6,9 @@
   const art = cover.querySelector('.studio-cover-art');
   const link = cover.querySelector('.studio-cover-case');
   const video = art.querySelector('video');
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { alpha: false });
+  if (context) video.after(canvas);
   const compact = matchMedia('(max-width: 700px), (max-width: 950px) and (orientation: portrait)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const dataSaver = matchMedia('(prefers-reduced-data: reduce)');
@@ -41,16 +44,24 @@
   }
 
   function decoded() {
-    if (video.seeking || !source || video.error) return;
-    // At the original pose use the matching poster, including before the movie has loaded.
-    video.toggleAttribute('data-ready', requestedFrame > 0 && video.readyState >= video.HAVE_CURRENT_DATA);
+    if (video.seeking || video.getAttribute('src') !== source || !context || video.error) return;
+    const showFrame = requestedFrame > 0 && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0;
+    if (showFrame) {
+      // Paint the decoded pose into the page so screen sharing captures the same frame.
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      context.drawImage(video, 0, 0);
+    }
+    video.toggleAttribute('data-ready', showFrame);
     seekPose();
   }
 
   function selectMedia() {
     const connection = navigator.connection;
     const saveData = dataSaver.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
-    const next = reduced.matches || saveData || !video.canPlayType('video/mp4')
+    const next = !context || reduced.matches || saveData || !video.canPlayType('video/mp4')
       ? '' : (compact.matches ? video.dataset.compact : video.dataset.wide);
     if (next === source) return;
     source = next;

@@ -22,7 +22,7 @@
   opacity: var(--studio-art-alpha, 1);
   mask-image: linear-gradient(to bottom, #000 89%, transparent);
 }
-.studio-cover-art :is(img, video) {
+.studio-cover-art :is(img, canvas) {
   display: block;
   width: 100%;
   height: 100%;
@@ -30,7 +30,7 @@
   object-position: right center;
 }
 @media (min-width: 701px) {
-  .studio-cover-art :is(img, video) {
+  .studio-cover-art :is(img, canvas) {
     width: auto;
     max-width: none;
     height: min(100%, 59vw);
@@ -52,9 +52,10 @@
   min-height: var(--studio-frame);
   padding-block: clamp(3rem, 6vw, 6rem);
 }
-.studio-cover-art video { visibility: hidden; }
-.studio-cover-art video[data-ready] { visibility: visible; }
-.studio-cover-art:has(> video[data-ready]) > picture,
+.studio-cover-art video { display: none; }
+.studio-cover-art canvas { visibility: hidden; }
+.studio-cover-art video[data-ready] + canvas { visibility: visible; }
+.studio-cover-art:has(> video[data-ready] + canvas) > picture,
 .studio-cover-art[hidden] { display: none; }
 /* The case also owns this space when a returning tab has an older scroll controller. */
 .studio-cover-window:has(> .studio-cover-case:not([hidden])) > .studio-cover-art {
@@ -131,7 +132,7 @@
   .studio-cover-links a { font-size: .88rem; gap: .5rem; }
   .studio-cover-primary { padding-inline: 1rem; }
   .studio-cover-art { inset: 0 calc(-1 * var(--pad)) -1.2rem; container-type: size; mask-image: none; }
-  .studio-cover-art :is(img, video) {
+  .studio-cover-art :is(img, canvas) {
     position: absolute;
     top: 50%;
     left: 50%;
