@@ -1,36 +1,554 @@
 .projects {
   --project-gap: clamp(1.2rem, 2.4vw, 2rem);
-  padding-block: clamp(2.1rem, 3.9vw, 4.75rem) clamp(2.5rem, 6vw, 5rem);
+}
+
+.project-scene {
+  --scene-header: 3.75rem;
+  --scene-height: clamp(34rem, calc(100svh - var(--scene-header) - var(--inset)), 56rem);
+  --scene-travel: clamp(18rem, 47svh, 29rem);
+  --scene-p: 0;
+  --scene-draw: .3;
+  --scene-pointer-x: 0;
+  --scene-pointer-y: 0;
+  --scene-cream: #fff7ec;
+  --scene-shadow: #111a2b;
+  background: #19253a;
+  color: var(--scene-cream);
+}
+
+.project-scene-stage {
+  position: relative;
+  isolation: isolate;
+  height: var(--scene-height);
+  overflow: clip;
+}
+
+.project-scene-art,
+.project-scene-sky,
+.project-scene-light,
+.project-scene-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.project-scene-sky img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 53% 54%;
+}
+
+.project-scene-art::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #101b2cdd 0%, #142233b3 30%, #17233839 60%, #17233800 86%),
+    linear-gradient(0deg, #111b2bdb 0%, #18263c00 31%);
+  content: '';
+}
+
+.project-scene-light {
+  inset: -18% -13%;
+  background: radial-gradient(ellipse at 68% 63%, #f6a17b91 0%, #fdbd8255 19%, #ffb59c00 56%);
+  opacity: .43;
+  mix-blend-mode: screen;
+}
+
+.project-scene-grid {
+  z-index: 1;
+  background-image:
+    linear-gradient(90deg, #ffe2c328 1px, transparent 1px),
+    linear-gradient(#ffe2c328 1px, transparent 1px);
+  background-size: clamp(2.2rem, 3.65vw, 4.1rem) clamp(2.2rem, 3.65vw, 4.1rem);
+  mask-image: linear-gradient(151deg, #000 0%, #0009 47%, #000 100%);
+  opacity: calc(.66 + var(--scene-p) * .28);
+}
+
+.project-scene-thread {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.project-scene-thread path {
+  vector-effect: non-scaling-stroke;
+}
+
+.project-thread-base {
+  stroke: #f7c7a6;
+  stroke-width: 1;
+  opacity: .37;
+}
+
+.project-thread-draw {
+  stroke: url(#project-thread-color);
+  stroke-width: 1.75;
+}
+
+.project-thread-narrow {
+  display: none;
+}
+
+.project-thread-glint {
+  display: none;
+}
+
+.project-scene-object {
+  position: absolute;
+  z-index: 3;
+  transform-origin: center;
+  translate: calc(var(--scene-p) * var(--object-x)) calc(var(--scene-p) * var(--object-y));
+  rotate: calc(var(--object-angle) + var(--scene-p) * var(--object-turn));
+  opacity: clamp(0, calc(1.55 - var(--scene-p) * 1.65), 1);
+  filter: drop-shadow(0 16px 21px #0f152878) drop-shadow(0 1px 1px #ffdecba0);
+}
+
+.project-scene-object img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.project-scene-laptop {
+  --object-angle: -7deg;
+  --object-turn: 25deg;
+  --object-x: 56vw;
+  --object-y: -11vh;
+  --object-depth: 15px;
+  top: 21%;
+  right: max(3.5%, calc((100% - 86rem) / 2));
+  width: min(48%, 47rem);
+}
+
+.project-scene-laptop::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 33%, #f6ddd20d 38%, #ffebcc70 46%, transparent 58%) 50% / 230% 100%;
+  mix-blend-mode: screen;
+  clip-path: polygon(5.5% 14%, 62.9% 6.5%, 66.3% 64.8%, 8.6% 73.7%);
+  opacity: .43;
+  content: '';
+}
+
+.project-scene-watch {
+  --object-angle: 4deg;
+  --object-turn: -29deg;
+  --object-x: -60vw;
+  --object-y: 10vh;
+  --object-depth: 23px;
+  bottom: 1.5%;
+  left: 39%;
+  width: min(21%, 21rem);
+}
+
+.project-scene-keyboard {
+  --object-angle: 8deg;
+  --object-turn: -21deg;
+  --object-x: 48vw;
+  --object-y: 25vh;
+  --object-depth: 28px;
+  right: 3%;
+  bottom: 3%;
+  width: min(24%, 24rem);
+}
+
+.project-scene-earbuds {
+  --object-angle: -16deg;
+  --object-turn: 37deg;
+  --object-x: -35vw;
+  --object-y: 5vh;
+  --object-depth: 21px;
+  left: 22%;
+  bottom: 10%;
+  width: min(10.3%, 10rem);
+  aspect-ratio: 365 / 223;
+}
+
+.project-scene-mic {
+  --object-angle: -13deg;
+  --object-turn: -24deg;
+  --object-x: -23vw;
+  --object-y: -23vh;
+  --object-depth: 13px;
+  top: 10%;
+  left: 16%;
+  width: min(7.7%, 7.5rem);
+  aspect-ratio: 388 / 360;
+}
+
+.project-scene-computer {
+  --object-angle: 17deg;
+  --object-turn: 33deg;
+  --object-x: 32vw;
+  --object-y: -24vh;
+  --object-depth: 11px;
+  top: 9%;
+  right: 16%;
+  width: min(11%, 11rem);
+  aspect-ratio: 810 / 596;
+}
+
+.project-scene-earbuds img,
+.project-scene-mic img,
+.project-scene-computer img {
+  position: absolute;
+  max-width: none;
+}
+
+.project-scene-earbuds img {
+  top: -180%;
+  left: -44%;
+  width: 350%;
+  clip-path: polygon(evenodd,
+    12.58% 46.77%, 12.81% 44.79%, 13.83% 42.81%, 15.16% 41.98%, 16.88% 41.77%,
+    18.75% 42.4%, 20.39% 43.65%, 21.25% 44.58%, 22.19% 44.27%, 23.36% 44.79%,
+    24.53% 45.73%, 25.16% 46.88%, 25.31% 48.96%, 24.92% 51.04%, 24.38% 52.19%,
+    23.28% 52.81%, 21.95% 53.02%, 20.55% 52.71%, 19.14% 52.5%, 17.11% 52.5%,
+    18.05% 56.56%, 18.75% 60.21%, 19.14% 62.4%, 18.75% 63.44%, 17.34% 64.27%,
+    16.25% 64.27%, 15.78% 63.65%, 14.92% 60.42%, 14.3% 57.4%, 13.75% 54.27%,
+    13.28% 51.56%, 12.97% 49.58%, 12.58% 48.44%, 12.58% 46.77%, 28.36% 50%,
+    28.28% 48.54%, 28.59% 47.19%, 29.38% 45.83%, 30.31% 44.9%, 31.64% 44.38%,
+    32.34% 44.69%, 33.52% 43.44%, 35.16% 42.4%, 36.95% 41.98%, 37.97% 42.29%,
+    38.98% 43.54%, 39.84% 45.63%, 40.63% 48.33%, 40.94% 50.83%, 40.55% 53.13%,
+    39.92% 55.73%, 38.91% 58.13%, 38.05% 60.62%, 37.19% 63.13%, 36.88% 64.48%,
+    35.78% 64.58%, 34.69% 63.75%, 34.45% 63.02%, 35.39% 60.42%, 36.48% 57.5%,
+    37.11% 55%, 37.19% 53.54%, 36.64% 52.71%, 35.63% 52.6%, 33.67% 52.92%,
+    32.03% 52.5%, 30.86% 53.02%, 29.77% 52.29%, 28.91% 51.35%, 28.36% 50%,
+    12.58% 46.77%
+  );
+}
+
+.project-scene-mic img {
+  top: -28%;
+  left: -98.4%;
+  width: 247%;
+  clip-path: polygon(
+    40.21% 45.63%, 40.83% 42.19%, 42.29% 38.91%, 44.17% 36.56%, 46.56% 34.84%,
+    49.27% 32.66%, 53.44% 30.47%, 53.96% 25.78%, 55.63% 21.72%, 57.5% 17.97%,
+    60.31% 16.56%, 64.17% 15.94%, 67.71% 16.25%, 70.52% 17.34%, 72.19% 20.63%,
+    73.02% 24.22%, 73.13% 29.06%, 75.1% 32.03%, 77.08% 34.53%, 78.65% 38.13%,
+    79.79% 42.66%, 80.1% 46.25%, 79.38% 50.16%, 78.02% 54.06%, 77.92% 57.66%,
+    76.25% 61.41%, 74.06% 63.75%, 71.67% 65.31%, 69.27% 64.06%, 66.77% 60.94%,
+    63.96% 62.66%, 61.56% 65.94%, 58.54% 67.97%, 56.46% 69.53%, 53.33% 71.41%,
+    49.9% 72.03%, 47.29% 71.41%, 45.31% 69.38%, 43.75% 66.25%, 42.19% 61.72%,
+    41.25% 56.88%, 40.31% 52.81%, 39.79% 49.38%
+  );
+}
+
+.project-scene-computer img {
+  top: -11%;
+  left: -26.8%;
+  width: 158%;
+  clip-path: polygon(17.02% 28.7%, 54.91% 8.46%, 80.16% 39.55%, 79.05% 58.22%, 40.94% 83.06%, 40.3% 82.8%, 17.78% 47.15%);
+}
+
+.project-scene-frame {
+  position: relative;
+  z-index: 4;
+  height: 100%;
+  display: grid;
+  align-content: center;
+  padding-block-end: 4rem;
+  pointer-events: none;
+}
+
+.project-scene-copy {
+  width: fit-content;
+  max-width: 65%;
+  translate: 0 calc(-3.8vh * var(--scene-p));
+  text-shadow: 0 4px 28px #11192f72;
+  pointer-events: auto;
+}
+
+.project-scene-copy h1 {
+  margin: 0 0 .23em -.048em;
+  font-size: clamp(4.5rem, 9.3vw, 10rem);
+  font-weight: 700;
+  letter-spacing: -.057em;
+  line-height: .81;
+  text-wrap: initial;
+}
+
+.project-scene-copy h1 span {
+  display: block;
+}
+
+.project-scene-copy h1 span + span {
+  margin-block-start: .09em;
+  margin-inline-start: .035em;
+  color: #ffdcc1;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: .79em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -.063em;
+  line-height: 1.09;
+}
+
+.project-scene-copy p {
+  max-width: 29ch;
+  color: #fff5ec;
+  font-size: clamp(1rem, 1.45vw, 1.275rem);
+  line-height: 1.38;
+}
+
+.project-scene-link {
+  position: absolute;
+  bottom: clamp(1.75rem, 6.3%, 3.75rem);
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.75rem;
+  padding: .4rem .45rem .4rem 1rem;
+  border: 1px solid #fff4e49e;
+  border-radius: 100vw;
+  background: #182237db;
+  color: var(--scene-cream);
+  font-size: .94rem;
+  font-weight: 620;
+  pointer-events: auto;
+}
+
+.project-scene-link svg {
+  width: 2rem;
+  height: 2rem;
+  padding: .43rem;
+  border-radius: 50%;
+  background: #fff0dd;
+  color: var(--scene-shadow);
+}
+
+.project-scene-link:is(:hover, :focus-visible) {
+  background: #fff0dd;
+  color: var(--scene-shadow);
+}
+
+.project-scene-link:focus-visible {
+  outline-color: var(--scene-cream) !important;
+}
+
+.project-catalog {
+  padding-block: clamp(2.4rem, 6vw, 5.5rem) clamp(2.5rem, 6vw, 5rem);
+}
+
+.project-catalog:focus {
+  outline: none;
+}
+
+.project-scene-credits {
+  margin-top: 1.8rem;
+  color: var(--sub);
+  font-size: .82rem;
+}
+
+.project-scene-credits ul {
+  margin: .5rem 0;
+  padding-inline-start: 1.1rem;
+}
+
+.project-scene-credits a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
 }
 
 .projects-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(10rem, 18rem);
-  align-items: end;
-  gap: var(--project-gap);
-  padding-bottom: clamp(1.3rem, 2.7vw, 2.4rem);
+  padding-bottom: clamp(.8rem, 1.9vw, 1.45rem);
   border-bottom: 1px solid var(--rule-strong);
 }
 
-.projects-heading h1 {
-  margin: 0 0 0 -.055em;
-  font-size: clamp(3.35rem, 10.1vw, 9.25rem);
-  font-weight: 780;
+.projects-heading h2 {
+  margin: 0 0 0 -.045em;
+  font-size: clamp(2.5rem, 6vw, 5.7rem);
+  font-weight: 700;
   letter-spacing: -.067em;
-  line-height: .87;
+  line-height: 1;
 }
 
-.projects-heading h1 span {
-  display: inline-block;
+@media (prefers-reduced-motion: no-preference) {
+  [data-project-scene-live] {
+    min-height: calc(var(--scene-height) + var(--scene-travel));
+  }
+
+  [data-project-scene-live] .project-scene-stage {
+    position: sticky;
+    top: var(--scene-header);
+  }
+
+  [data-project-scene-live] .project-thread-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--scene-draw));
+  }
+
+  [data-project-scene-live] .project-thread-glint {
+    display: inline;
+    stroke: #fff3d4;
+    stroke-width: 2.45;
+    stroke-dasharray: .045 1;
+    stroke-dashoffset: calc(.052 - var(--scene-draw));
+    filter: drop-shadow(0 0 4px #f8b86e);
+  }
+
+  [data-project-scene-visible] :is(.project-scene-copy, .project-scene-object) {
+    will-change: translate;
+  }
+
+  [data-project-scene-visible] .project-scene-sky {
+    transform: translateX(calc(var(--scene-p) * -2.5%)) scale(calc(1.024 + .115 * var(--scene-p)));
+    translate: calc(-6px * var(--scene-pointer-x)) calc(-4px * var(--scene-pointer-y));
+    transition: translate 420ms var(--ease);
+  }
+
+  [data-project-scene-visible] .project-scene-object {
+    transform: translate(calc(var(--scene-pointer-x) * var(--object-depth)), calc(var(--scene-pointer-y) * var(--object-depth)));
+    transition: transform 420ms var(--ease);
+  }
+
+  [data-project-scene-visible] .project-scene-laptop::after {
+    background-position-x: calc(44% + 24% * var(--scene-pointer-x) + 35% * var(--scene-p));
+    transition: background-position-x 400ms var(--ease);
+  }
+
+  [data-project-scene-visible] .project-scene-light {
+    animation: project-scene-light 9s ease-in-out infinite alternate;
+  }
+
+  .project-scene-link {
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+
+  @keyframes project-scene-light {
+    from { opacity: .34; transform: translate3d(-9%, -4%, 0); }
+    to { opacity: .88; transform: translate3d(8%, 4%, 0); }
+  }
 }
 
-.projects-heading p {
-  margin: 0;
-  padding-inline-start: .9rem;
-  border-inline-start: 2px solid var(--accent);
-  color: var(--sub);
-  font-size: clamp(.95rem, 1.55vw, 1.24rem);
-  line-height: 1.38;
+@media (max-width: 950px) {
+  .project-scene-copy h1 {
+    font-size: clamp(4rem, 10.7vw, 6rem);
+  }
+
+  .project-scene-laptop {
+    top: 28%;
+    right: -2%;
+    width: 54%;
+  }
+
+  .project-scene-earbuds {
+    left: 21%;
+  }
+}
+
+@media (max-width: 700px) {
+  .project-scene {
+    --scene-height: clamp(23rem, calc(100svh - var(--scene-header) - 3.1rem - var(--inset)), 45rem);
+    --scene-travel: clamp(12rem, 33svh, 19rem);
+  }
+
+  .project-scene-frame {
+    align-content: start;
+    padding-block: clamp(2.3rem, 8svh, 5.2rem) 4rem;
+  }
+
+  .project-scene-copy {
+    max-width: 100%;
+  }
+
+  .project-scene-copy h1 {
+    font-size: clamp(3.35rem, 13.9vw, 6.5rem);
+  }
+
+  .project-scene-copy p {
+    font-size: .95rem;
+  }
+
+  .project-scene-sky img {
+    object-position: 55% 60%;
+  }
+
+  .project-scene-art::before {
+    background: linear-gradient(180deg, #101c2edf 0%, #162337a8 39%, #17233805 72%, #111b2bbc);
+  }
+
+  .project-thread-wide {
+    display: none;
+  }
+
+  .project-thread-narrow {
+    display: inline;
+  }
+
+  .project-scene-laptop {
+    --object-x: 82vw;
+    --object-y: -5vh;
+    top: auto;
+    right: -7%;
+    bottom: 13%;
+    width: min(80%, 25rem);
+  }
+
+  .project-scene-watch {
+    --object-x: -67vw;
+    --object-y: 3vh;
+    bottom: 13%;
+    left: -1%;
+    width: min(43%, 13rem);
+  }
+
+  .project-scene-keyboard {
+    --object-x: 72vw;
+    right: -4%;
+    bottom: 4%;
+    width: min(50%, 15rem);
+  }
+
+  .project-scene-earbuds {
+    --object-x: -31vw;
+    left: 7%;
+    bottom: 41%;
+    width: min(17%, 5.5rem);
+  }
+
+  .project-scene-mic {
+    top: 48%;
+    left: 27%;
+    width: min(10%, 3.6rem);
+  }
+
+  .project-scene-computer {
+    --object-x: 50vw;
+    top: 35%;
+    right: 4%;
+    width: min(16%, 5rem);
+  }
+
+  .project-scene-link {
+    bottom: 1.3rem;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 620px) {
+  .project-scene-frame {
+    padding-block-start: 2rem;
+  }
+
+  .project-scene-computer {
+    top: 43%;
+  }
+
+  .project-scene-laptop {
+    bottom: 15%;
+    width: min(72%, 25rem);
+  }
 }
 
 .projects-grid {
@@ -409,20 +927,6 @@
 }
 
 @media (max-width: 670px) {
-  .projects-heading {
-    grid-template-columns: 1fr;
-    align-items: start;
-    gap: .9rem;
-  }
-
-  .projects-heading h1 {
-    font-size: clamp(3.35rem, 12.5vw, 5.25rem);
-  }
-
-  .projects-heading p {
-    max-width: 33ch;
-  }
-
   .projects-grid {
     grid-template-columns: 1fr;
   }
