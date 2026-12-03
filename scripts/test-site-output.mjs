@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { contacts } from '../content/work.mjs';
 
 const ru = 'https://devlarion.ru';
 const en = 'https://devlarion.com';
@@ -150,6 +151,7 @@ test('all studio offers keep the displayed prices and take visitors to the match
     for (const route of ['', 'services/', 'start/']) {
       const page = await html(lang, join(prefix, route, 'index.html'));
       const cards = [...page.matchAll(/<article data-studio-offer="([^"]+)">([\s\S]*?)<\/article>/g)];
+      assert(page.includes(`class="studio-offers-brief link" href="mailto:${contacts.email}"`), base + '/' + route);
       const shown = route === 'start/' ? rates.slice(1) : rates;
       assert.deepEqual(cards.map(match => match[1]), shown.map(([id]) => id), base + '/' + route);
       for (const [index, [, id, card]] of cards.entries()) {
