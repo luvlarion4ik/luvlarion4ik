@@ -55,7 +55,7 @@
     const button = picker.querySelector('button');
     const options = picker.querySelector('#theme-choices');
     const radio = 'input[name="theme-choice"]';
-    const hasCoverVideo = Boolean(document.querySelector('[data-studio-cover] video'));
+    const hasScrollCover = Boolean(document.querySelector('[data-studio-cover]'));
     let navigatingRadios = false;
     let openingScrollX, openingScrollY;
     let openingFocusFrame = 0;
@@ -115,7 +115,7 @@
       if (transition) {
         transition.skipTransition();
         apply();
-      } else if (root.dataset.theme !== resolvedTheme() && !hasCoverVideo && document.startViewTransition && !reducedMotion.matches) {
+      } else if (root.dataset.theme !== resolvedTheme() && !hasScrollCover && document.startViewTransition && !reducedMotion.matches) {
         root.classList.add('theme-vt');
         transition = document.startViewTransition(apply);
         transition.ready.catch(() => {});

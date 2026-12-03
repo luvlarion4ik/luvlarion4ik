@@ -52,10 +52,8 @@
   min-height: var(--studio-frame);
   padding-block: clamp(3rem, 6vw, 6rem);
 }
-.studio-cover-art video { display: none; }
-.studio-cover-art canvas { visibility: hidden; }
-.studio-cover-art video[data-ready] + canvas { visibility: visible; }
-.studio-cover-art:has(> video[data-ready] + canvas) > picture,
+.studio-cover-art canvas[hidden],
+.studio-cover-art:has(> canvas:not([hidden])) > picture,
 .studio-cover-art[hidden] { display: none; }
 /* The case also owns this space when a returning tab has an older scroll controller. */
 .studio-cover-window:has(> .studio-cover-case:not([hidden])) > .studio-cover-art {
@@ -237,5 +235,13 @@
   @keyframes studio-panel-enter {
     from { opacity: .8; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
+  }
+}
+
+@media (min-width: 751px) {
+  .hero-page > .sheet > header {
+    background: var(--paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

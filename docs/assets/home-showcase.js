@@ -5,96 +5,176 @@
   const header = document.querySelector('.sheet > header');
   const art = cover.querySelector('.studio-cover-art');
   const link = cover.querySelector('.studio-cover-case');
-  const video = art.querySelector('video');
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { alpha: false });
-  if (context) video.after(canvas);
+  canvas.hidden = true;
+  if (context) art.append(canvas);
+
   const compact = matchMedia('(max-width: 700px), (max-width: 950px) and (orientation: portrait)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const dataSaver = matchMedia('(prefers-reduced-data: reduce)');
   const clamp = value => Math.min(1, Math.max(0, value));
   const smooth = value => value * value * (3 - 2 * value);
-  const framesPerSecond = 30;
+  const frameCount = 240;
+  const pageSize = 16;
   const turnEnd = .74;
   let travel = 0;
   let start = 0;
-  let scheduled = 0;
+  let target = 0;
+  let direction = 1;
   let previous = -1;
-  let turn = 0;
-  let requestedFrame = -1;
-  let source = '';
+  let lastRingAlpha = -1;
+  let lastCaseAlpha = -1;
+  let drawnFrame = -1;
+  let drawnImage;
+  let media;
   let inView = !('IntersectionObserver' in window);
 
-  function seekPose() {
-    if (!source || art.hidden || !inView || document.hidden || video.error) return;
-    if (!video.hasAttribute('src')) {
-      video.preload = 'auto';
-      video.src = source;
+  let cropping = false;
+
+  async function paint() {
+    if (!media || !inView || art.hidden || document.hidden) return;
+    if (target === 0) {
+      if (!canvas.hidden) canvas.hidden = true;
+      drawnFrame = -1;
       return;
     }
-    if (video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return;
+    const state = media;
+    const frame = target;
+    const detail = state.pages.get(Math.floor(frame / pageSize));
+    const image = detail || state.overview;
+    if (!image || cropping || (frame === drawnFrame && image === drawnImage)) return;
+    const columns = detail ? 4 : 16;
+    const index = detail ? frame % pageSize : frame;
+    const width = image.naturalWidth / columns;
+    const height = image.naturalHeight / (detail ? 4 : 15);
+    const x = index % columns * width;
+    const y = Math.floor(index / columns) * height;
 
-    // Seek within the selected frame. Keep at most one decode in flight when the wheel reverses.
-    const lastFrame = Math.max(0, Math.round(video.duration * framesPerSecond) - 1);
-    const frame = Math.round(turn * lastFrame);
-    if (frame === requestedFrame) return;
-    requestedFrame = frame;
-    const time = frame === 0 ? 0 : (frame + .5) / framesPerSecond;
-    if (video.currentTime !== time) video.currentTime = time;
+    // Upload just this tile. Uploading the whole sheet can stall WebKit for several refreshes.
+    let tile;
+    cropping = true;
+    try {
+      if (state.cropTiles) {
+        try {
+          tile = await createImageBitmap(image, x, y, width, height);
+        } catch {
+          state.cropTiles = false;
+        }
+      }
+      if (media === state && target === frame && inView && !art.hidden && !document.hidden) {
+        if (tile) context.drawImage(tile, 0, 0, canvas.width, canvas.height);
+        else context.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height);
+        drawnFrame = frame;
+        drawnImage = image;
+        canvas.dataset.frame = String(frame);
+        canvas.dataset.quality = detail ? 'detail' : 'overview';
+        if (canvas.hidden) canvas.hidden = false;
+      }
+    } finally {
+      tile?.close();
+      cropping = false;
+    }
+    if (media !== state || target !== frame || (!detail && state.pages.has(Math.floor(frame / pageSize)))) paint();
   }
 
-  function decoded() {
-    if (video.seeking || video.getAttribute('src') !== source || !context || video.error) return;
-    const showFrame = requestedFrame > 0 && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0;
-    if (showFrame) {
-      // Paint the decoded pose into the page so screen sharing captures the same frame.
-      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+  // The overview holds every angle. A detailed sheet sharpens the same pose,
+  // so a delayed response can never replay an old scroll position.
+  async function loadSheet(state, page) {
+    const overview = page === -1;
+    const image = new Image();
+    image.decoding = 'async';
+    image.fetchPriority = overview ? 'high' : 'auto';
+    state.pending.set(page, image);
+    if (!overview) state.loadingDetail = true;
+    image.src = overview ? state.overviewUrl : state.urls[page];
+    try {
+      await image.decode();
+      if (media !== state) return;
+      if (overview) {
+        state.overview = image;
+      } else {
+        const current = Math.floor(target / pageSize);
+        if (state.pages.size >= 2) {
+          const discard = [...state.pages.keys()].find(key => key !== current);
+          state.pages.delete(discard);
+        }
+        state.pages.set(page, image);
       }
-      context.drawImage(video, 0, 0);
+    } catch {
+      state.failed.add(page);
+    } finally {
+      state.pending.delete(page);
+      if (!overview) state.loadingDetail = false;
+      if (media === state) {
+        paint();
+        prepareSheets();
+      }
     }
-    video.toggleAttribute('data-ready', showFrame);
-    seekPose();
+  }
+
+  function prepareSheets() {
+    if (!media || !inView || art.hidden || document.hidden) return;
+    if (!media.overview && !media.pending.has(-1) && !media.failed.has(-1)) loadSheet(media, -1);
+    // Keep only one detailed request in flight. Jumps skip the intervening pages.
+    if (media.loadingDetail) return;
+    if (!target && !media.overview && !media.failed.has(-1)) return;
+    const current = Math.floor(target / pageSize);
+    if (!target && media.pages.has(current)) return;
+    const page = media.pages.has(current) ? current + direction : current;
+    if (page < 0 || page >= media.urls.length || media.pages.has(page) || media.failed.has(page)) return;
+    loadSheet(media, page);
   }
 
   function selectMedia() {
     const connection = navigator.connection;
     const saveData = dataSaver.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
-    const next = !context || reduced.matches || saveData || !video.canPlayType('video/mp4')
-      ? '' : (compact.matches ? video.dataset.compact : video.dataset.wide);
-    if (next === source) return;
-    source = next;
-    requestedFrame = -1;
-    video.removeAttribute('data-ready');
-    if (video.hasAttribute('src')) {
-      video.removeAttribute('src');
-      video.load();
-    }
-    seekPose();
+    const size = !context || reduced.matches || saveData ? undefined : compact.matches ? 'compact' : 'wide';
+    if (size === media?.size) return;
+    if (media) for (const image of media.pending.values()) image.removeAttribute('src');
+    media = undefined;
+    drawnImage = undefined;
+    drawnFrame = -1;
+    canvas.hidden = true;
+    if (!size) return;
+    const small = size === 'compact';
+    canvas.width = small ? 640 : 960;
+    canvas.height = 640;
+    media = {
+      size, overviewUrl: small ? art.dataset.overviewCompact : art.dataset.overviewWide,
+      urls: (small ? art.dataset.framesCompact : art.dataset.framesWide).split(' '),
+      overview: null, pages: new Map(), pending: new Map(), failed: new Set(),
+      // WebKit uploads a whole source sheet on its first direct blit. Chromium crops it on the GPU.
+      loadingDetail: false, cropTiles: navigator.vendor === 'Apple Computer, Inc.' && typeof createImageBitmap === 'function',
+    };
+    prepareSheets();
   }
 
   function draw() {
-    scheduled = 0;
     const progress = travel ? clamp((window.scrollY - start) / travel) : 0;
     if (progress === previous) return;
     previous = progress;
-    turn = clamp(progress / turnEnd);
+    const frame = Math.round(clamp(progress / turnEnd) * (frameCount - 1));
+    if (frame !== target) direction = Math.sign(frame - target);
+    target = frame;
     const ringAlpha = 1 - smooth(clamp((progress - .61) / (turnEnd - .61)));
     const caseAlpha = smooth(clamp((progress - turnEnd) / .20));
-    panel.style.setProperty('--studio-art-alpha', ringAlpha.toFixed(3));
-    panel.style.setProperty('--studio-case-alpha', caseAlpha.toFixed(3));
-    panel.style.setProperty('--studio-case-offset', ((1 - caseAlpha) * 1.5).toFixed(2) + 'rem');
-    panel.style.setProperty('--studio-case-tilt', ((caseAlpha - 1) * 8).toFixed(2) + 'deg');
-    panel.style.setProperty('--studio-case-scale', (.94 + caseAlpha * .06).toFixed(3));
-    art.hidden = progress >= turnEnd;
-    link.hidden = caseAlpha === 0;
-    link.inert = caseAlpha < .5;
-    seekPose();
-  }
-
-  function schedule() {
-    if (!scheduled) scheduled = requestAnimationFrame(draw);
+    if (art.hidden !== (progress >= turnEnd)) art.hidden = progress >= turnEnd;
+    if (ringAlpha !== lastRingAlpha) {
+      panel.style.setProperty('--studio-art-alpha', ringAlpha.toFixed(3));
+      lastRingAlpha = ringAlpha;
+    }
+    if (caseAlpha !== lastCaseAlpha) {
+      panel.style.setProperty('--studio-case-alpha', caseAlpha.toFixed(3));
+      panel.style.setProperty('--studio-case-offset', ((1 - caseAlpha) * 1.5).toFixed(2) + 'rem');
+      panel.style.setProperty('--studio-case-tilt', ((caseAlpha - 1) * 8).toFixed(2) + 'deg');
+      panel.style.setProperty('--studio-case-scale', (.94 + caseAlpha * .06).toFixed(3));
+      link.hidden = caseAlpha === 0;
+      link.inert = caseAlpha < .5;
+      lastCaseAlpha = caseAlpha;
+    }
+    paint();
+    prepareSheets();
   }
 
   function measure() {
@@ -104,29 +184,28 @@
     start = Math.max(0, window.scrollY + cover.getBoundingClientRect().top - top);
     travel = reduced.matches ? 0 : pinned ? Math.max(0, cover.offsetHeight - panel.offsetHeight) : panel.offsetHeight;
     previous = -1;
-    schedule();
+    draw();
+  }
+
+  function resume() {
+    paint();
+    prepareSheets();
   }
 
   cover.setAttribute('data-studio-scroll-ready', '');
-  video.addEventListener('loadedmetadata', seekPose);
-  video.addEventListener('loadeddata', decoded);
-  video.addEventListener('seeked', decoded);
-  video.addEventListener('error', () => video.removeAttribute('data-ready'));
-  document.addEventListener('visibilitychange', seekPose);
   compact.addEventListener('change', selectMedia);
   dataSaver.addEventListener('change', selectMedia);
   navigator.connection?.addEventListener('change', selectMedia);
-  reduced.addEventListener('change', () => {
-    measure();
-    selectMedia();
-  });
+  reduced.addEventListener('change', () => { selectMedia(); measure(); });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
-      seekPose();
+      if (inView) resume();
     }).observe(panel);
   }
-  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('online', () => { media?.failed.clear(); resume(); });
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('scroll', draw, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
   window.addEventListener('pageshow', measure);
   if ('ResizeObserver' in window) {
