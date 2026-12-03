@@ -54,7 +54,7 @@ function renderPackageBuilder(lang, home) {
   </form>`;
 }
 
-export function renderHomeV3({ lang, asset, home, work, caseRoute, steps, teaser = [], botLink = "" }) {
+export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, steps, teaser = [], botLink = "" }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const featured = work.find(project => project.id === "orient-logic") ?? work[0];
   const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>';
@@ -71,12 +71,13 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, steps, teaser
           </div>
         </div>
         <div class="studio-cover-window">
-          <div class="studio-cover-art" aria-hidden="true">
+          <div class="studio-cover-art" aria-hidden="true"
+            data-overview-wide="${asset}ribbon/overview-wide.webp" data-overview-compact="${asset}ribbon/overview-compact.webp"
+            data-frames-wide="${ribbonUrls.wide}" data-frames-compact="${ribbonUrls.compact}">
             <picture>
               <source media="(max-width: 700px), (max-width: 950px) and (orientation: portrait)" srcset="${asset}home-copper-loop-small.webp" width="800" height="800">
               <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
             </picture>
-            <video muted playsinline preload="none" tabindex="-1" data-wide="${asset}home-copper-motion.mp4" data-compact="${asset}home-copper-motion-small.mp4"></video>
           </div>
           <a class="studio-cover-case" href="${home}${caseRoute(featured)}" hidden inert>
             <img data-project-cover="${esc(featured.id)}" src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">

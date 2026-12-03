@@ -98,7 +98,7 @@ test('the international navigation and both demo case links preserve the selecte
   }
 });
 
-test('the opening leads into four navigable case studies with a scroll-controlled film and direct access to pricing', async () => {
+test('the opening leads into four navigable case studies with a scroll-controlled ring and direct access to pricing', async () => {
   for (const [locale, base] of siteLanguages) {
     const lang = locale === 'ru' ? 'ru' : 'en';
     const prefix = new URL(base).pathname;
@@ -112,12 +112,25 @@ test('the opening leads into four navigable case studies with a scroll-controlle
     const widePoster = cover.match(/<img\b[^>]*home-copper-loop\.webp[^>]*>/)?.[0];
     assert(compactPoster?.includes('width="800" height="800"'), locale);
     assert(widePoster?.includes('width="1536" height="1024"'), locale);
-    const film = cover.match(/<video\b[^>]+>/)?.[0];
-    assert(film?.includes('preload="none"') && !/\ssrc=/.test(film), locale);
-    assert.doesNotMatch(film, /\s(?:autoplay|loop|controls)\b/, locale);
+    assert.doesNotMatch(cover, /<video\b|\.mp4\b/, locale);
     assert.doesNotMatch(cover, /class="studio-cover-toggle"/, locale);
-    for (const name of ['home-copper-motion.mp4', 'home-copper-motion-small.mp4']) {
-      assert(film.includes('/assets/' + name + '?v='), locale + ' ' + name);
+    const art = cover.match(/<div\b[^>]*class="studio-cover-art"[^>]*>/)?.[0];
+    assert(art, locale);
+    for (const layout of ['wide', 'compact']) {
+      const overview = art.match(new RegExp(`data-overview-${layout}="([^"]+)"`))?.[1];
+      const frames = art.match(new RegExp(`data-frames-${layout}="([^"]+)"`))?.[1].trim().split(/\s+/);
+      assert(overview && frames, `${locale} ${layout} frame sources`);
+      assert.equal(frames.length, 15, `${locale} ${layout} detail sheets`);
+      const suffixes = [`overview-${layout}.webp`, ...frames.map((_, index) => `${layout}-${String(index).padStart(2, '0')}.webp`)];
+      await Promise.all([overview, ...frames].map(async (source, index) => {
+        const url = new URL(source, base);
+        assert.equal(url.origin, new URL(base).origin, source);
+        assert(url.pathname.endsWith('/assets/ribbon/' + suffixes[index]), source);
+        const webp = await readFile(join(output, lang, url.pathname));
+        assert.equal(webp.subarray(0, 4).toString(), 'RIFF', source);
+        assert.equal(webp.subarray(8, 12).toString(), 'WEBP', source);
+        assert.equal(url.searchParams.get('v'), createHash('sha256').update(webp).digest('hex').slice(0, 10), source);
+      }));
     }
     const cases = home.slice(work, offers);
     for (const id of ['orient-logic', 'kitchens', 'modular-houses', '3d-dom']) {
