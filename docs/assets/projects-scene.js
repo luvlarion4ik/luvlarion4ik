@@ -3,34 +3,27 @@
   if (!scene) return;
 
   const stage = scene.querySelector('.project-scene-stage');
-  const orbit = scene.querySelector('[data-scene-orbit]');
-  const props = [...orbit.querySelectorAll('[data-scene-prop]')].map(element => ({ element, angle: Number(element.dataset.sceneProp) }));
-  const choices = scene.querySelector('[data-scene-choices]');
-  const buttons = [...choices.querySelectorAll('button')];
-  const panels = [...scene.querySelectorAll('[data-scene-panel]')];
+  const catalog = scene.nextElementSibling;
+  const macbook = scene.querySelector('[data-scene-macbook]');
+  const screen = scene.querySelector('[data-scene-screen]');
+  const screenImage = screen.querySelector('img');
+  const props = [...scene.querySelectorAll('[data-scene-prop]')].map(element => ({ element, offset: Number(element.dataset.sceneProp) }));
   const glint = scene.querySelector('[data-scene-glint]');
+  const sky = scene.querySelector('.project-scene-sky');
   const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 31rem)');
-  const mobile = matchMedia('(max-width: 780px)');
+  const mobile = matchMedia('(max-width: 780px) and (max-aspect-ratio: 1/1)');
   let visible = true;
-  let index = 0;
   let frame = 0;
   let lastTime = 0;
   let progress = 0;
   let geometry;
 
-  function select(next) {
-    if (next === index) return;
-    const hadFocus = panels[index].contains(document.activeElement);
-    panels[index].removeAttribute('data-active');
-    panels[index].inert = true;
-    panels[index].hidden = !motion.matches;
-    buttons[index].setAttribute('aria-pressed', 'false');
-    index = next;
-    panels[index].hidden = false;
-    panels[index].inert = false;
-    panels[index].setAttribute('data-active', '');
-    buttons[index].setAttribute('aria-pressed', 'true');
-    if (hadFocus) buttons[index].focus({ preventScroll: true });
+  function fitScreen() {
+    // The perspective coefficients are measured on the 880px-wide photograph.
+    const scale = macbook.offsetWidth / 880;
+    if (!scale) return;
+    screenImage.style.transform = `matrix3d(.654478,.073514,0,${-.000115338 / scale},.012997,.805808,0,${.000347968 / scale},0,0,1,0,0,0,0,1)`;
+    screen.setAttribute('data-screen-ready', '');
   }
 
   function measure() {
@@ -38,14 +31,13 @@
     const length = track.getTotalLength();
     const scaleX = stage.clientWidth / 1440;
     const scaleY = stage.clientHeight / 820;
-    const points = Array.from({ length: 121 }, (_, position) => {
-      const point = track.getPointAtLength(length * (.07 + position * .0073));
+    const points = Array.from({ length: 181 }, (_, index) => {
+      const point = track.getPointAtLength(length * index / 180);
       return { x: point.x * scaleX, y: point.y * scaleY };
     });
     geometry = {
       points,
-      width: orbit.clientWidth,
-      height: orbit.clientHeight,
+      height: stage.clientHeight,
       travel: Math.max(1, scene.offsetHeight - stage.offsetHeight),
       header: parseFloat(getComputedStyle(stage).top) || 0,
     };
@@ -55,19 +47,9 @@
     return Math.max(0, Math.min(1, (geometry.header - bounds.top) / geometry.travel));
   }
 
-  function paint(value) {
-    const { points, width, height } = geometry;
-    for (const { element, angle } of props) {
-      const a = angle + value * 3.35;
-      const depth = Math.sin(a);
-      const x = width * (.5 + .47 * Math.cos(a));
-      const y = height * (.5 + .445 * depth);
-      const rotation = Math.cos(a) * -13;
-      const scale = 1 + .14 * depth;
-      element.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-50%) rotate(${rotation.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-    }
-
-    const position = value * (points.length - 2);
+  function placeOnTrack(element, turn, isGlint = false) {
+    const points = geometry.points;
+    const position = (turn % 1) * (points.length - 1);
     const first = Math.floor(position);
     const fraction = position - first;
     const start = points[first];
@@ -76,8 +58,20 @@
     const deltaY = end.y - start.y;
     const x = start.x + deltaX * fraction;
     const y = start.y + deltaY * fraction;
-    glint.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${Math.atan2(deltaY, deltaX).toFixed(3)}rad)`;
-    select(Math.min(panels.length - 1, Math.floor(value * panels.length)));
+    const rotation = isGlint ? Math.atan2(deltaY, deltaX) : Math.sin(turn * Math.PI * 2) * .21;
+    const depth = .79 + .29 * y / geometry.height;
+    const centre = isGlint ? '' : ` translate(-50%,-50%) scale(${depth.toFixed(3)})`;
+    element.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)${centre} rotate(${rotation.toFixed(3)}rad)`;
+  }
+
+  function paint(value) {
+    for (const { element, offset } of props) placeOnTrack(element, offset + value * .48);
+    placeOnTrack(glint, .45 + value * .68, true);
+
+    const lift = Math.sin(value * Math.PI * .83);
+    const turn = Math.sin(value * Math.PI * 1.18);
+    macbook.style.transform = `translate(-50%,-50%) translate3d(${(value * 18).toFixed(2)}px,${(-30 * lift).toFixed(2)}px,0) perspective(1000px) rotateY(${(15 * turn).toFixed(2)}deg) rotateX(${(-5 * lift).toFixed(2)}deg) rotateZ(${(-5 + value * 9).toFixed(2)}deg)`;
+    sky.style.transform = `translate3d(${(-8 * value).toFixed(2)}px,${(-9 * value).toFixed(2)}px,0) scale(${(1.025 + .045 * value).toFixed(3)})`;
   }
 
   function tick(time) {
@@ -109,32 +103,26 @@
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
+    fitScreen();
+    const changingMode = scene.hasAttribute('data-project-scene-live') !== motion.matches;
+    const catalogTop = changingMode && catalog && stage.getBoundingClientRect().top < 0
+      ? catalog.getBoundingClientRect().top
+      : null;
     scene.toggleAttribute('data-project-scene-live', motion.matches);
-    panels.forEach((panel, position) => { panel.hidden = !motion.matches && position !== index; });
+    if (catalogTop !== null && catalogTop < window.innerHeight) {
+      const shift = catalog.getBoundingClientRect().top - catalogTop;
+      if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
+    }
     if (!motion.matches) {
-      props.forEach(({ element }) => element.style.removeProperty('transform'));
+      for (const element of [macbook, sky, glint, ...props.map(({ element }) => element)]) {
+        element.style.removeProperty('transform');
+      }
       return;
     }
     measure();
     progress = scrollProgress(scene.getBoundingClientRect());
     paint(progress);
   }
-
-  for (const [position, button] of buttons.entries()) {
-    button.addEventListener('click', () => {
-      if (!motion.matches) {
-        select(position);
-        return;
-      }
-      const top = window.scrollY + scene.getBoundingClientRect().top - geometry.header;
-      const target = position === 0 ? 0 : (position + .24) / panels.length;
-      window.scrollTo({ top: Math.max(0, top + target * geometry.travel), behavior: 'instant' });
-      progress = scrollProgress(scene.getBoundingClientRect());
-      paint(progress);
-      schedule();
-    });
-  }
-  choices.hidden = false;
 
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
