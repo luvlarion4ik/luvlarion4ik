@@ -513,14 +513,15 @@ for(const lang of ["ru","en"]){
  const isMap = route === "growth-map/";
  const isAura = route === "aurawatch/";
  const isProjects = route === projectsRoute;
+ const usesPortfolioMotion = !route || isProjects || isAura || Boolean(caseProject);
  const portfolioAssets = [
    ...(!route || route === "services/" || route === "start/" ? [`<link rel="stylesheet" href="${asset}studio-offers.css">`] : []),
    ...(!route ? [`<script defer src="${asset}home-showcase.js"></script>`] : []),
    ...(caseProject ? [`<link rel="stylesheet" href="${asset}case-next.css">`] : []),
-   ...(!route || isProjects || isAura || caseProject ? [`<link rel="stylesheet" href="${asset}project-transition.css">`] : []),
+   ...(usesPortfolioMotion ? [`<link rel="stylesheet" href="${asset}project-transition.css" data-portfolio-routes="${[projectsRoute, "aurawatch/", ...work.map(caseRoute)].join(" ")}">`] : []),
    ...(caseProject?.id === "orient-logic" ? [`<link rel="stylesheet" href="${asset}orient-flow.css">`] : []),
    ...(isProjects ? [`<script defer src="${asset}projects.js"></script>`, `<script defer src="${asset}projects-scene.js"></script>`] : []),
-   ...(isProjects || isAura || caseProject ? [`<script defer src="${asset}projects-opening.js"></script>`] : []),
+   ...(usesPortfolioMotion ? [`<script defer src="${asset}projects-opening.js"></script>`] : []),
  ].join("");
  const noindex = noindexRoutes.has(route);
  const styleGroup = !route ? "home" : isProjects ? "projects" : isAura ? "aurawatch" : caseProject || route === "links/" ? "case" :
