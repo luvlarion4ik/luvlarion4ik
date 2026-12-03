@@ -51,7 +51,7 @@ export function renderHomeCaseReel({ lang, home, asset, work, caseRoute }) {
         const status = project.concept ? t.demo : t.client;
         return `<article class="home-case-reel-slot" id="${esc(caseId(project))}" aria-labelledby="work-name-${id}" tabindex="-1" data-home-case-slot>
           ${project.id === 'orient-logic' ? '<span class="home-case-reel-alias" id="work-case-orient-logic" aria-hidden="true"></span>' : ''}
-          <div class="home-case-reel-card">
+          <a class="home-case-reel-card" href="${esc(home + caseRoute(project))}" aria-labelledby="work-link-${id} work-name-${id}">
             <div class="home-case-reel-head">
               <p class="home-case-reel-meta"><strong>${esc(status)}</strong> <span>${esc(project.type)}</span></p>
               <h3 id="work-name-${id}">${esc(project.name)}</h3>
@@ -62,9 +62,9 @@ export function renderHomeCaseReel({ lang, home, asset, work, caseRoute }) {
             </picture>
             <div class="home-case-reel-caption">
               <p>${esc(project.result)}</p>
-              <a class="home-case-reel-action" id="work-link-${id}" aria-labelledby="work-link-${id} work-name-${id}" href="${esc(home + caseRoute(project))}">${esc(t.open)}${arrow}</a>
+              <span class="home-case-reel-action" id="work-link-${id}">${esc(t.open)}${arrow}</span>
             </div>
-          </div>
+          </a>
         </article>`;
       }).join('')}
     </div>

@@ -1,20 +1,32 @@
 (() => {
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const sheet = document.querySelector('link[data-portfolio-routes]');
-  if (sheet && window.navigation) {
+  if (sheet) {
     const home = new URL(document.querySelector('header .wordmark').href);
     const paths = new Set([home.pathname, ...sheet.dataset.portfolioRoutes.split(' ').map(route => new URL(route, home).pathname)]);
 
-    // Both documents must opt in before Chrome captures a navigation snapshot.
-    window.navigation.addEventListener('navigate', ({ destination }) => {
-      if (destination.sameDocument) return;
-      const next = new URL(destination.url);
-      sheet.disabled = next.origin !== home.origin || !paths.has(next.pathname);
+    function watchTransition(transition) {
+      transition.ready.catch(error => {
+        if (!(error instanceof DOMException) || !['AbortError', 'TimeoutError'].includes(error.name)) throw error;
+      });
+    }
+
+    window.addEventListener('pageswap', ({ activation, viewTransition }) => {
+      if (!viewTransition) return;
+      watchTransition(viewTransition);
+
+      const destination = activation?.entry?.url;
+      const next = destination ? new URL(destination) : null;
+      if (!motion.matches || !next || next.origin !== home.origin || !paths.has(next.pathname)) {
+        viewTransition.skipTransition();
+      }
     });
-    window.addEventListener('pageshow', () => { sheet.disabled = false; });
+    window.addEventListener('pagereveal', ({ viewTransition }) => {
+      if (viewTransition) watchTransition(viewTransition);
+    });
   }
 
   const scope = document.querySelector('[data-project-intro]');
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const navigation = performance.getEntriesByType('navigation')[0];
   if (!scope || !motion.matches || location.hash || navigation?.type === 'back_forward') return;
 

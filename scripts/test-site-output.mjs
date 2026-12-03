@@ -107,7 +107,12 @@ test('the opening leads into the four navigable case studies, with an opt-in med
     const work = home.indexOf('data-home-case-reel');
     const offers = home.indexOf('id="studio-offers"');
     assert(opening > 0 && opening < work && work < offers, locale);
-    const film = home.slice(opening, work).match(/<video\b[^>]+>/)?.[0];
+    const cover = home.slice(opening, work);
+    const compactPoster = cover.match(/<source\b[^>]*home-copper-loop-small\.webp[^>]*>/)?.[0];
+    const widePoster = cover.match(/<img\b[^>]*home-copper-loop\.webp[^>]*>/)?.[0];
+    assert(compactPoster?.includes('width="800" height="800"'), locale);
+    assert(widePoster?.includes('width="1536" height="1024"'), locale);
+    const film = cover.match(/<video\b[^>]+>/)?.[0];
     assert(film?.includes('preload="none"') && !/\ssrc=/.test(film), locale);
     for (const name of ['home-copper-motion.mp4', 'home-copper-motion-small.mp4']) {
       assert(film.includes('/assets/' + name + '?v='), locale + ' ' + name);
@@ -116,12 +121,40 @@ test('the opening leads into the four navigable case studies, with an opt-in med
     for (const id of ['orient-logic', 'kitchens', 'modular-houses', '3d-dom']) {
       const anchor = id === 'orient-logic' ? id : 'work-case-' + id;
       assert(cases.includes('href="#' + anchor + '"') && cases.includes('id="' + anchor + '"'), locale + ' ' + id);
-      assert(cases.includes('href="' + base + '/work/' + id + '/"'), locale + ' ' + id);
+      const card = cases.split(`<a class="home-case-reel-card" href="${base}/work/${id}/"`)[1]?.split('</a>')[0];
+      assert(card?.includes('<picture') && card.includes('id="work-link-' + id + '"'), locale + ' ' + id);
     }
     assert(cases.includes('href="#studio-offers"'), locale);
     const alias = await html(lang, join(prefix, 'work', 'index.html'));
     assert(alias.includes('content="0;url=' + base + '/projects/"'), locale);
     assert(alias.includes('href="' + base + '/projects/"'), locale);
+  }
+});
+
+test('process steps can be read before enhancement and the contact form opens a native Telegram draft', async () => {
+  for (const [locale, base] of siteLanguages) {
+    const home = await html(locale === 'ru' ? 'ru' : 'en', join(new URL(base).pathname, 'index.html'));
+    for (let step = 1; step <= 5; step++) {
+      assert(home.includes(`id="process-step-${step}" aria-controls="process-panel-${step}"`), locale);
+      const panel = home.match(new RegExp(`<div[^>]*id="process-panel-${step}"[^>]+>`))?.[0];
+      assert(panel?.includes(`aria-labelledby="process-step-${step}"`) && !panel.includes(' hidden'), locale);
+    }
+    const form = home.match(/<form[^>]*data-brief-form[^>]*>[\s\S]*?<\/form>/)?.[0];
+    assert.match(form, /action="https:\/\/t\.me\/[^"?]+" method="get" target="_blank" rel="noopener"/, locale);
+    assert.match(form, /<textarea name="text" required/, locale);
+  }
+});
+
+test('portfolio destinations opt into motion before external styles load', async () => {
+  for (const [locale, base] of siteLanguages) {
+    const lang = locale === 'ru' ? 'ru' : 'en';
+    const root = new URL(base).pathname;
+    for (const path of ['index.html', 'projects/index.html', 'work/kitchens/index.html', 'aurawatch/index.html', 'start/index.html']) {
+      const page = await html(lang, join(root, path));
+      const beforeStylesheet = page.slice(0, page.indexOf('<link rel="stylesheet"'));
+      const earlyOptIn = beforeStylesheet.includes('<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>');
+      assert.equal(earlyOptIn, path !== 'start/index.html', locale + ' ' + path);
+    }
   }
 });
 
