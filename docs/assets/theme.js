@@ -1,5 +1,7 @@
 (() => {
   const system = matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement;
   const key = 'devlarion-theme';
   const themes = ['auto', 'copper', 'sky', 'midnight'];
   const botUrl = 'https://t.me/devlarion_ai';
@@ -32,9 +34,12 @@
     }
   }
 
+  const resolvedTheme = () => choice === 'auto' ? (system.matches ? 'midnight' : 'copper') : choice;
+
   function apply() {
-    const theme = choice === 'auto' ? (system.matches ? 'midnight' : 'copper') : choice;
-    document.documentElement.dataset.theme = theme;
+    const theme = resolvedTheme();
+    if (root.dataset.theme === theme) return;
+    root.dataset.theme = theme;
     updateBotLinks(theme);
     updateThemeImages(theme);
   }
@@ -43,45 +48,103 @@
   else system.addListener?.(apply);
 
   addEventListener('DOMContentLoaded', () => {
-    updateBotLinks(document.documentElement.dataset.theme);
-    updateThemeImages(document.documentElement.dataset.theme);
+    updateBotLinks(root.dataset.theme);
+    updateThemeImages(root.dataset.theme);
     const picker = document.querySelector('.theme-picker');
     if (!picker) return;
     const button = picker.querySelector('button');
     const options = picker.querySelector('#theme-choices');
+    const radio = 'input[name="theme-choice"]';
+    const hasCoverVideo = Boolean(document.querySelector('[data-studio-cover] video'));
+    let navigatingRadios = false;
+    let openingScrollX, openingScrollY;
+    let openingFocusFrame = 0;
+    let transition;
     picker.querySelector('input[value="' + choice + '"]').checked = true;
     picker.hidden = false;
 
     function toggle(open, moveFocus = false) {
+      cancelAnimationFrame(openingFocusFrame);
+      openingFocusFrame = 0;
       options.hidden = !open;
       button.setAttribute('aria-expanded', String(open));
-      if (open && moveFocus) (picker.querySelector('input:checked') || picker.querySelector('input')).focus();
+      if (!open) navigatingRadios = false;
+      if (moveFocus) {
+        const target = open ? options.querySelector('input:checked') ?? options.querySelector(radio) : button;
+        target.focus({ preventScroll: true });
+      }
+      if (open) {
+        openingScrollX = scrollX;
+        openingScrollY = scrollY;
+        if (moveFocus) {
+          // WebKit can adjust the scroll position after moving focus out of a dialog.
+          openingFocusFrame = requestAnimationFrame(() => {
+            openingFocusFrame = requestAnimationFrame(() => {
+              openingFocusFrame = 0;
+              openingScrollX = scrollX;
+              openingScrollY = scrollY;
+            });
+          });
+        }
+      }
     }
 
-    button.addEventListener('click', event => toggle(options.hidden, event.detail === 0));
+    button.addEventListener('click', event => {
+      const open = options.hidden;
+      toggle(open, open ? event.detail === 0 : options.contains(document.activeElement));
+    });
+
+    options.addEventListener('keydown', event => {
+      if (!event.target.matches(radio)) return;
+      // Native arrow navigation selects the next radio by dispatching a click.
+      navigatingRadios = event.key.startsWith('Arrow');
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!event.repeat) event.target.click();
+    });
+    options.addEventListener('keyup', () => { navigatingRadios = false; });
+    options.addEventListener('click', event => {
+      if (event.target.matches(radio) && !navigatingRadios) toggle(false, true);
+    });
+
     options.addEventListener('change', event => {
-      if (event.target.name !== 'theme-choice') return;
-      choice = event.target.value;
+      const next = event.target.value;
+      if (!event.target.matches(radio) || !themes.includes(next) || choice === next) return;
+      choice = next;
       try { localStorage.setItem(key, choice); } catch {}
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (document.startViewTransition && !still) {
-        document.documentElement.classList.add('theme-vt');
-        const transition = document.startViewTransition(apply);
+      if (transition) {
+        transition.skipTransition();
+        apply();
+      } else if (root.dataset.theme !== resolvedTheme() && !hasCoverVideo && document.startViewTransition && !reducedMotion.matches) {
+        root.classList.add('theme-vt');
+        transition = document.startViewTransition(apply);
         transition.ready.catch(() => {});
-        transition.finished.catch(() => {}).finally(() => document.documentElement.classList.remove('theme-vt'));
+        transition.finished.catch(() => {}).finally(() => {
+          transition = null;
+          root.classList.remove('theme-vt');
+        });
       } else apply();
     });
+
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !options.hidden) {
-        toggle(false);
-        button.focus();
+        event.preventDefault();
+        toggle(false, true);
       }
     });
     document.addEventListener('focusin', event => {
       if (!options.hidden && !picker.contains(event.target)) toggle(false);
     });
     document.addEventListener('pointerdown', event => {
+      navigatingRadios = false;
       if (!picker.contains(event.target) && !options.hidden) toggle(false);
     });
+    const dismissOnScroll = () => {
+      if (!options.hidden) toggle(false, options.contains(document.activeElement));
+    };
+    addEventListener('wheel', dismissOnScroll, { passive: true });
+    addEventListener('scroll', () => {
+      if (!openingFocusFrame && (scrollX !== openingScrollX || scrollY !== openingScrollY)) dismissOnScroll();
+    }, { passive: true });
   });
 })();

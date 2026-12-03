@@ -141,7 +141,13 @@
   scroll-margin-block-start: .65rem;
 }
 
-.home-case-reel-slot:focus { outline: none; }
+.home-case-reel-slot:focus-visible,
+.home-case-reel-card:focus-visible { outline: none !important; }
+
+:is(.home-case-reel-slot, .home-case-reel-card):focus-visible .home-case-reel-head h3 {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 
 .home-case-reel-card {
   display: grid;
@@ -175,6 +181,7 @@
 }
 
 .home-case-reel-head h3 {
+  justify-self: start;
   margin: 0 0 0 -.035em;
   color: var(--ink);
   font-size: clamp(2.05rem, 4.6vw, 4.5rem);

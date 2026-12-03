@@ -2,153 +2,139 @@
   const cover = document.querySelector('[data-studio-cover]');
   if (!cover) return;
   const panel = cover.querySelector('.studio-cover-panel');
+  const header = document.querySelector('.sheet > header');
+  const art = cover.querySelector('.studio-cover-art');
   const link = cover.querySelector('.studio-cover-case');
-  const video = cover.querySelector('video');
-  const toggle = cover.querySelector('.studio-cover-toggle');
-  const pauseLabel = toggle.querySelector('[data-ring-pause]');
-  const playLabel = toggle.querySelector('[data-ring-play]');
+  const video = art.querySelector('video');
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { alpha: false });
+  if (context) video.after(canvas);
   const compact = matchMedia('(max-width: 700px), (max-width: 950px) and (orientation: portrait)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const dataSaver = matchMedia('(prefers-reduced-data: reduce)');
   const clamp = value => Math.min(1, Math.max(0, value));
   const smooth = value => value * value * (3 - 2 * value);
+  const framesPerSecond = 30;
+  const turnEnd = .74;
   let travel = 0;
   let start = 0;
-  let frame = 0;
+  let scheduled = 0;
   let previous = -1;
+  let turn = 0;
+  let requestedFrame = -1;
+  let source = '';
   let inView = !('IntersectionObserver' in window);
-  let ringVisible = true;
-  let userChoice;
-  let failed = false;
-  const variant = () => compact.matches ? video.dataset.compact : video.dataset.wide;
-  let source = variant();
-  let resumeAt = 0;
-  const poster = cover.querySelector('picture img');
-  let posterReady = poster.complete;
 
-  function updatePlayback() {
-    const connection = navigator.connection;
-    const slowNetwork = connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
-    const wantsMotion = userChoice ?? !(reduced.matches || dataSaver.matches || slowNetwork);
-    toggle.hidden = !ringVisible || failed || !video.canPlayType('video/mp4');
-    toggle.toggleAttribute('data-paused', !wantsMotion);
-    pauseLabel.hidden = !wantsMotion;
-    playLabel.hidden = wantsMotion;
-    if (toggle.hidden || !wantsMotion || !posterReady || !inView || document.hidden) {
-      video.pause();
+  function seekPose() {
+    if (!source || art.hidden || !inView || document.hidden || video.error) return;
+    if (!video.hasAttribute('src')) {
+      video.preload = 'auto';
+      video.src = source;
       return;
     }
+    if (video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return;
 
-    if (video.getAttribute('src') !== source) {
-      video.src = source;
-    }
-    if (!video.paused) return;
-    const requested = source;
-    video.play()?.catch(error => {
-      if (requested !== source || error.name === 'AbortError') return;
-      if (error.name === 'NotAllowedError') userChoice = false;
-      else failed = true;
-      updatePlayback();
-    });
+    // Seek within the selected frame. Keep at most one decode in flight when the wheel reverses.
+    const lastFrame = Math.max(0, Math.round(video.duration * framesPerSecond) - 1);
+    const frame = Math.round(turn * lastFrame);
+    if (frame === requestedFrame) return;
+    requestedFrame = frame;
+    const time = frame === 0 ? 0 : (frame + .5) / framesPerSecond;
+    if (video.currentTime !== time) video.currentTime = time;
   }
-  function showFrame() {
-    if (!video.paused && !video.seeking && video.getAttribute('src') === source) {
-      video.setAttribute('data-ready', '');
+
+  function decoded() {
+    if (video.seeking || video.getAttribute('src') !== source || !context || video.error) return;
+    const showFrame = requestedFrame > 0 && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0;
+    if (showFrame) {
+      // Paint the decoded pose into the page so screen sharing captures the same frame.
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      context.drawImage(video, 0, 0);
     }
+    video.toggleAttribute('data-ready', showFrame);
+    seekPose();
   }
-  video.addEventListener('playing', showFrame);
-  video.addEventListener('seeked', showFrame);
-  video.addEventListener('loadedmetadata', () => {
-    if (video.getAttribute('src') === source && resumeAt && video.duration > 0) {
-      video.currentTime = resumeAt % video.duration;
-      resumeAt = 0;
-    }
-  });
-  if (!posterReady) {
-    const startAfterPoster = () => {
-      posterReady = true;
-      updatePlayback();
-    };
-    poster.addEventListener('load', startAfterPoster, { once: true });
-    poster.addEventListener('error', startAfterPoster, { once: true });
-  }
-  video.addEventListener('error', () => {
-    if (video.getAttribute('src') !== source) return;
-    failed = true;
+
+  function selectMedia() {
+    const connection = navigator.connection;
+    const saveData = dataSaver.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
+    const next = !context || reduced.matches || saveData || !video.canPlayType('video/mp4')
+      ? '' : (compact.matches ? video.dataset.compact : video.dataset.wide);
+    if (next === source) return;
+    source = next;
+    requestedFrame = -1;
     video.removeAttribute('data-ready');
-    updatePlayback();
-  });
-  toggle.addEventListener('click', () => {
-    userChoice = toggle.hasAttribute('data-paused');
-    updatePlayback();
-  });
-  document.addEventListener('visibilitychange', updatePlayback);
-  compact.addEventListener('change', () => {
-    source = variant();
-    failed = false;
     if (video.hasAttribute('src')) {
-      if (video.readyState >= video.HAVE_METADATA) resumeAt = video.currentTime;
-      video.pause();
-      video.removeAttribute('data-ready');
       video.removeAttribute('src');
       video.load();
     }
-    updatePlayback();
-  });
-  function respectPreferences() {
-    userChoice = undefined;
-    updatePlayback();
-  }
-  reduced.addEventListener('change', respectPreferences);
-  dataSaver.addEventListener('change', respectPreferences);
-  navigator.connection?.addEventListener('change', respectPreferences);
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      updatePlayback();
-    }).observe(panel);
+    seekPose();
   }
 
   function draw() {
-    frame = 0;
+    scheduled = 0;
     const progress = travel ? clamp((window.scrollY - start) / travel) : 0;
     if (progress === previous) return;
     previous = progress;
-    // Both subjects occupy the same space. Finish the fade to the set before the case enters.
-    const ringAlpha = 1 - smooth(clamp((progress - .23) / .22));
-    const caseAlpha = smooth(clamp((progress - .45) / .33));
+    turn = clamp(progress / turnEnd);
+    const ringAlpha = 1 - smooth(clamp((progress - .61) / (turnEnd - .61)));
+    const caseAlpha = smooth(clamp((progress - turnEnd) / .20));
     panel.style.setProperty('--studio-art-alpha', ringAlpha.toFixed(3));
     panel.style.setProperty('--studio-case-alpha', caseAlpha.toFixed(3));
     panel.style.setProperty('--studio-case-offset', ((1 - caseAlpha) * 1.5).toFixed(2) + 'rem');
     panel.style.setProperty('--studio-case-tilt', ((caseAlpha - 1) * 8).toFixed(2) + 'deg');
     panel.style.setProperty('--studio-case-scale', (.94 + caseAlpha * .06).toFixed(3));
+    art.hidden = progress >= turnEnd;
     link.hidden = caseAlpha === 0;
     link.inert = caseAlpha < .5;
-    if (ringVisible !== (ringAlpha > 0)) {
-      ringVisible = ringAlpha > 0;
-      updatePlayback();
-    }
+    seekPose();
   }
+
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (!scheduled) scheduled = requestAnimationFrame(draw);
   }
+
   function measure() {
-    const top = parseFloat(getComputedStyle(panel).top);
-    travel = Number.isFinite(top) ? Math.max(0, cover.offsetHeight - panel.offsetHeight) : 0;
-    start = window.scrollY + cover.getBoundingClientRect().top - (Number.isFinite(top) ? top : 0);
+    const style = getComputedStyle(panel);
+    const pinned = style.position === 'sticky';
+    const top = pinned ? parseFloat(style.top) : (header?.offsetHeight ?? 0);
+    start = Math.max(0, window.scrollY + cover.getBoundingClientRect().top - top);
+    travel = reduced.matches ? 0 : pinned ? Math.max(0, cover.offsetHeight - panel.offsetHeight) : panel.offsetHeight;
     previous = -1;
     schedule();
+  }
+
+  cover.setAttribute('data-studio-scroll-ready', '');
+  video.addEventListener('loadedmetadata', seekPose);
+  video.addEventListener('loadeddata', decoded);
+  video.addEventListener('seeked', decoded);
+  video.addEventListener('error', () => video.removeAttribute('data-ready'));
+  document.addEventListener('visibilitychange', seekPose);
+  compact.addEventListener('change', selectMedia);
+  dataSaver.addEventListener('change', selectMedia);
+  navigator.connection?.addEventListener('change', selectMedia);
+  reduced.addEventListener('change', () => {
+    measure();
+    selectMedia();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      seekPose();
+    }).observe(panel);
   }
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
   window.addEventListener('pageshow', measure);
-  reduced.addEventListener('change', measure);
   if ('ResizeObserver' in window) {
     const observer = new ResizeObserver(measure);
     observer.observe(cover);
     observer.observe(panel);
-    observer.observe(document.querySelector('.sheet > header'));
+    if (header) observer.observe(header);
   }
   measure();
-  updatePlayback();
+  selectMedia();
 })();

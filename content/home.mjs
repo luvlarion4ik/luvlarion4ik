@@ -76,12 +76,8 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, steps, teaser
               <source media="(max-width: 700px), (max-width: 950px) and (orientation: portrait)" srcset="${asset}home-copper-loop-small.webp" width="800" height="800">
               <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
             </picture>
-            <video muted playsinline loop preload="none" tabindex="-1" data-wide="${asset}home-copper-motion.mp4" data-compact="${asset}home-copper-motion-small.mp4"></video>
+            <video muted playsinline preload="none" tabindex="-1" data-wide="${asset}home-copper-motion.mp4" data-compact="${asset}home-copper-motion-small.mp4"></video>
           </div>
-          <button class="studio-cover-toggle" type="button" hidden>
-            <span class="sr-only" data-ring-pause>${l("Приостановить вращение кольца", "Pause the ring animation")}</span>
-            <span class="sr-only" data-ring-play hidden>${l("Включить вращение кольца", "Play the ring animation")}</span>
-          </button>
           <a class="studio-cover-case" href="${home}${caseRoute(featured)}" hidden inert>
             <img data-project-cover="${esc(featured.id)}" src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">
             <div class="studio-cover-credit"><strong>${esc(featured.name)}</strong><span>${l("Открыть кейс", "Open case")} <i aria-hidden="true">↗</i></span></div>
