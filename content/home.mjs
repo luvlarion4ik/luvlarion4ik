@@ -73,7 +73,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, steps, teaser
         <div class="studio-cover-window">
           <div class="studio-cover-art" aria-hidden="true">
             <picture>
-              <source media="(max-width: 700px), (max-width: 950px) and (orientation: portrait)" srcset="${asset}home-copper-loop-small.webp">
+              <source media="(max-width: 700px), (max-width: 950px) and (orientation: portrait)" srcset="${asset}home-copper-loop-small.webp" width="800" height="800">
               <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
             </picture>
             <video muted playsinline loop preload="none" tabindex="-1" data-wide="${asset}home-copper-motion.mp4" data-compact="${asset}home-copper-motion-small.mp4"></video>
@@ -113,8 +113,8 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, steps, teaser
   const workSec = renderHomeCaseReel({ lang, home, asset, work, caseRoute });
 
   const timeline = `<section id="process" class="section wrap"><div class="sec-head"><h2>${l("Как идёт работа", "How a project runs")}</h2><p class="lede">${l("Пять шагов от первого сообщения до поддержки после сдачи. Работаем по договору.", "Five steps from your first message to support after handover. We agree the work in writing before we start.")}</p></div>
-    <div class="tl" role="tablist" aria-label="${l("Шаги работы", "Steps")}">${steps.map(([h], i) => `<button type="button" class="tl-step${i === 0 ? " on" : ""}" role="tab" aria-selected="${i === 0}"><span class="k">${i + 1}</span><b>${h}</b></button>`).join("")}</div>
-    <div class="tl-body">${steps.map(([h, text], i) => `<div class="tl-panel" role="tabpanel"${i ? " hidden" : ""}><span class="label">${l("Шаг", "Step")} ${i + 1} ${l("из", "of")} ${steps.length}</span><h3>${h}</h3><p>${text}</p></div>`).join("")}</div></section>`;
+    <div class="tl" role="tablist" aria-label="${l("Шаги работы", "Steps")}" hidden>${steps.map(([h], i) => `<button type="button" class="tl-step" role="tab" id="process-step-${i + 1}" aria-controls="process-panel-${i + 1}" aria-selected="${i === 0}"><span class="k">${i + 1}</span><b>${h}</b></button>`).join("")}</div>
+    <div class="tl-body">${steps.map(([h, text], i) => `<div class="tl-panel" id="process-panel-${i + 1}" role="tabpanel" aria-labelledby="process-step-${i + 1}" tabindex="0"><span class="label">${l("Шаг", "Step")} ${i + 1} ${l("из", "of")} ${steps.length}</span><h3>${h}</h3><p>${text}</p></div>`).join("")}</div></section>`;
 
   const bot = botLink ? `<section id="bot" class="section wrap botb">
     <figure class="botb-art" aria-hidden="true">

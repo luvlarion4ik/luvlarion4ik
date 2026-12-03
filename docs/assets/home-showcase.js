@@ -11,6 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const dataSaver = matchMedia('(prefers-reduced-data: reduce)');
   const clamp = value => Math.min(1, Math.max(0, value));
+  const smooth = value => value * value * (3 - 2 * value);
   let travel = 0;
   let start = 0;
   let frame = 0;
@@ -19,6 +20,9 @@
   let ringVisible = true;
   let userChoice;
   let failed = false;
+  const variant = () => compact.matches ? video.dataset.compact : video.dataset.wide;
+  let source = variant();
+  let resumeAt = 0;
   const poster = cover.querySelector('picture img');
   let posterReady = poster.complete;
 
@@ -35,20 +39,31 @@
       return;
     }
 
-    const source = compact.matches ? video.dataset.compact : video.dataset.wide;
     if (video.getAttribute('src') !== source) {
-      video.removeAttribute('data-ready');
       video.src = source;
     }
     if (!video.paused) return;
+    const requested = source;
     video.play()?.catch(error => {
-      if (error.name === 'AbortError') return;
+      if (requested !== source || error.name === 'AbortError') return;
       if (error.name === 'NotAllowedError') userChoice = false;
       else failed = true;
       updatePlayback();
     });
   }
-  video.addEventListener('playing', () => video.setAttribute('data-ready', ''));
+  function showFrame() {
+    if (!video.paused && !video.seeking && video.getAttribute('src') === source) {
+      video.setAttribute('data-ready', '');
+    }
+  }
+  video.addEventListener('playing', showFrame);
+  video.addEventListener('seeked', showFrame);
+  video.addEventListener('loadedmetadata', () => {
+    if (video.getAttribute('src') === source && resumeAt && video.duration > 0) {
+      video.currentTime = resumeAt % video.duration;
+      resumeAt = 0;
+    }
+  });
   if (!posterReady) {
     const startAfterPoster = () => {
       posterReady = true;
@@ -58,6 +73,7 @@
     poster.addEventListener('error', startAfterPoster, { once: true });
   }
   video.addEventListener('error', () => {
+    if (video.getAttribute('src') !== source) return;
     failed = true;
     video.removeAttribute('data-ready');
     updatePlayback();
@@ -67,7 +83,18 @@
     updatePlayback();
   });
   document.addEventListener('visibilitychange', updatePlayback);
-  compact.addEventListener('change', updatePlayback);
+  compact.addEventListener('change', () => {
+    source = variant();
+    failed = false;
+    if (video.hasAttribute('src')) {
+      if (video.readyState >= video.HAVE_METADATA) resumeAt = video.currentTime;
+      video.pause();
+      video.removeAttribute('data-ready');
+      video.removeAttribute('src');
+      video.load();
+    }
+    updatePlayback();
+  });
   function respectPreferences() {
     userChoice = undefined;
     updatePlayback();
@@ -87,19 +114,18 @@
     const progress = travel ? clamp((window.scrollY - start) / travel) : 0;
     if (progress === previous) return;
     previous = progress;
-    const reveal = clamp((progress - .23) / .55);
-    const eased = reveal * reveal * (3 - 2 * reveal);
-    panel.style.setProperty('--studio-art-alpha', (1 - eased).toFixed(3));
-    panel.style.setProperty('--studio-art-shift', (eased * 11).toFixed(2) + '%');
-    panel.style.setProperty('--studio-art-zoom', (1 + eased * .08).toFixed(3));
-    panel.style.setProperty('--studio-case-alpha', eased.toFixed(3));
-    panel.style.setProperty('--studio-case-offset', ((1 - eased) * 1.5).toFixed(2) + 'rem');
-    panel.style.setProperty('--studio-case-tilt', ((eased - 1) * 8).toFixed(2) + 'deg');
-    panel.style.setProperty('--studio-case-scale', (.94 + eased * .06).toFixed(3));
-    link.hidden = reveal === 0;
-    link.inert = reveal < .7;
-    if (ringVisible !== (reveal < .48)) {
-      ringVisible = reveal < .48;
+    // Both subjects occupy the same space. Finish the fade to the set before the case enters.
+    const ringAlpha = 1 - smooth(clamp((progress - .23) / .22));
+    const caseAlpha = smooth(clamp((progress - .45) / .33));
+    panel.style.setProperty('--studio-art-alpha', ringAlpha.toFixed(3));
+    panel.style.setProperty('--studio-case-alpha', caseAlpha.toFixed(3));
+    panel.style.setProperty('--studio-case-offset', ((1 - caseAlpha) * 1.5).toFixed(2) + 'rem');
+    panel.style.setProperty('--studio-case-tilt', ((caseAlpha - 1) * 8).toFixed(2) + 'deg');
+    panel.style.setProperty('--studio-case-scale', (.94 + caseAlpha * .06).toFixed(3));
+    link.hidden = caseAlpha === 0;
+    link.inert = caseAlpha < .5;
+    if (ringVisible !== (ringAlpha > 0)) {
+      ringVisible = ringAlpha > 0;
       updatePlayback();
     }
   }

@@ -1,6 +1,4 @@
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-
   [data-project-cover="orient-logic"] { view-transition-name: orient-logic-cover; }
   [data-project-cover="aurawatch"] { view-transition-name: aurawatch-cover; }
   [data-project-cover="kitchens"] { view-transition-name: kitchens-cover; }

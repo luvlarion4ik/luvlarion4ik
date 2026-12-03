@@ -44,11 +44,17 @@
       b.addEventListener('click', () => set(k));
       b.addEventListener('keydown', e => {
         const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-        if (!d) return; e.preventDefault();
-        const n = (steps.findIndex(x => x.classList.contains('on')) + d + steps.length) % steps.length; set(n); steps[n].focus();
+        if (!d && e.key !== 'Home' && e.key !== 'End') return;
+        e.preventDefault();
+        const n = e.key === 'Home' ? 0 : e.key === 'End' ? steps.length - 1 : (k + d + steps.length) % steps.length;
+        set(n);
+        steps[n].focus();
       });
     });
-    if (steps.length) set(0);
+    if (steps.length) {
+      set(0);
+      steps[0].closest('[role="tablist"]').hidden = false;
+    }
 
     /* Breathing: content rises in as it enters the screen, the hero drifts a little on scroll,
        loss figures count up once. Skipped entirely with prefers-reduced-motion. */
@@ -136,10 +142,10 @@
     addEventListener('scroll', () => { if (!barQueued) { barQueued = true; requestAnimationFrame(barMove); } }, { passive: true });
     barMove();
 
-    $$('form[data-brief-form]').forEach(f => f.addEventListener('submit', e => {
-      e.preventDefault();
-      const text = new FormData(f).get('brief')?.toString().trim();
-      open(f.dataset.briefForm + (text ? '?text=' + encodeURIComponent(text) : ''), '_blank', 'noopener');
-    }));
+    $('form[data-brief-form]')?.addEventListener('submit', event => {
+      const field = event.currentTarget.elements.namedItem('text');
+      field.value = field.value.trim();
+      if (!field.reportValidity()) event.preventDefault();
+    });
   });
 })();
