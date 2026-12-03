@@ -36,13 +36,7 @@
       return;
     }
 
-    if (mode === 'gallery' && scope.dataset.projectLayout !== 'list') {
-      const firstCards = [...scope.querySelectorAll('.project-card:not([hidden])')].slice(0, 2);
-      for (const [index, card] of firstCards.entries()) {
-        card.dataset.projectOpeningCover = String(index + 1);
-        staged.push(card);
-      }
-    } else if (mode === 'case' && !fromPortfolio) {
+    if (mode === 'case' && !fromPortfolio) {
       const cover = scope.querySelector('[data-project-cover]');
       if (cover) {
         cover.dataset.projectOpeningCover = '1';

@@ -42,19 +42,10 @@
     animation: project-opening-title 570ms var(--project-opening-ease) both;
   }
 
-  [data-project-opening="gallery"] .project-scene-copy h1 span + span { animation-delay: 80ms; }
-
   [data-project-opening="gallery"] .project-scene-copy p,
-  [data-project-opening] [data-project-opening-cover] .project-card-meta,
   [data-project-opening^="case"] [data-project-intro-header] :is(.intro, .aura-subtitle, .actions) {
     animation: project-opening-caption 450ms var(--project-opening-ease) 100ms both;
   }
-
-  [data-project-opening="gallery"] .project-scene-object img {
-    animation: project-opening-object 760ms var(--project-opening-ease) both;
-  }
-
-  [data-project-opening="gallery"] .project-scene-watch img { animation-delay: 115ms; }
 
   [data-project-opening="case-shared"] [data-project-intro-header] h1 { animation-delay: 105ms; }
   [data-project-opening^="case"] [data-project-intro-header] .actions { animation-delay: 180ms; }
@@ -66,20 +57,12 @@
     --project-opening-edge: 90deg;
   }
 
-  [data-project-opening] [data-project-opening-cover="2"] {
-    --project-opening-delay: 225ms;
-    --project-opening-start: -42%;
-    --project-opening-end: -101%;
-    --project-opening-edge: 270deg;
-  }
-
   [data-project-opening="case"] [data-project-opening-cover] {
     position: relative;
     overflow: clip;
     --project-opening-delay: 195ms;
   }
 
-  [data-project-opening="gallery"] [data-project-opening-cover] .project-art::after,
   [data-project-opening="case"] [data-project-opening-cover]::after {
     position: absolute;
     z-index: 1;
@@ -112,8 +95,4 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  @keyframes project-opening-object {
-    from { opacity: .42; transform: translateY(28px) scale(.96); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
 }
