@@ -59,56 +59,59 @@ const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 const swap = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4"/></svg>';
 const down = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15m-5-5 5 5 5-5"/></svg>';
 
-const threadPath = 'M658 481C632 362 861 225 1094 194 1277 169 1394 231 1389 335 1384 466 1173 620 920 654 770 673 673 591 658 481Z';
-const mobileThreadPath = 'M89 592C-20 518 169 408 507 369 813 333 1255 357 1350 439 1453 532 1205 672 877 700 536 730 216 681 89 592Z';
+const threadPath = 'M96 448C75 250 258 72 482 49C706 25 866 97 902 256C946 449 758 658 525 720C293 782 116 664 96 448Z';
 const sideThread = 'M-16 540C138 536 152 606 91 649S20 751 28 820';
 const sideThreadMobile = 'M-16 615C99 610 92 650 49 689S27 778 28 820';
 const sceneObjects = [
-  ['earbuds', 896, 672, .49],
-  ['rtx', 960, 659, .935],
+  ['mic', 'dji-mic', 403, 361, .135],
+  ['earbuds', 'airpods-pro', 365, 220, .435],
+  ['computer', 'dgx-spark', 420, 306, .595],
+  ['rtx', 'rtx', 960, 659, .88],
 ];
 const photoCredits = [
   ['MacBook Pro (16-inch, M4 Pro, Silver)', 'AzureSaturn', 'MacBook_Pro_(16-inch,_M4_Pro,_Silver).jpg', 'CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
   ['AirPods Pro 2', 'Hajoon0102', 'AirPods_Pro_(2nd_generation).jpg', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
+  ['DJI Mic Mini 2S', 'Linie29', 'DJI_Mic_Mini_2S_Mikro_Windschutz.jpg', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['NVIDIA DGX Spark', 'Daniel Lu', 'Nvidia_DGX_Spark_oblique_view_dllu.jpg', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
   ['Palit GeForce RTX 5090 GameRock', 'PantheraLeo1359531', 'Palit_GeForce_RTX_5090_Gamerock_20250530_HOF4166_RAW-Export.png', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
 ];
-
-const renderThread = (width, path, side) => `<g class="project-thread-${width}">
-  <path data-scene-track="${width}" class="project-thread-main" d="${path}"/>
-  <path class="project-thread-side" d="${side}"/>
-</g>`;
 
 function renderScene(t, asset) {
   const sceneAsset = name => esc(asset + 'project-scene-' + name + '.webp');
   return `<div class="project-scene" data-project-scene>
     <div class="project-scene-stage">
-      <div class="project-scene-art" aria-hidden="true">
-        <picture class="project-scene-sky">
-          <source media="(max-width: 700px)" srcset="${sceneAsset('sky-small')}">
-          <img src="${sceneAsset('sky')}" width="1672" height="941" alt="" decoding="async">
-        </picture>
-        <svg class="project-scene-thread" viewBox="0 0 1440 820" preserveAspectRatio="none" focusable="false">
-          <defs><linearGradient id="project-thread-color" x1="0%" x2="85%" y1="92%" y2="18%">
-            <stop stop-color="#ae806e"/><stop offset=".6" stop-color="#f6c7a6"/><stop offset="1" stop-color="#ffdec6"/>
-          </linearGradient></defs>
-          ${renderThread('wide', threadPath, sideThread)}
-          ${renderThread('narrow', mobileThreadPath, sideThreadMobile)}
-        </svg>
-        <span class="project-thread-glint" data-scene-glint></span>
-        ${sceneObjects.map(([name, width, height, offset]) => `<div class="project-scene-object project-scene-${name}" data-scene-prop="${offset}">
-          <img src="${sceneAsset(name)}" width="${width}" height="${height}" alt="" decoding="async">
-        </div>`).join('')}
-        <div class="project-scene-macbook" data-scene-macbook>
-          <img src="${sceneAsset('macbook')}" width="880" height="944" alt="" fetchpriority="high" decoding="async">
-          <div class="project-macbook-screen" data-scene-screen>
-            <img src="${esc(asset + 'work/orient-compact.webp')}" width="760" height="475" alt="" decoding="async">
-          </div>
-        </div>
-      </div>
+      <picture class="project-scene-sky" aria-hidden="true">
+        <source media="(max-width: 700px)" srcset="${sceneAsset('sky-small')}">
+        <img src="${sceneAsset('sky')}" width="1672" height="941" alt="" decoding="async">
+      </picture>
+      <svg class="project-scene-side-thread" aria-hidden="true" focusable="false" viewBox="0 0 1440 820" preserveAspectRatio="none">
+        <path class="project-thread-side project-thread-wide" d="${sideThread}"/>
+        <path class="project-thread-side project-thread-narrow" d="${sideThreadMobile}"/>
+      </svg>
       <div class="wrap project-scene-frame">
         <div class="project-scene-copy" data-project-intro-header>
           <h1><span>${esc(t.title)}</span> <span>${esc(t.motion)}</span></h1>
           <p>${esc(t.description)}</p>
+        </div>
+        <div class="project-scene-visual" aria-hidden="true">
+          <div class="project-scene-art">
+            <svg class="project-scene-thread" viewBox="0 0 1000 800" focusable="false">
+              <defs><linearGradient id="project-thread-color" x1="0%" x2="85%" y1="92%" y2="18%">
+                <stop stop-color="#ae806e"/><stop offset=".6" stop-color="#f6c7a6"/><stop offset="1" stop-color="#ffdec6"/>
+              </linearGradient></defs>
+              <path class="project-thread-main" d="${threadPath}" data-scene-track/>
+            </svg>
+            <span class="project-thread-glint" data-scene-glint></span>
+            ${sceneObjects.map(([name, file, width, height, offset]) => `<div class="project-scene-object project-scene-${name}" data-scene-prop="${offset}">
+              <img src="${sceneAsset(file)}" width="${width}" height="${height}" alt="" decoding="async">
+            </div>`).join('')}
+            <div class="project-scene-macbook" data-scene-macbook>
+              <img src="${sceneAsset('macbook')}" width="880" height="944" alt="" fetchpriority="high" decoding="async">
+              <div class="project-macbook-screen" data-scene-screen>
+                <img src="${esc(asset + 'work/orient-compact.webp')}" width="760" height="475" alt="" decoding="async">
+              </div>
+            </div>
+          </div>
         </div>
         <a class="project-scene-link" href="#${projectsCatalogId}"><span>${esc(t.seeWork)}</span> ${down}</a>
       </div>

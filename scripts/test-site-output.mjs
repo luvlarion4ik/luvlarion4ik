@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -102,6 +103,28 @@ test('the projects gallery localizes project types next to status labels', async
     for (const [index, type] of projectTypes.entries()) {
       assert(dictionary[type] && dictionary[type] !== type, `${locale}: missing translation for ${type}`);
       assert(cardsWithStatus[index][1].includes(dictionary[type]), `${locale}: ${type}`);
+    }
+  }
+});
+
+test('every portfolio locale ships the five credited device photographs', async () => {
+  const devices = [
+    ['macbook', 'AzureSaturn'],
+    ['airpods-pro', 'Hajoon0102'],
+    ['dji-mic', 'Linie29'],
+    ['dgx-spark', 'Daniel Lu'],
+    ['rtx', 'PantheraLeo1359531'],
+  ];
+  for (const locale of siteLanguages.keys()) {
+    const domain = locale === 'ru' ? 'ru' : 'en';
+    const prefix = locale === domain ? '' : locale;
+    const page = await html(domain, join(prefix, 'projects/index.html'));
+    for (const [device, photographer] of devices) {
+      const path = `assets/project-scene-${device}.webp`;
+      const file = await readFile(join(output, domain, path));
+      const version = createHash('sha256').update(file).digest('hex').slice(0, 10);
+      assert(page.includes(`src="/${path}?v=${version}"`), `${locale}: ${device}`);
+      assert(page.includes(` · ${photographer}</a>`), `${locale}: ${photographer}`);
     }
   }
 });

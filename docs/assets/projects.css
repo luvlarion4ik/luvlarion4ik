@@ -2,10 +2,13 @@
   --project-gap: clamp(1.2rem, 2.4vw, 2rem);
 }
 
+/* The copy, orbit and catalogue link each own a grid area. The whole orbit scales
+   as one 5:4 figure, including when a browser window is very tall or very short. */
 .project-scene {
   --scene-header: 3.75rem;
-  --scene-height: clamp(30rem, calc(100svh - var(--scene-header) - var(--inset)), 56rem);
-  --scene-travel: clamp(18rem, 49svh, 29rem);
+  --scene-bottom: 0px;
+  --scene-height: min(56rem, calc(100svh - var(--scene-header) - var(--scene-bottom) - var(--inset)));
+  --scene-travel: clamp(13rem, 61svh, 33rem);
   --scene-floor: #172131;
   --scene-cream: #fff5e8;
   --scene-copper: #f5ceb2;
@@ -16,12 +19,12 @@
 .project-scene-stage {
   position: relative;
   isolation: isolate;
-  height: var(--scene-height);
   overflow: clip;
 }
 
-.project-scene-art,
-.project-scene-sky {
+.project-scene-sky,
+.project-scene-stage::before,
+.project-scene-side-thread {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -40,17 +43,46 @@
   filter: saturate(.85);
 }
 
-.project-scene-art::before {
-  position: absolute;
+.project-scene-stage::before {
   z-index: 1;
-  inset: 0;
   background:
     linear-gradient(0deg, var(--scene-floor), #15203346 28%, transparent 58%),
     linear-gradient(100deg, #121c2dd4 2%, #17243b82 38%, transparent 81%);
   content: '';
 }
 
+.project-scene-frame {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-areas: '. art' 'copy art' 'link art';
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  grid-template-rows: 1fr auto 1fr;
+  column-gap: clamp(.85rem, 1.9vw, 2rem);
+  min-height: var(--scene-height);
+  padding-block: clamp(.85rem, 5.2svh, 3.25rem);
+}
+
+.project-scene-visual {
+  position: relative;
+  grid-area: art;
+  container-type: size;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.project-scene-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100%, var(--scene-height));
+  width: min(100cqw, 125cqh);
+  aspect-ratio: 5 / 4;
+  transform: translate(-50%, -50%);
+}
+
 .project-scene-thread,
+.project-scene-side-thread,
 .project-catalog-thread {
   position: absolute;
   width: 100%;
@@ -60,13 +92,10 @@
   pointer-events: none;
 }
 
-.project-scene-thread {
-  inset: 0;
-  z-index: 2;
-}
+.project-scene-thread { inset: 0; }
+.project-scene-side-thread { z-index: 2; }
 
-.project-scene-thread path,
-.project-catalog-thread path {
+:is(.project-scene-thread, .project-scene-side-thread, .project-catalog-thread) path {
   vector-effect: non-scaling-stroke;
 }
 
@@ -82,9 +111,7 @@
   opacity: .49;
 }
 
-.project-thread-narrow {
-  display: none;
-}
+.project-thread-narrow { display: none; }
 
 .project-thread-glint {
   display: none;
@@ -102,7 +129,7 @@
 .project-scene-macbook {
   position: absolute;
   transform-origin: center;
-  transform: translate(-50%, -50%) rotate(var(--rest-rotation));
+  transform: translate(-50%, -50%) rotate(var(--rest-rotation)) scale(var(--rest-scale, 1));
 }
 
 .project-scene-object {
@@ -110,7 +137,6 @@
   left: var(--rest-x);
   top: var(--rest-y);
   width: var(--object-width);
-  filter: drop-shadow(0 10px 15px #10192a6b);
 }
 
 .project-scene-object img,
@@ -120,13 +146,17 @@
   height: auto;
 }
 
+.project-scene-object img {
+  filter: drop-shadow(0 5px 6px #10192a59);
+}
+
 .project-scene-macbook {
   --rest-rotation: -5deg;
   z-index: 4;
-  left: 73%;
-  top: 52.5%;
-  width: min(49%, calc(var(--scene-height) * .71), 42rem);
-  filter: drop-shadow(0 23px 31px #10131d66);
+  left: 51.5%;
+  top: 51.5%;
+  width: 66%;
+  filter: drop-shadow(0 15px 20px #10131d66);
 }
 
 .project-macbook-screen {
@@ -148,64 +178,51 @@
   transform-origin: top left;
 }
 
+/* Rest positions follow the same path for static and reduced-motion views. */
+.project-scene-mic {
+  --rest-x: 21.69%;
+  --rest-y: 20.52%;
+  --rest-rotation: 10.6deg;
+  --rest-scale: .89;
+  --object-width: 11%;
+}
+
 .project-scene-earbuds {
-  --rest-x: 96%;
-  --rest-y: 40%;
-  --rest-rotation: -10deg;
-  --object-width: clamp(2.4rem, 6.7vw, 6rem);
-  aspect-ratio: 365 / 223;
+  --rest-x: 86.35%;
+  --rest-y: 20.93%;
+  --rest-rotation: -6.5deg;
+  --rest-scale: .92;
+  --object-width: 11.5%;
+}
+
+.project-scene-computer {
+  --rest-x: 83.09%;
+  --rest-y: 65.03%;
+  --rest-rotation: -19.2deg;
+  --rest-scale: 1.02;
+  --object-width: 20%;
+  z-index: 5;
 }
 
 .project-scene-rtx {
-  --rest-x: 49%;
-  --rest-y: 72%;
-  --rest-rotation: -5deg;
-  --object-width: clamp(5.2rem, 13.5vw, 12.5rem);
-}
-
-.project-scene-earbuds img { position: absolute; max-width: none; }
-
-.project-scene-earbuds img {
-  top: -180%;
-  left: -44%;
-  width: 350%;
-  clip-path: polygon(evenodd,
-    12.58% 46.77%, 12.81% 44.79%, 13.83% 42.81%, 15.16% 41.98%, 16.88% 41.77%,
-    18.75% 42.4%, 20.39% 43.65%, 21.25% 44.58%, 22.19% 44.27%, 23.36% 44.79%,
-    24.53% 45.73%, 25.16% 46.88%, 25.31% 48.96%, 24.92% 51.04%, 24.38% 52.19%,
-    23.28% 52.81%, 21.95% 53.02%, 20.55% 52.71%, 19.14% 52.5%, 17.11% 52.5%,
-    18.05% 56.56%, 18.75% 60.21%, 19.14% 62.4%, 18.75% 63.44%, 17.34% 64.27%,
-    16.25% 64.27%, 15.78% 63.65%, 14.92% 60.42%, 14.3% 57.4%, 13.75% 54.27%,
-    13.28% 51.56%, 12.97% 49.58%, 12.58% 48.44%, 12.58% 46.77%, 28.36% 50%,
-    28.28% 48.54%, 28.59% 47.19%, 29.38% 45.83%, 30.31% 44.9%, 31.64% 44.38%,
-    32.34% 44.69%, 33.52% 43.44%, 35.16% 42.4%, 36.95% 41.98%, 37.97% 42.29%,
-    38.98% 43.54%, 39.84% 45.63%, 40.63% 48.33%, 40.94% 50.83%, 40.55% 53.13%,
-    39.92% 55.73%, 38.91% 58.13%, 38.05% 60.62%, 37.19% 63.13%, 36.88% 64.48%,
-    35.78% 64.58%, 34.69% 63.75%, 34.45% 63.02%, 35.39% 60.42%, 36.48% 57.5%,
-    37.11% 55%, 37.19% 53.54%, 36.64% 52.71%, 35.63% 52.6%, 33.67% 52.92%,
-    32.03% 52.5%, 30.86% 53.02%, 29.77% 52.29%, 28.91% 51.35%, 28.36% 50%,
-    12.58% 46.77%
-  );
-}
-
-.project-scene-frame {
-  position: relative;
+  --rest-x: 23.05%;
+  --rest-y: 85.99%;
+  --rest-rotation: -9deg;
+  --rest-scale: 1.04;
+  --object-width: 22.5%;
   z-index: 5;
-  display: grid;
-  align-content: center;
-  height: 100%;
-  padding-block-end: 2.1rem;
-  pointer-events: none;
 }
 
 .project-scene-copy {
-  max-width: 47%;
-  pointer-events: auto;
+  grid-area: copy;
+  align-self: center;
+  min-width: 0;
+  container-type: inline-size;
 }
 
 .project-scene-copy h1 {
   margin: 0 0 .28em -.05em;
-  font-size: clamp(3.9rem, 9.1vw, 9rem);
+  font-size: clamp(2rem, min(9.1vw, 24cqw), 9rem);
   font-weight: 680;
   letter-spacing: -.071em;
   line-height: .89;
@@ -234,9 +251,8 @@
 }
 
 .project-scene-link {
-  position: absolute;
-  bottom: clamp(1.35rem, 6.3%, 3.6rem);
-  left: 0;
+  grid-area: link;
+  place-self: end start;
   display: inline-flex;
   align-items: center;
   gap: .75rem;
@@ -320,8 +336,10 @@
   line-height: 1;
 }
 
-[data-project-scene-live] {
-  min-height: calc(var(--scene-height) + var(--scene-travel));
+[data-project-scene-live]::after {
+  display: block;
+  height: var(--scene-travel);
+  content: '';
 }
 
 [data-project-scene-live] .project-scene-stage {
@@ -329,84 +347,65 @@
   top: var(--scene-header);
 }
 
-[data-project-scene-live] .project-scene-object {
-  inset: 0 auto auto 0;
+[data-project-scene-live] .project-scene-object { inset: 0 auto auto 0; }
+[data-project-scene-live] .project-thread-glint { display: block; }
+
+@media (max-width: 750px) {
+  .project-scene { --scene-header: 3.4rem; }
 }
 
-[data-project-scene-live] .project-thread-glint {
-  display: block;
+@media (max-width: 700px) {
+  .project-scene { --scene-bottom: 3.8rem; }
 }
 
-@media (max-width: 780px) and (max-aspect-ratio: 1/1) {
+@media (max-width: 52rem) and (orientation: portrait), (max-width: 30rem) and (min-height: 26rem) {
   .project-scene {
-    --scene-height: clamp(23rem, calc(100svh - var(--scene-header) - 3.35rem - var(--inset)), 44rem);
-    --scene-travel: clamp(12rem, 42svh, 20rem);
+    --scene-height: min(52rem, calc(100svh - var(--scene-header) - var(--scene-bottom) - var(--inset)));
+    --scene-travel: clamp(13rem, 48svh, 24rem);
   }
 
   .project-scene-frame {
-    align-content: start;
-    padding-block: clamp(1.65rem, 7.4vh, 3.85rem) 4.5rem;
-  }
-
-  .project-scene-copy {
-    max-width: 100%;
+    grid-template-areas: 'copy' 'art' 'link';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(9rem, 1fr) auto;
+    row-gap: clamp(.4rem, 1.25svh, 1rem);
+    padding-block: clamp(.9rem, 4.8svh, 3rem) clamp(.7rem, 2.4svh, 1.45rem);
   }
 
   .project-scene-copy h1 {
-    font-size: clamp(3.2rem, 14.8vw, 6.25rem);
+    font-size: clamp(2.4rem, min(14.8vw, 11svh), 6.25rem);
     margin-block-end: .25em;
   }
 
-  .project-scene-copy p {
-    font-size: .95rem;
-  }
+  .project-scene-visual { margin-inline: calc(-1 * min(var(--pad) * .68, 1.15rem)); }
+  .project-scene-macbook { width: 67%; }
+  .project-scene-copy p { font-size: .95rem; }
+  .project-scene-sky img { object-position: 64% 57%; }
+  .project-thread-wide { display: none; }
+  .project-thread-narrow { display: inline; }
 
-  .project-scene-sky img {
-    object-position: 64% 57%;
-  }
-
-  .project-scene-art::before {
+  .project-scene-stage::before {
     background: linear-gradient(180deg, #121c2dcf 3%, #17243b88 27%, transparent 56%, #16213180 77%, var(--scene-floor));
-  }
-
-  .project-thread-wide {
-    display: none;
-  }
-
-  .project-thread-narrow {
-    display: inline;
-  }
-
-  .project-scene-macbook {
-    left: 56%;
-    top: 62%;
-    width: min(92%, 29rem);
-  }
-
-  .project-scene-earbuds {
-    --rest-x: 92%;
-    --rest-y: 52%;
-    --object-width: clamp(2.4rem, 10.1vw, 4.4rem);
-  }
-
-  .project-scene-rtx {
-    --rest-x: 17%;
-    --rest-y: 80%;
-    --object-width: clamp(4.5rem, 21vw, 7.5rem);
-  }
-
-  .project-scene-link {
-    bottom: .9rem;
   }
 }
 
-@media (max-width: 420px) and (max-height: 620px) {
+@media (max-height: 33rem) and (orientation: landscape) {
   .project-scene-frame {
-    padding-block-start: 1.25rem;
+    grid-template-areas: 'copy art' 'link art';
+    grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+    grid-template-rows: 1fr auto;
+    row-gap: .3rem;
+    padding-block: .6rem;
   }
 
-  .project-scene-macbook {
-    width: min(82%, 25rem);
+  .project-scene-copy h1 {
+    margin-block-end: .18em;
+    font-size: clamp(1.65rem, min(8.7vw, 21.7cqw, 16svh), 5.5rem);
+  }
+
+  .project-scene-copy p {
+    font-size: .9rem;
+    line-height: 1.32;
   }
 }
 
