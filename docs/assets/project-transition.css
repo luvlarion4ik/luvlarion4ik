@@ -1,0 +1,16 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  [data-project-cover="orient-logic"] { view-transition-name: orient-logic-cover; }
+  [data-project-cover="aurawatch"] { view-transition-name: aurawatch-cover; }
+  [data-project-cover="kitchens"] { view-transition-name: kitchens-cover; }
+  [data-project-cover="modular-houses"] { view-transition-name: modular-houses-cover; }
+  [data-project-cover="3d-dom"] { view-transition-name: printed-homes-cover; }
+
+  ::view-transition-group(*) {
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+  }
+
+  ::view-transition-group(root) { animation-duration: 260ms; }
+}

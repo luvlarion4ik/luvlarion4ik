@@ -50,7 +50,7 @@ export function renderAuraCover(lang, asset) {
   const ru = lang === "ru";
   const media = asset + "aurawatch/media/";
   return `<figure class="aura-cover">
-    <div class="aura-cover-stage">
+    <div class="aura-cover-stage" data-project-cover="aurawatch">
       <div class="aura-cover-phone"><img src="${media}iphone-knowledge.png" width="720" height="1565" draggable="false" alt="${ru ? "База знаний AuraWatch на iPhone" : "The AuraWatch knowledge base on iPhone"}"></div>
       <div class="aura-cover-watch"><div class="aura-cover-case"><img src="${media}watch-home.png" width="416" height="496" draggable="false" alt="${ru ? "Главный экран Apple Watch с орбом «Матрица»" : "Apple Watch home screen with the Matrix orb"}"></div></div>
     </div>
