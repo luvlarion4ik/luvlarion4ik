@@ -14,7 +14,7 @@
 
 ## Размещение на своём сервере
 
-Русская версия живёт на devlarion.ru, английская на devlarion.com. Для локального просмотра задайте DEVLARION_RU_URL и DEVLARION_EN_URL (например http://localhost:8080/ и http://localhost:8081/) и отдавайте dist/ru и dist/en как корни сайтов. Сборщик использует эти адреса для ссылок, ресурсов, canonical, hreflang и sitemap. Исходные ресурсы лежат в docs/assets и копируются в обе сборки. Хостинг и деплой описаны в server/deploy/README.md.
+Русская версия живёт на devlarion.ru, английская на devlarion.com. Для локального просмотра задайте DEVLARION_RU_URL и DEVLARION_EN_URL (например http://localhost:8080/ и http://localhost:8081/) и отдавайте dist/ru и dist/en как корни сайтов. Сборщик использует эти адреса для ссылок, ресурсов, canonical, hreflang и sitemap. Исходные ресурсы лежат в docs/assets и копируются в обе сборки. Порядок выкладки, рабочие корни и команды отката описаны в [руководстве выпуска](../docs-guide/LAUNCH.md).
 
 На devlarion.com английский открыт в корне, испанский в `/es/`, немецкий в `/de/`, французский в `/fr/`. Словари в `content/locales/` используются при статической сборке и для сообщений форм. Чтобы проверить покрытие после изменения английского текста, запустите `DEVLARION_COLLECT_MESSAGES=/tmp/devlarion-messages.json node scripts/build.mjs --preview` и сравните список со словарями. Внешние ссылки на переведённые демо требуют публикации обоих деморепозиториев до обновления devlarion.com.
 

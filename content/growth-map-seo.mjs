@@ -94,7 +94,7 @@ export function growthMapSeoMeta(lang, route) {
   return {
     title: titles[labels](name),
     description: lang === "ru"
-      ? `${name}: в среднем ≈ ${amount} в месяц уходит с заявками без ответа. Бесплатный расчёт: где теряются клиенты и как их вернуть.`
+      ? `Пример для ниши «${name}». При заданных условиях потери от заявок без ответа составляют около ${amount} в месяц. Введите свои показатели для расчёта.`
       : `Explore a Growth Map example for ${name.toLowerCase()}. See how missed enquiries are estimated and try the calculator with your own figures.`,
   };
 }
@@ -113,7 +113,7 @@ export function renderGrowthMapSeoPage(lang, route, { home }) {
   const tools = example.boost.filter(block => !["traffic"].includes(block.stage)).slice(0, 6);
   const others = examples[labels].filter(item => item !== example).map(item => `<li><a href="${home}growth-map/${item.slug}/">${esc(titles[labels](item.niche.title[labels]).split(":")[0])}</a></li>`).join("");
   const faq = ru ? [
-    [`Откуда берутся цифры для ниши «${name}»?`, "Из средних показателей по нише: типичный чек, конверсия, доля повторных клиентов и доля заявок, которые остаются без ответа, когда их принимают в личных сообщениях или по телефону. Чтобы посчитать свой бизнес, укажите свои цифры в калькуляторе."],
+    [`Откуда берутся цифры для ниши «${name}»?`, "Для примера мы задали вымышленные значения среднего чека, конверсии, повторных обращений и доли заявок без ответа. Подставьте показатели своего бизнеса, чтобы оценить собственные потери."],
     ["Это бесплатно?", "Да. Регистрация не нужна, ответы остаются в вашем браузере. Карту можно скачать или отправить нам, если захотите разобрать её вместе."],
     ["Что делать с результатом?", "Начните с самых больших потерь: обычно это заявки, на которые не успели ответить. Их закрывают бот, онлайн-запись и уведомления менеджеру. Остальное можно добавлять по шагам."],
   ] : [
@@ -124,7 +124,7 @@ export function renderGrowthMapSeoPage(lang, route, { home }) {
   return `<article class="wrap sub gm-seo">
     <nav class="gm-seo-crumbs" aria-label="${l("Навигация", "Breadcrumbs")}"><a href="${home}growth-map/">${l("Карта роста", "Growth Map")}</a> / <span>${esc(name)}</span></nav>
     <h1>${esc(titles[labels](name).split(":")[0])}</h1>
-    <p class="intro">${l(`Пример расчёта для ниши «${esc(name)}» на средних показателях. Чтобы увидеть свои цифры, откройте калькулятор: ниша уже заполнена.`, "This example uses fictional business figures to show how the calculation works. Open the calculator to enter your own figures.")}</p>
+    <p class="intro">${l(`Расчёт для ниши «${esc(name)}» на вымышленных данных. Откройте калькулятор и замените исходные значения показателями своего бизнеса.`, "This example uses fictional business figures to show how the calculation works. Open the calculator to enter your own figures.")}</p>
     <div class="gm-seo-verdict">
       <div><p class="label">${l("Теряет в месяц", "Lost each month")}</p><p class="gm-seo-sum"${ru ? "" : ` data-region-price="${lossRubles}"`}>≈ ${money(lossRubles, lang)}</p><p>${l(`≈ ${Math.round(e.now.lostLeads)} заявок остаются без ответа`, `≈ ${Math.round(e.now.lostLeads)} enquiries go unanswered`)}</p></div>
       ${example.leaks.length ? `<div><p class="label">${l("Где уходят заявки", "Where enquiries get lost")}</p><ul>${example.leaks.map(block => `<li>${esc(local(block.title, lang))}</li>`).join("")}</ul></div>` : ""}

@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { open, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { addons, designs, hosting, plans } from '../content/start.mjs';
+import { addons, designs, hosting, orderLanguage, plans } from '../content/start.mjs';
 
 const tailBytes = 512 * 1024;
 const rowLimit = 30;
@@ -25,7 +25,7 @@ function present(order) {
     createdAt: new Date(order.createdAt).toISOString(),
     status: statuses.has(order.status) ? order.status : 'unknown',
     reviewRequired: order.reviewRequired === true || order.status === 'quote_requested',
-    lang: order.lang === 'en' ? 'en' : 'ru',
+    lang: orderLanguage(order.lang),
     plan: label(option(plans, order.plan)?.name, order.plan),
     design: label(option(designs, order.design)?.[0], order.design),
     hosting: label(option(hosting, order.hosting)?.name, order.hosting),

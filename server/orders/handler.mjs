@@ -13,7 +13,7 @@
 //   YOOKASSA_RECEIPT=on                        (send a 54-FZ receipt; needs online cash register in YooKassa)
 //   TELEGRAM_BOT_TOKEN, OWNER_CHAT_ID          (owner notifications)
 //   TELEGRAM_API_BASE=http://127.0.0.1:8088    (the server in Russia reaches Telegram through the Riga bridge)
-import { quote, plans, addons, hosting, designs } from '../../content/start.mjs';
+import { quote, orderLanguage, plans, addons, hosting, designs } from '../../content/start.mjs';
 import { marketingChannels, marketingServices, normalizeMarketing } from '../../content/package-offer.mjs';
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
@@ -22,6 +22,14 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
 const text = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const rub = value => (Math.round(value * 100) / 100).toFixed(2);
 const orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const invoiceText = {
+  ru: ['Сайт и бот, заказ', 'Спасибо! Илья свяжется с вами и уточнит детали.'],
+  en: ['Website and bot, order', 'Thank you! Ilia will contact you to confirm the details.'],
+  es: ['Sitio web y bot, pedido', 'Gracias. Ilia se pondrá en contacto contigo para confirmar los detalles.'],
+  de: ['Website und Bot, Bestellung', 'Vielen Dank! Ilia meldet sich bei Ihnen, um die Einzelheiten abzustimmen.'],
+  fr: ['Site web et bot, commande', 'Merci ! Ilia vous contactera pour confirmer les détails.'],
+};
+const invoiceDescription = order => 'Devlarion · ' + invoiceText[order.lang][0] + ' ' + order.id.slice(0, 8);
 const notificationIcons = { order: '🧾', quote: '📝', paid: '✅' };
 const responseFor = order => json({
   id: order.id,
@@ -89,7 +97,7 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
 
   async function createPayment(env, order, returnUrl) {
     const auth = 'Basic ' + btoa(env.YOOKASSA_SHOP_ID + ':' + env.YOOKASSA_SECRET_KEY);
-    const description = ('Devlarion: сайт и бот, заказ ' + order.id.slice(0, 8)).slice(0, 128);
+    const description = invoiceDescription(order);
     const body = {
       amount: { value: rub(order.once), currency: 'RUB' }, capture: true,
       confirmation: { type: 'redirect', return_url: returnUrl }, description, metadata: { orderId: order.id },
@@ -112,8 +120,8 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
     const response = await http('https://pay.xrocket.tg/tg-invoices', {
       method: 'POST', headers: { 'Rocket-Pay-Key': env.XROCKET_API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({
-        amount, currency: 'USDT', numPayments: 1, description: ('Devlarion: website and bot, order ' + order.id.slice(0, 8)).slice(0, 1000),
-        hiddenMessage: 'Thank you! Ilia will contact you to confirm the details.', payload: order.id, expiredIn: 3600,
+        amount, currency: 'USDT', numPayments: 1, description: invoiceDescription(order),
+        hiddenMessage: invoiceText[order.lang][1], payload: order.id, expiredIn: 3600,
         callbackUrl: returnUrl,
       }),
       signal: AbortSignal.timeout(10000),
@@ -205,7 +213,7 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
 
     const orderId = requestId ?? id();
     const details = {
-      lang: input.lang === 'en' ? 'en' : 'ru', design, ...priced, ...fields,
+      lang: orderLanguage(input.lang), design, ...priced, ...fields,
       ...(priced.addons.includes('smm') ? { marketing: normalizeMarketing(input.marketing) } : {}),
     };
     return serialize(orderId, async () => {
@@ -224,11 +232,11 @@ export function createOrderHandler({ store, fetch: http = fetch, now = () => Dat
         return responseFor(order);
       }
 
-      const provider = order.lang === 'en'
+      const provider = order.lang !== 'ru'
         ? env.PAYMENT_PROVIDER_EN || (env.XROCKET_API_KEY ? 'xrocket' : 'manual')
         : env.PAYMENT_PROVIDER_RU || (env.YOOKASSA_SHOP_ID ? 'yookassa' : 'manual');
       const site = allowed.includes(origin) ? origin : (allowed[0] || 'https://devlarion.ru');
-      const back = new URL('/start/', site);
+      const back = new URL(['ru', 'en'].includes(order.lang) ? '/start/' : '/' + order.lang + '/start/', site);
       back.hash = 'payment=' + orderId;
       let payment;
       try {

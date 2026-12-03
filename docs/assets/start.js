@@ -87,7 +87,12 @@
     syncLanguageLinks();
   }
 
+  const basePrices = document.querySelectorAll('[data-start-base-price]');
+  const rubleFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'RUB', currencyDisplay: 'code', maximumFractionDigits: 0 });
+  for (const price of basePrices) price.querySelector('[data-start-base-amount]').textContent = rubleFormat.format(Number(price.dataset.startBasePrice));
+
   function render() {
+    for (const price of basePrices) price.hidden = (window.devlarionRegion?.currency ?? 'RUB') === 'RUB';
     const initial = new FormData(form);
     const plan = byId(config.plans, initial.get('plan'));
     const host = byId(config.hosting, initial.get('hosting'));

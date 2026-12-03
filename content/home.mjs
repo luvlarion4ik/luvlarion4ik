@@ -36,6 +36,7 @@ function renderPackageBuilder(lang, home) {
 
   return `<form id="package-builder" class="package-builder" data-package-builder data-base-price="${packageBasePrice}" data-ready-label="${readyLabel}" data-quote-label="${quoteLabel}" data-total-label="${totalLabel}" data-fixed-label="${fixedLabel}" action="${home}start/#order" method="get" aria-labelledby="package-builder-title">
     <input type="hidden" name="plan" value="start">
+    <input type="hidden" data-package-currency disabled>
     <div class="package-builder-head">
       <div><h2 id="package-builder-title">${l("Сайт и Telegram-бот", "Website and Telegram bot")}</h2>
         <p>${l("Сайт до пяти блоков, меню бота и заявки.", "Up to five website sections, a bot menu and enquiries.")}</p></div>
@@ -62,21 +63,22 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
   const price = formatStartingPrice(packageBasePrice, lang);
   const livePrice = `<span data-region-price="${packageBasePrice}">${price}</span>`;
 
+  const previewImage = ru ? { src: "work/orient-quote.webp", width: 1080, height: 750 }
+    : { src: featured.image, width: featured.size[0], height: featured.size[1] };
   const heroPreview = `
     <a class="hero-stage" href="${home}${caseRoute(featured)}" aria-labelledby="featured-case-domain featured-case-caption">
-      <div class="hero-browser"><span id="featured-case-domain">${l("orientlogic.ru", featured.name)}</span><img src="${asset + featured.image}" width="${featured.size[0]}" height="${featured.size[1]}" alt="" fetchpriority="high"></div>
-      ${ru ? `<img class="hero-phone" src="${asset + featured.mobile}" width="390" height="844" alt="">` : ""}
+      <div class="hero-browser"><span id="featured-case-domain">${l("orientlogic.ru", featured.name)}</span><img src="${asset + previewImage.src}" width="${previewImage.width}" height="${previewImage.height}" alt="" fetchpriority="high"></div>
     </a>
     <p class="hero-caption"><span id="featured-case-caption">${l("Orient Logic: расчёт доставки на сайте, заявки в CRM и личный кабинет клиента", "Orient Logic freight quote form, shown in a localized preview")}</span><a href="${home}${caseRoute(featured)}">${l("Как это сделано", "How it was built")} →</a></p>`;
-  const heroCopy = `<div class="${ru ? "wrap " : ""}hero-copy2">
+  const heroCopy = `<div class="hero-copy2">
       <h1>${l("Сайты и боты, которые приносят заявки", "Websites and Telegram bots for small businesses")}</h1>
-      <div><p class="intro">${l(`Клиент находит вас, оставляет заявку, а вы сразу видите её в Telegram. Начните с готового сайта и бота за ${livePrice} или посчитайте бесплатно, сколько заявок вы теряете сейчас.`, "Show your services and take enquiries on your site. The Telegram bot forwards each request to your team so you can follow up.")}</p>
-        <div class="actions"><a class="button" href="#package" data-goal="hero_package"><span>${l(`Сайт и бот за ${livePrice}`, "Website and bot package")}</span></a><a class="ghost" href="${home}growth-map/" data-goal="hero_growth_map">${l("Сколько я теряю? Бесплатно", "Estimate missed enquiries")}</a></div>
+      <div><p class="intro">${l("Покажите на сайте услуги и цены. Когда клиент оставит заявку, бот пришлёт её вам в Telegram.", "Show your services and take enquiries on your site. The Telegram bot forwards each request to your team so you can follow up.")}</p>
+        <div class="actions"><a class="button" href="${home}start/#order" data-goal="hero_package"><span>${l(`Сайт и бот за ${livePrice}`, "Website and bot package")}</span></a><a class="ghost" href="${home}growth-map/" data-goal="hero_growth_map">${l("Сколько я теряю? Бесплатно", "Estimate missed enquiries")}</a></div>
         <ul class="hero-trust">${ru ? "<li>Запуск за 1–3 рабочих дня</li>" : ""}<li>${l("Работаем по договору", "Written contract")}</li><li>${l("2 месяца поддержки включены", "Two months of support for delivered work")}</li></ul>${ru ? "" : `<p class="byline"><a class="underlined" href="${home}#contact">Email or message Ilia</a></p>`}</div>
     </div>`;
-  const hero = `<section class="hero2${ru ? "" : " hero2--international"}" id="top">
+  const hero = `<section class="hero2" id="top">
     <div class="wrap"><div class="giant" aria-hidden="true"><span>Devlarion</span></div></div>
-    ${ru ? heroPreview + heroCopy : `<div class="wrap hero-layout">${heroCopy}<div class="hero-preview">${heroPreview}</div></div>`}
+    <div class="wrap hero-layout">${heroCopy}<div class="hero-preview">${heroPreview}</div></div>
   </section>`;
 
   const pack = `<section id="package" class="section wrap pk">
@@ -107,7 +109,7 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
     <div class="gmt-copy">
       <p class="eyebrow">${l("Карта роста · бесплатно", "Growth Map · free")}</p>
       <h2>${l("Сколько денег вы теряете на заявках без ответа?", "How much money do unanswered enquiries cost you?")}</h2>
-      <p class="lede">${l("Ответьте на пару вопросов о бизнесе. За 3 минуты Карта роста посчитает потери в рублях и покажет, что их закроет и когда окупится. Без регистрации.", "Enter a few details to estimate what missed enquiries might cost and see where you could improve the process. No sign-up. The figures shown here are illustrative monthly scenarios.")}</p>
+      <p class="lede">${l("Ответьте на пару вопросов о бизнесе. За 3 минуты Карта роста посчитает потери в рублях и покажет, что их закроет и когда окупится. В примерах ниже использованы вымышленные данные. Для своего расчёта подставьте показатели бизнеса.", "Enter a few details to estimate what missed enquiries might cost and see where you could improve the process. No sign-up. The figures shown here are illustrative monthly scenarios.")}</p>
       <div class="actions"><a class="button" href="${home}growth-map/" data-goal="home_growth_map">${l("Оценить потери на заявках", "Estimate missed enquiries")}</a>${botLink ? `<a class="ghost" href="${botLink}" data-goal="home_growth_bot">${l("Спросить в Telegram-боте", "Ask the Telegram bot")}</a>` : ""}</div>
     </div>
     <ul class="gmt-examples">${teaser.map(item => `<li><a href="${home}${item.route}"><span>${esc(item.name)}</span><b data-region-price="${item.rubles}">≈ ${item.money}</b><small>${l("в месяц", "a month")}</small></a></li>`).join("")}</ul>
@@ -115,10 +117,10 @@ export function renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps,
 
   const clients = work.filter(p => !p.concept).length, demos = work.length - clients;
   const projectId = project => project.id === "orient-logic" ? "orient-logic" : `work-case-${esc(project.id)}`;
-  const workCards = work.map((p, i) => `<a class="sl${i === 0 ? " on" : ""}" id="${projectId(p)}" href="${home + caseRoute(p)}" aria-labelledby="work-name-${esc(p.id)}">
+  const workCards = work.map((p, i) => `<a class="sl${i === 0 ? " on" : ""}" id="${projectId(p)}" href="${home + caseRoute(p)}">
       <img class="sl-img" src="${asset + p.image}" width="${p.size[0]}" height="${p.size[1]}" alt="${esc(p.alt)}" loading="lazy" decoding="async">
       <div class="sl-cap"><div><div class="sl-meta"><small>${esc(p.type)}</small>${p.concept ? `<span class="demo-badge">${l("Демо", "Demo")}</span>` : ""}</div>
-      <h3 id="work-name-${esc(p.id)}">${esc(p.name)}</h3><p>${esc(p.result)}</p></div><span class="go" aria-hidden="true">${l("Открыть кейс", "Open case")} ${icons.diagonal}</span></div></a>`).join("");
+      <h3 id="work-name-${esc(p.id)}">${esc(p.name)}</h3><p>${esc(p.result)}</p></div><span class="go">${l("Открыть кейс", "Open case")} ${icons.diagonal}</span></div></a>`).join("");
   const workChoices = work.map((p, i) => `<button class="sl-choice" type="button" aria-controls="${projectId(p)}" aria-pressed="${i === 0}"><strong>${esc(p.name)}</strong><small>${esc(p.type)}</small></button>`).join("");
   const workSec = `<section id="work" class="section wrap" aria-labelledby="work-title"><div class="sec-head"><div><h2 id="work-title">${l("Работы", "Work")}</h2><p class="lede" style="margin-top:.8rem">${l(`${clients} клиентских проекта и ${demos} демонстрационных.`, `${clients} client projects and ${demos} demos.`)}</p></div>
     <div class="sl-ctrl"><span id="slcount" aria-live="polite" aria-atomic="true">1 ${l("из", "of")} ${work.length}</span><button class="round" id="slprev" aria-label="${l("Предыдущий кейс", "Previous case")}" type="button">${arrow("M15 6l-6 6 6 6")}</button><button class="round" id="slnext" aria-label="${l("Следующий кейс", "Next case")}" type="button">${arrow("M9 6l6 6-6 6")}</button></div></div>

@@ -6,7 +6,8 @@ const window = {};
 runInNewContext(readFileSync(new URL('../docs/assets/growth-map/gm-copy.js', import.meta.url), 'utf8'), { window });
 runInNewContext(readFileSync(new URL('../docs/assets/growth-map/gm-icons.js', import.meta.url), 'utf8'), { window });
 runInNewContext(readFileSync(new URL('../docs/assets/growth-map/gm-catalog.js', import.meta.url), 'utf8'), { window });
-const { copy, icons: gmIcons } = window.DevlarionGM;
+runInNewContext(readFileSync(new URL('../docs/assets/growth-map/gm-panel.js', import.meta.url), 'utf8'), { window });
+const { copy, icons: gmIcons, renderChooser } = window.DevlarionGM;
 export const growthMapText = (lang, key) => copy[lang][key];
 export function growthMapEnglishMessages() {
   const messages = new Set(Object.values(copy.en));
@@ -89,7 +90,7 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
         <li>${gi('shield')}${t('trust.local')}</li><li>${gi('clock')}${t('trust.time')}</li>
       </ul>
     </div>
-    <div class="wrap gm-app ym-hide-content" data-gm-app data-gm-logo="${esc(logo)}" data-telegram="${esc(tg)}" data-portal="${home}cabinet/" data-phase="choose" hidden>
+    <div class="wrap gm-app ym-hide-content" data-gm-app data-gm-logo="${esc(logo)}" data-telegram="${esc(tg)}" data-portal="${home}cabinet/" data-phase="choose" inert>
       <section class="gm-verdict" data-gm-verdict hidden aria-live="polite"></section>
       <div class="gm-workbench">
         <div class="gm-main">
@@ -124,7 +125,7 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
           <div class="gm-scene">
             <div class="gm-stage" data-gm-stage tabindex="0" role="application" aria-label="${t('intro.eyebrow')}" aria-describedby="gm-keyboard-help"></div>
             <p class="gm-sr" id="gm-keyboard-help">${t('canvas.keys')}</p>
-            <div class="gm-overlay" data-gm-overlay></div>
+            <div class="gm-overlay" data-gm-overlay>${renderChooser(t, gi)}</div>
             <ul class="gm-legend" aria-hidden="true">
               <li data-kind="flow">${t('legend.flow')}</li><li data-kind="loss">${t('legend.loss')}</li><li data-kind="loop">${t('legend.loop')}</li>
             </ul>

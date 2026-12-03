@@ -16,6 +16,7 @@
 .gm-intro-steps li { display: inline-flex; gap: .5rem; align-items: baseline; }
 .gm-intro-steps li::before { content: ''; width: .36rem; height: .36rem; background: var(--accent); border-radius: 50%; flex: none; align-self: center; }
 .gm-app { position: relative; width: min(1500px, 94%); margin-bottom: 2rem; }
+@media (scripting: none) { .gm-app[inert] { display: none; } }
 .gm-app [hidden] { display: none !important; }
 .gm-workbench { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: calc(100dvh - 72px); min-height: 640px; border: 1px solid var(--rule); border-radius: .9rem; background: var(--surface); }
 .gm-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -619,7 +620,7 @@
 .gm-variants button[aria-pressed="true"][data-gm-variant="boost"] { box-shadow: none; }
 .gm-variants small, .gm-progress-step small { font-family: inherit; letter-spacing: 0; text-transform: none; }
 .gm-variants small { font-size: .62rem; font-weight: 700; color: var(--accent); }
-.gm-variants button[aria-pressed="true"] small { color: color-mix(in srgb, var(--accent) 70%, var(--paper)); }
+.gm-variants button[aria-pressed="true"] small { color: inherit; }
 .gm-toolbar-cta { display: none; min-height: 36px; padding: .4rem .95rem; font-size: .84rem; white-space: nowrap; }
 .gm-app[data-phase="map"] .gm-toolbar-cta { display: inline-flex; }
 .gm-tools button[aria-pressed="true"][data-gm-action="panel"] { background: transparent; box-shadow: none; color: var(--sub); }

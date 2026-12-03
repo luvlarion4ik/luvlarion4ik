@@ -6,6 +6,12 @@ export const publicLanguages = {
   de: { label: 'Deutsch', menuLabel: 'Sprache der Website', openGraph: 'de_DE' },
   fr: { label: 'Français', menuLabel: 'Langue du site', openGraph: 'fr_FR' },
 };
+const openGraphLocales = { ru: 'ru_RU', ...Object.fromEntries(Object.entries(publicLanguages).map(([code, language]) => [code, language.openGraph])) };
+export function openGraphLocaleTags(lang) {
+  return Object.entries(openGraphLocales).map(([code, locale]) =>
+    `<meta property="og:locale${code === lang ? '' : ':alternate'}" content="${locale}">`).join('');
+}
+
 export const translatedLanguages = Object.keys(publicLanguages).filter(lang => lang !== 'en');
 
 export function localizeExampleImages(html, lang, examples) {
@@ -100,6 +106,23 @@ export function localizePage(html, { bases, routes, route, lang, demos = [], wor
   function link(href) {
     if (!/^https?:\/\//i.test(href)) return href;
     const url = new URL(href);
+    if (url.origin === 'https://t.me' && url.searchParams.has('text')) {
+      const draft = url.searchParams.get('text');
+      const projectIntro = 'Hello! I’d like to discuss a project.';
+      const solution = draft.match(/^(I’d like to (?:ask about|discuss launching)) «(.+)» (\[sol_[a-z0-9_]+\])$/u);
+      let localized;
+      if (draft.startsWith(projectIntro + ' ') && draft.endsWith('.')) {
+        const choices = draft.slice(projectIntro.length + 1, -1).split(' · ');
+        localized = translate(projectIntro) + ' ' + choices.map(translate).join(' · ') + '.';
+      } else if (solution) {
+        localized = translate(solution[1]) + ' «' + translate(solution[2]) + '» ' + solution[3];
+      } else {
+        localized = translate(draft);
+      }
+      if (localized === draft) return href;
+      url.searchParams.set('text', localized);
+      return url.href;
+    }
     if (url.origin !== en.origin || !url.pathname.startsWith(en.pathname)) return href;
     const route = url.pathname.slice(en.pathname.length);
     if (!routes.has(route)) return href;
@@ -117,7 +140,7 @@ export function localizePage(html, { bases, routes, route, lang, demos = [], wor
     return copyFields.has(field) ? translate(value) : value;
   }
 
-  return html.replace(languageMenu(bases, route, 'en'), languageMenu(bases, route, lang)).replace(htmlParts, token => {
+  return html.replace(openGraphLocaleTags('en'), openGraphLocaleTags(lang)).replace(languageMenu(bases, route, 'en'), languageMenu(bases, route, lang)).replace(htmlParts, token => {
     if (!token.startsWith('<')) {
       if (languageLabel) return token;
       const decoded = decodeHtml(token);
@@ -130,6 +153,7 @@ export function localizePage(html, { bases, routes, route, lang, demos = [], wor
       const end = token.indexOf('>');
       const schema = token.slice(0, end).includes('application/ld+json');
       const value = JSON.parse(token.slice(end + 1, token.lastIndexOf('</script')));
+      if (token.slice(0, end).includes('data-start-config')) value.lang = lang;
       return token.slice(0, end + 1) + JSON.stringify(data(value, '', schema)).replaceAll('<', '\\u003c') + '</script>';
     }
     if (/^<html\s/i.test(token)) return token.replace(/lang="en"/, 'lang="' + lang + '"');

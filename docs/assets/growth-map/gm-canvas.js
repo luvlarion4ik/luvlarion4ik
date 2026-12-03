@@ -434,7 +434,7 @@
     }
 
     function makeList() {
-      listView.replaceChildren();
+      listView.replaceChildren(html('h2', 'gm-sr', t('canvas.label')));
       for (const key of stages) {
         const stageNodes = nodes.filter(node => stageOf(node) === key).sort((a, b) => a.y - b.y);
         if (!stageNodes.length) continue;
