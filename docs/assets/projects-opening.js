@@ -1,4 +1,18 @@
 (() => {
+  const sheet = document.querySelector('link[data-portfolio-routes]');
+  if (sheet && window.navigation) {
+    const home = new URL(document.querySelector('header .wordmark').href);
+    const paths = new Set([home.pathname, ...sheet.dataset.portfolioRoutes.split(' ').map(route => new URL(route, home).pathname)]);
+
+    // Both documents must opt in before Chrome captures a navigation snapshot.
+    window.navigation.addEventListener('navigate', ({ destination }) => {
+      if (destination.sameDocument) return;
+      const next = new URL(destination.url);
+      sheet.disabled = next.origin !== home.origin || !paths.has(next.pathname);
+    });
+    window.addEventListener('pageshow', () => { sheet.disabled = false; });
+  }
+
   const scope = document.querySelector('[data-project-intro]');
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const navigation = performance.getEntriesByType('navigation')[0];
