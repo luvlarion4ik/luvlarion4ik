@@ -50,7 +50,7 @@ const versionedAssets = await Promise.all([
   "brand/logo-horizontal-copper-light.svg", "brand/logo-horizontal-copper.svg", "brand/og-ru.png", "brand/og-en.png",
   "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg", "growth-map/growth-flow.svg",
   "aurawatch/gallery.js", "aurawatch/orb.js",
-  "projects.js", "project-transition.css", "orient-flow.css",
+  "projects.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
   "exchange-rates.json", "compute.css", "growth-map/growth-map.css", "growth-map/gm-locations.css", ...growthMapAssets,
 ].map(async name => {
   const bytes = await readFile(new URL("docs/assets/" + name, root));
@@ -344,9 +344,9 @@ for(const lang of ["ru","en"]){
    const supportingShot = gallery ? `<figure class="case-gallery-frame">${pic(gallery.image,gallery.alt,gallery.size)}<figcaption>${l("Галерея и переход в MAX","Gallery and MAX entry point")}</figcaption></figure>` : "";
    const idx = work.indexOf(project), next = work[(idx + 1) % work.length];
    const stackList = Object.values(project.stack ?? {}).flat().slice(0, 6);
-   return [caseRoute(project), `<article class="wrap sub case-detail" data-cv="3">
+   return [caseRoute(project), `<article class="wrap sub case-detail" data-cv="3" data-project-intro="case">
      <nav class="cd-back" aria-label="${l("Навигация","Navigation")}"><a href="${projectsUrl}">${l("← Все проекты","← All projects")}</a><span>${idx + 1} / ${work.length}</span></nav>
-     <div class="cd-head">
+     <div class="cd-head" data-project-intro-header>
        <div class="cd-kicker"><small>${esc(project.type)}</small> ${demoBadge(project)}</div>
        <h1>${esc(project.name)}</h1><p class="intro">${esc(project.result)}</p>
        ${project.demoNote ? `<p class="demo-note">${esc(project.demoNote)}</p>` : ""}
@@ -513,6 +513,7 @@ for(const lang of ["ru","en"]){
    ...(isProjects || isAura || caseProject ? [`<link rel="stylesheet" href="${asset}project-transition.css">`] : []),
    ...(caseProject?.id === "orient-logic" ? [`<link rel="stylesheet" href="${asset}orient-flow.css">`] : []),
    ...(isProjects ? [`<script defer src="${asset}projects.js"></script>`] : []),
+   ...(isProjects || isAura || caseProject ? [`<script defer src="${asset}projects-opening.js"></script>`] : []),
  ].join("");
  const noindex = noindexRoutes.has(route);
  const styleGroup = !route ? "home" : isProjects ? "projects" : isAura ? "aurawatch" : caseProject || route === "links/" ? "case" :

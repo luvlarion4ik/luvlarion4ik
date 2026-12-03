@@ -97,8 +97,8 @@ export function renderProjects(lang, home, asset) {
     ...demos.map(project => ({ ...project, category: 'demo', label: t.demo })),
   ];
 
-  return `<div class="wrap projects">
-    <div class="projects-heading">
+  return `<div class="wrap projects" data-project-intro="gallery">
+    <div class="projects-heading" data-project-intro-header>
       <h1><span>${esc(t.title)}</span></h1>
       <p>${esc(t.description)}</p>
     </div>

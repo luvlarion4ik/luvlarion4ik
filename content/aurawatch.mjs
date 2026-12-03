@@ -70,10 +70,10 @@ const stack = {
 
 export function renderAuraCase(lang, { asset, beta, contact, share, back = '' }) {
   const t = auraCopy[lang];
-  return `<article class="wrap sub case-detail aura-case">
+  return `<article class="wrap sub case-detail aura-case" data-project-intro="case">
     ${back}
     <div class="aura-lead">
-      <div class="aura-lead-copy">
+      <div class="aura-lead-copy" data-project-intro-header>
         <small>${esc(t.eyebrow)}</small>
         <h1>AuraWatch</h1>
         <p class="aura-subtitle">${esc(t.subtitle)}</p>
