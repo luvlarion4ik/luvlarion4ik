@@ -31,6 +31,14 @@
     form.querySelector('button[type="submit"]').before(captcha);
     captcha.hidden = false;
 
+    const nameCaptcha = () => {
+      for (const frame of captcha.querySelectorAll('iframe:not([title]), iframe[title=""]')) {
+        frame.title = 'Проверка безопасности';
+      }
+    };
+    new MutationObserver(nameCaptcha).observe(captcha, { subtree: true, childList: true });
+    nameCaptcha();
+
     function initCaptcha() {
       retry.hidden = true;
       captchaStatus.textContent = 'Загружаем проверку…';

@@ -59,7 +59,7 @@
         h('span', { class: 'ac-status', 'data-tone': tone, text: status })),
       h('div', { class: 'ad-order-details' },
         h('dl', { class: 'ad-order-fields' },
-          orderField('Язык заявки', order.lang === 'en' ? 'EN' : 'RU'),
+          orderField('Язык заявки', order.lang.toUpperCase()),
           orderField('Дизайн', order.design),
           orderField('Хостинг', order.hosting),
           orderField('Дополнения', order.addons.join(', ')),

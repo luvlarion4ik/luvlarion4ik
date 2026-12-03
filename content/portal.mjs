@@ -32,11 +32,13 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
     target.searchParams.set(key, value);
     return esc(target.href);
   };
+  const russianAccount = open && new URL(url).hostname === 'devlarion.ru';
+  const accountLanguage = russianAccount ? ' hreflang="ru"' : '';
   const authLink = mode => portalUrlWith('mode', mode);
   const resetUrl = open ? authLink('reset') : '';
   const studioUrl = open ? portalUrlWith('studio', '1') : studio;
   const actions = `<div class="actions">${portalLoginLink(lang, portal, tg)}
-    ${open ? `<a class="ghost" href="${authLink('register')}" data-goal="portal_register">${l('Создать аккаунт', 'Create an account')}</a>` : ''}
+    ${open ? `<a class="ghost" href="${authLink('register')}" data-goal="portal_register"${accountLanguage}>${l('Создать аккаунт', russianAccount ? 'Create an account (Russian)' : 'Create an account')}</a>` : ''}
     <a class="ghost" href="#portal-demo">${l('Открыть демо', 'Open the demo')}</a>
     ${ru ? '' : `<a class="underlined" href="mailto:${esc(contacts.email)}">Email for portal help</a>`}
   </div>`;
@@ -312,7 +314,7 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
       : l('Пока доступно демо. Запросите доступ, чтобы узнать об открытии регистрации.', 'You can try the demo now. Request access to hear when registration opens.')],
     ...(open ? [[l('Как восстановить пароль?', 'How do I reset my password?'),
       l(`Откройте <a href="${resetUrl}">восстановление доступа</a>, получите одноразовый код в привязанном Telegram и задайте новый пароль.`,
-        `Open <a href="${resetUrl}">account recovery</a>, get a one-time code in your linked Telegram account and set a new password.`)]] : []),
+        `Open <a href="${resetUrl}"${accountLanguage}>${russianAccount ? 'account recovery (Russian)' : 'account recovery'}</a>, get a one-time code in your linked Telegram account and set a new password.`)]] : []),
     [l('Нужно ли регистрироваться, чтобы получить смету?', 'Do I need an account to get a quote?'), l('Нет. Расчёт и заявку можно отправить в Telegram без кабинета. Кабинет нужен, чтобы вести проект, версии, счета и поддержку в одном месте.', 'No. You can send an estimate and request through Telegram without the portal. The portal is for running the project, versions, invoices and support in one place.')],
     [l('Как проект появляется в кабинете?', 'How does a project appear in the portal?'), l('Менеджер подключит проект к аккаунту после согласования заявки и договора. Тогда станут доступны версии и счета.', 'A manager links the project to your account after you agree on the brief and contract. Versions and invoices then become available.')],
     [l('Как работает согласование версий?', 'How does version approval work?'), l('Открываете конкретную версию со ссылкой на репозиторий и нажимаете «Принять» или «Запросить правки». Для правок нужен комментарий. Решение остаётся в истории с автором и временем.', 'You open a specific version with its repository link and choose Approve or Request changes. Changes need a comment. The decision stays on record with its author and time.')],
@@ -326,10 +328,10 @@ export function renderPortalPage(lang, { home, tg, icons, portal, referral, stud
         ${actions}
         <div class="pt-account-help">
           <a class="pt-link" href="${portalBotLink(lang)}" data-goal="bot">${l('Бот Devlarion', 'Devlarion bot')}</a>
-          <a class="pt-link" href="${studioUrl}">${l('Открыть DevLarion Studio', 'Open DevLarion Studio')}</a>
+          <a class="pt-link" href="${studioUrl}"${accountLanguage}>${l('Открыть DevLarion Studio', russianAccount ? 'Open DevLarion Studio (Russian)' : 'Open DevLarion Studio')}</a>
           <a class="pt-link" href="${esc(tg)}">${l('Написать команде', 'Message the team')}</a>
           ${open ? '' : `<p class="pt-status">${l('Регистрация пока закрыта.', 'Registration has not opened yet.')}</p>`}
-          ${open ? `<a class="pt-link" href="${resetUrl}">${l('Забыли пароль?', 'Forgot your password?')}</a>` : ''}
+          ${open ? `<a class="pt-link" href="${resetUrl}"${accountLanguage}>${l('Забыли пароль?', russianAccount ? 'Reset your password (Russian)' : 'Forgot your password?')}</a>` : ''}
         </div>
       </div>
     </section>

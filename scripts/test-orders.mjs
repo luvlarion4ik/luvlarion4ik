@@ -138,6 +138,57 @@ test('foreign customers get an xRocket USDT invoice and the webhook re-reads it 
   assert.equal(rows.filter(row => row.id === 'order-1').reduce((a, r) => ({ ...a, ...r }), {}).status, 'paid');
 });
 
+test('provider invoices and return routes follow every storefront language', async () => {
+  const orderId = '09755919-5181-4f66-94e3-71eab5d80000';
+  const cases = [
+    ['ru', 'https://devlarion.ru', '/start/', 'Сайт и бот', 'Спасибо'],
+    ['en', 'https://devlarion.com', '/start/', 'Website and bot', 'Thank you'],
+    ['es', 'https://devlarion.com', '/es/start/', 'Sitio web y bot', 'Gracias'],
+    ['de', 'https://devlarion.com', '/de/start/', 'Website und Bot', 'Vielen Dank'],
+    ['fr', 'https://devlarion.com', '/fr/start/', 'Site web et bot', 'Merci'],
+  ];
+  for (const [lang, origin, path, description, thanks] of cases) {
+    for (const provider of ['xrocket', 'yookassa']) {
+      const orders = [];
+      let invoice;
+      const store = {
+        async get() { return orders[0]; },
+        async add(order) { orders.push(order); },
+        async update(_, patch) { Object.assign(orders[0], patch); },
+      };
+      const handle = createOrderHandler({ store, id: () => orderId, fetch: async (url, init) => {
+        invoice = JSON.parse(init.body);
+        return Response.json(provider === 'xrocket'
+          ? { success: true, data: { id: 12, link: 'https://example.test/crypto' } }
+          : { id: '12', confirmation: { confirmation_url: 'https://example.test/card' } });
+      } });
+      const env = {
+        ALLOWED_ORIGINS: origin, XROCKET_API_KEY: 'test', RUB_PER_USD: '80',
+        YOOKASSA_SHOP_ID: 'test', YOOKASSA_SECRET_KEY: 'test',
+        [lang === 'ru' ? 'PAYMENT_PROVIDER_RU' : 'PAYMENT_PROVIDER_EN']: provider,
+      };
+      const result = await handle(new Request(origin + '/api/order', {
+        method: 'POST', headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ ...valid, lang }),
+      }), env);
+      assert.equal((await result.json()).status, 'awaiting_payment');
+      assert.equal(orders[0].lang, lang);
+      assert.equal(orders[0].once, 17980);
+      assert.equal(orders[0].monthly, 1490);
+      assert.ok(invoice.description.includes(description));
+      assert.equal(invoice.callbackUrl ?? invoice.confirmation.return_url, origin + path + '#payment=' + orderId);
+      if (provider === 'xrocket') {
+        assert.equal(invoice.amount, 224.75);
+        assert.ok(invoice.hiddenMessage.includes(thanks));
+      } else {
+        assert.deepEqual(invoice.amount, { value: '17980.00', currency: 'RUB' });
+      }
+      const status = await handle(new Request(origin + '/api/order?status=' + orderId), env);
+      assert.deepEqual(await status.json(), { status: 'awaiting_payment' });
+    }
+  }
+});
+
 test('a concurrent retry retains one order and one payment link', async () => {
   const { rows, calls, send } = setup({ YOOKASSA_SHOP_ID: 's', YOOKASSA_SECRET_KEY: 'k' });
   const order = { ...valid, requestId: 'c6cc711f-e02d-4fab-8e24-1723e85cfda0' };

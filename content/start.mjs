@@ -4,6 +4,9 @@ import { esc, formatStartingPrice } from "./site.mjs";
 import { contacts } from "./work.mjs";
 import { builderAddons, marketingChannels, marketingServices, packageBasePrice } from "./package-offer.mjs";
 
+const orderLanguages = ["ru", "en", "es", "de", "fr"];
+export const orderLanguage = value => orderLanguages.includes(value) ? value : "ru";
+
 export const plans = [
   {
     id: "start", price: packageBasePrice, days: "1–3",
@@ -16,7 +19,7 @@ export const plans = [
     en: { name: "Business", who: "Salons, studios, shops and service companies", items: ["A website up to 5 pages: services, prices, examples, contacts", "A Telegram bot with booking or a catalogue", "A MAX bot with the same flows", "Enquiries in a spreadsheet or CRM", "Yandex Metrica with goals", "3 rounds of edits"] },
   },
   {
-    id: "company", price: null, days: null,
+    id: "company", price: null, startingPrice: 75000, days: null,
     ru: { name: "Компания", who: "Компаниям с несколькими отделами и интеграциями", items: ["Индивидуальный дизайн и структура", "Интеграции с 1С, CRM, складом и оплатой", "ИИ-ассистент на ваших данных", "Личный кабинет клиента", "Договор, NDA и закрывающие документы"] },
     en: { name: "Company", who: "Companies with several teams and integrations", items: ["Bespoke design and structure", "Integrations with 1C, CRM, stock and payments", "An AI assistant on your data", "A client portal", "Contract, NDA and closing documents"] },
   },
@@ -71,7 +74,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
   const hero = `<section class="st-hero wrap">
     <div class="st-hero-copy">
       <p class="eyebrow">${l("Для малого бизнеса и самозанятых", "For small businesses and freelancers")}</p>
-      <h1>${l(`Сайт и Telegram-бот за ${money(start.price)}: максимум заявок за минимальные деньги`, `A website and Telegram bot for ${money(start.price)}: the most enquiries for the least money`)}</h1>
+      <h1>${l(`Сайт и Telegram-бот за ${money(start.price)}`, `A website and Telegram bot for ${money(start.price)}`)}</h1>
       <p class="intro">${l("Для тех, кто хочет сразу получить результат и не переплачивать. Клиент открывает сайт, нажимает «Записаться» и попадает в бота. Бот принимает заявку круглосуточно и тут же присылает её вам в Telegram. Запуск за 1–3 рабочих дня.", "For anyone who wants results right away without overpaying. A customer opens the site, taps Book and lands in the bot. The bot takes the enquiry around the clock and sends it to you in Telegram straight away. Live in 1–3 working days.")}</p>
       <ul class="hero-trust"><li>${l("Отдельно сайт и бот стоят от", "Built separately: from")} <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span></li><li>${l("Сайт, бот и домен — ваши", "The site, bot and domain are yours")}</li><li>${l("2 раунда правок включены", "2 rounds of edits included")}</li></ul>
       <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build your order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
@@ -93,7 +96,8 @@ export function renderStartPage(lang, { home, tg, studio }) {
   const planCards = `<section id="plans" class="section wrap"><div class="sec-head"><h2>${l("Тарифы", "Plans")}</h2><p class="lede">${l("Небольшим компаниям хватит «Старта». Если нужны запись, MAX и CRM, берите «Бизнес». Для задач крупнее соберём проект под вас.", "Start covers most small businesses. Choose Business for booking, MAX and a CRM. For bigger needs we scope a project with you.")}</p></div>
     <div class="st-plans">${plans.map(p => `<article class="st-plan">
       <h3>${p[lang].name}</h3><p class="st-who">${p[lang].who}</p>
-      <p class="st-price">${p.price === null ? l("от 75 000 ₽", "from 75,000 ₽") : money(p.price)}</p>
+      <p class="st-price">${p.price === null ? l("от ", "Starting at ") : ""}${money(p.price ?? p.startingPrice)}</p>
+      <p class="st-fine" data-start-base-price="${p.price ?? p.startingPrice}"${ru ? " hidden" : ""}><span>${l("Базовая цена", "Base price")}</span> · <span data-start-base-amount>${new Intl.NumberFormat("ru-RU").format(p.price ?? p.startingPrice) + " RUB"}</span></p>
       <p class="st-days">${p.days ? l(`Базовый пакет за ${p.days} рабочих дня`, `Base package in ${p.days} working days`) : l("Сроки и смета после созвона", "Timeline and estimate after a call")}</p>
       <ul>${p[lang].items.map(item => `<li>${check}${esc(item)}</li>`).join("")}</ul>
       ${p.price === null
@@ -170,7 +174,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
           <ul data-start-lines></ul>
         </div>
         <p class="st-fine" data-start-quote-note hidden>${l("Дополнения по смете согласуем с вами до оплаты.", "We will agree the price of custom extras with you before payment.")}</p>
-        <p class="st-fine">${l("Платный хостинг оплачивается ежемесячно с даты запуска. Валюту счёта согласуем отдельно.", "Paid hosting is billed monthly from launch. We confirm the billing currency separately.")}</p>
+        <p class="st-fine">${l("Базовые цены указаны в рублях. Суммы в других валютах ориентировочные. Проверьте сумму и валюту в счёте или по платёжной ссылке. Платный хостинг оплачивается ежемесячно с даты запуска.", "Prices are set in RUB. Other currencies are estimates. Check the currency and amount on your payment link or invoice. Paid hosting is billed monthly from launch.")}</p>
         <button class="button" type="submit" data-goal="start_pay" disabled>${l("Оформить заказ", "Place order")}</button>
         ${ru ? "" : `<a class="st-draft" href="mailto:${esc(contacts.email)}">Email for a written quote or to discuss payment</a>`}
         <a class="button" data-start-payment href="#checkout-summary" hidden>${l("Открыть ссылку на оплату", "Open payment link")}</a>

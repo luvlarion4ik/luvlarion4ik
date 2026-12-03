@@ -3,6 +3,8 @@
   if (!form) return;
 
   const options = [...form.querySelectorAll('input[name="addons"]')];
+  const currencyField = form.querySelector('[data-package-currency]');
+  const heroLink = document.querySelector('[data-goal="hero_package"]');
   const basePrice = Number(form.dataset.basePrice);
   const subtotal = form.querySelector('[data-package-subtotal]');
   const totalLabel = form.querySelector('[data-total-label]');
@@ -31,6 +33,23 @@
       if (!selected.has(option.value) || covered) continue;
       if (option.hasAttribute('data-price')) fixed += Number(option.dataset.price);
       else requiresQuote = true;
+    }
+
+    const current = new URLSearchParams(location.search);
+    const currencyKey = ['currency', 'region'].find(key => current.has(key));
+    currencyField.disabled = !currencyKey;
+    if (currencyKey) {
+      currencyField.name = currencyKey;
+      currencyField.value = current.get(currencyKey);
+    }
+    if (heroLink) {
+      const checkout = new URL(form.action);
+      if (currencyKey) checkout.searchParams.set(currencyKey, currencyField.value);
+      if (selected.size) {
+        checkout.searchParams.set('plan', form.elements.plan.value);
+        for (const addon of selected) checkout.searchParams.append('addons', addon);
+      }
+      heroLink.href = checkout.href;
     }
 
     const { currency = 'RUB', rate = 1 } = window.devlarionRegion || {};

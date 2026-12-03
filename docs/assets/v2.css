@@ -919,15 +919,6 @@ img[loading=lazy]:not(.is-loaded){background:linear-gradient(100deg,var(--surfac
 }
 @media(prefers-reduced-motion:reduce){.sec-head h2::after{content:"";display:block;height:2px;width:3rem;margin-top:.7rem;background:var(--accent)}}
 
-/* page loader: the mark draws itself once per visit */
-.pl{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg,var(--paper));transition:opacity .5s var(--ease),visibility .5s}
-.pl.out{opacity:0;visibility:hidden}
-.pl svg{width:4.5rem;height:auto;overflow:visible}
-.pl path{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-dasharray:260;stroke-dashoffset:260;animation:pldraw 1s var(--ease) forwards}
-.pl.fill path{fill:var(--accent);transition:fill .4s}
-@keyframes pldraw{to{stroke-dashoffset:0}}
-@media(max-width:760px),(prefers-reduced-motion:reduce){.pl{display:none}}
-
 /* first screen: headline and calls to action must be visible without scrolling */
 @media(min-width:761px){
   .hero-stage{width:min(880px,calc(100% - 2*var(--pad)))}
@@ -956,8 +947,8 @@ img[loading=lazy]:not(.is-loaded){background:linear-gradient(100deg,var(--surfac
   .hero-stage,.hero-caption{display:none}
 }
 
-.hero2--international{padding-top:clamp(2.75rem,4vw,3.55rem)}
-.hero2--international .giant{font-size:min(19cqi,12rem)}
+.hero2{padding-top:clamp(2.75rem,4vw,3.55rem)}
+.hero2 .giant{font-size:min(19cqi,12rem)}
 .hero-layout{
   display:grid;
   gap:clamp(1.8rem,4vw,3.5rem);
@@ -974,8 +965,8 @@ img[loading=lazy]:not(.is-loaded){background:linear-gradient(100deg,var(--surfac
   .hero-layout{grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr);align-items:center}
 }
 @media(min-width:1050px) and (max-height:800px){
-  .hero2--international{padding-top:2.4rem}
-  .hero2--international .giant{font-size:min(17cqi,10.5rem)}
+  .hero2{padding-top:2.4rem}
+  .hero2 .giant{font-size:min(17cqi,10.5rem)}
   .hero-layout{padding-top:2rem}
 }
 

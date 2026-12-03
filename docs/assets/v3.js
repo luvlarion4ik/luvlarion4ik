@@ -149,22 +149,6 @@
       if (img.complete) done(); else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); }
     });
 
-    /* once-per-visit loader: the Devlarion mark draws itself, then the page is revealed */
-    try {
-      if (!reduce() && !sessionStorage.getItem('dl-intro') && $('.hero2')) {
-        sessionStorage.setItem('dl-intro', '1');
-        const pl = D.createElement('div');
-        pl.className = 'pl';
-        pl.setAttribute('aria-hidden', 'true');
-        pl.innerHTML = '<svg viewBox="6 4 54 56"><path d="M8 6h20c18 0 30 10 30 26S46 58 28 58H8V6ZM20 16h9v23h13v9H20V16Z" fill-rule="evenodd"/></svg>';
-        D.body.append(pl);
-        const t0 = performance.now();
-        const hide = () => setTimeout(() => { pl.classList.add('fill'); setTimeout(() => { pl.classList.add('out'); setTimeout(() => pl.remove(), 600); }, 250); }, Math.max(0, 900 - (performance.now() - t0)));
-        if (D.readyState === 'complete') hide(); else addEventListener('load', hide, { once: true });
-        setTimeout(() => pl.remove(), 4000);
-      }
-    } catch { /* no loader without storage */ }
-
     /* reading progress hairline at the top */
     const bar = D.createElement('div');
     bar.className = 'read-bar';

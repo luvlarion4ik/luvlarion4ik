@@ -45,6 +45,9 @@ async function fileInventory(directory, prefix = '') {
 }
 
 async function copyRuntime(source, stage) {
+  const runtimeAssets = join(stage, 'runtime/docs/assets');
+  await mkdir(runtimeAssets, { recursive: true });
+  await cp(join(source, 'docs/assets/exchange-rates.json'), join(runtimeAssets, 'exchange-rates.json'));
   for (const directory of ['content', 'portal', 'server/orders', 'server/growth-map']) {
     const target = join(stage, 'runtime', directory);
     await mkdir(target, { recursive: true });
@@ -106,7 +109,7 @@ async function stageRelease() {
     for (const expected of [
       ...Object.values(roots).flatMap(root => [root + '/index.html', root + '/start/index.html', root + '/assets/package-builder.js']),
       ...Object.values(services),
-      'runtime/content/start.mjs', 'runtime/content/package-offer.mjs', 'runtime/portal/order-inbox.mjs', 'runtime/portal/sign-in.css',
+      'runtime/docs/assets/exchange-rates.json', 'runtime/content/start.mjs', 'runtime/content/package-offer.mjs', 'runtime/portal/order-inbox.mjs', 'runtime/portal/sign-in.css',
       ...['', '-en', '-account', '-account-en'].map(suffix => 'runtime/portal/banner' + suffix + '.jpg'),
       ...['', 'sky/', 'midnight/'].flatMap(theme => emojiNames.map(name => 'telegram-emoji/' + theme + name + '.png')),
     ]) {
@@ -115,6 +118,10 @@ async function stageRelease() {
     const fingerprint = digest(files.map(file => file.sha256 + '  ' + file.path + '\n').join(''));
     const manifest = { version: 1, commit, node: process.version, urls, roots, services, fingerprint, files };
     await writeFile(join(staged, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
+
+    execFileSync(process.execPath, [join(source, 'scripts/test-staged-release.mjs'), staged], {
+      cwd: work, stdio: ['ignore', 2, 2],
+    });
 
     const release = join(output, 'release');
     await rename(staged, release);

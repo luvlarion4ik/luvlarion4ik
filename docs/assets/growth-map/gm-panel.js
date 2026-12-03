@@ -49,6 +49,23 @@
   const valueOf = button => button.dataset.gmPValue;
   const list = value => Array.isArray(value) ? value : [];
 
+  const button = (tag, title, data, extra = '') =>
+    '<button type="button" class="' + tag + '" ' + attrs(data) + ' ' + extra + '>' + title + '</button>';
+
+  function renderChooser(text, icon) {
+    const modes = [
+      ['manual', 'mode.manual', 'doc'],
+      ['text', 'mode.auto', 'chat'],
+    ].map(([mode, key, symbol]) => button('gm-mode-card',
+      '<span class="gm-mode-icon">' + icon(symbol) + '</span><span class="gm-mode-time">' + text(key + '.time') + '</span>' +
+      '<strong>' + text(key + '.title') + '</strong><span>' + text(key + '.text') + '</span>',
+      { mode })).join('');
+    return '<section class="gm-entry-panel" aria-labelledby="gm-mode-title"><h2 id="gm-mode-title" tabindex="-1">' +
+      text('mode.title') + '</h2><div class="gm-mode-options">' + modes + '</div><p>' + text('mode.note') + '</p>' +
+      button('gm-text-button', text('mode.example'), { mode: 'example' }) +
+      button('gm-text-button', text('act.import'), { import: '' }) + '</section>';
+  }
+
   function createPanel(root, { lang, catalog, t = (key, values) => gm.t(key, lang, values), money, config = {}, pricing = {} }) {
     const panel = root.querySelector('[data-gm-panel]');
     const content = root.querySelector('[data-gm-panel-content]');
@@ -70,8 +87,6 @@
     const region = () => window.devlarionRegion ?? { currency: 'RUB', rate: 1 };
     const inputId = field => 'gm-brief-' + field;
     const selectedNode = value => typeof value === 'object' ? value?.id : value;
-    const button = (tag, title, data, extra = '') =>
-      '<button type="button" class="' + tag + '" ' + attrs(data) + ' ' + extra + '>' + title + '</button>';
     const pressed = value => 'aria-pressed="' + Boolean(value) + '"';
 
     let state;
@@ -122,19 +137,7 @@
     };
 
     function overlayHtml() {
-      if (state.phase === 'choose') {
-        const modes = [
-          ['manual', 'mode.manual', 'doc'],
-          ['text', 'mode.auto', 'chat'],
-        ].map(([mode, key, symbol]) => button('gm-mode-card',
-          '<span class="gm-mode-icon">' + icon(symbol) + '</span><span class="gm-mode-time">' + text(key + '.time') + '</span>' +
-          '<strong>' + text(key + '.title') + '</strong><span>' + text(key + '.text') + '</span>',
-          { mode })).join('');
-        return '<section class="gm-entry-panel" aria-labelledby="gm-mode-title"><h2 id="gm-mode-title" tabindex="-1">' +
-          text('mode.title') + '</h2><div class="gm-mode-options">' + modes + '</div><p>' + text('mode.note') + '</p>' +
-          button('gm-text-button', text('mode.example'), { mode: 'example' }) +
-          button('gm-text-button', text('act.import'), { import: '' }) + '</section>';
-      }
+      if (state.phase === 'choose') return renderChooser(text, icon);
       if (state.phase === 'resume') {
         return '<section class="gm-entry-panel gm-resume-panel" aria-labelledby="gm-mode-title"><h2 id="gm-mode-title" tabindex="-1">' +
           text('mode.resume', { name: state.resumeName || t('act.nameFallback') }) + '</h2><div class="gm-form-actions">' +
@@ -1341,5 +1344,6 @@
     return { render, reportCopy, showOnMobile };
   }
 
+  gm.renderChooser = renderChooser;
   gm.createPanel = createPanel;
 })();

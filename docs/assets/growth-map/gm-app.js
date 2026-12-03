@@ -1218,6 +1218,7 @@
   reduced.addEventListener('change', () => { if (reduced.matches) finishScan(); });
 
   root.hidden = false;
+  root.inert = false;
   try {
     const id = localStorage.getItem(activeKey);
     const last = id && storedMaps().find(record => record.id === id);

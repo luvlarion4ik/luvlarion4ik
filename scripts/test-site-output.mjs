@@ -43,6 +43,26 @@ test('all five language outputs agree on canonical URLs and reciprocal locales',
       paths.add(route);
       const page = await html(lang, join(url.pathname, 'index.html'));
       assert(page.includes(`<html lang="${locale}">`), location);
+      const og = { ru: 'ru_RU', en: 'en_GB', es: 'es_ES', fr: 'fr_FR', de: 'de_DE' };
+      assert(page.includes(`property="og:locale" content="${og[locale]}"`), location);
+      const alternates = [...page.matchAll(/property="og:locale:alternate" content="([^"]+)"/g)].map(match => match[1]);
+      assert.deepEqual(alternates.sort(), Object.values(og).filter(code => code !== og[locale]).sort(), location);
+      if (route === '/start/') {
+        const config = page.match(/<script type="application\/json" data-start-config>(.*?)<\/script>/s);
+        assert.equal(JSON.parse(config[1]).lang, locale, location);
+        assert(page.includes('/assets/start/site-bot-share.jpg'), location);
+      }
+      if (route.startsWith('/work/')) {
+        const share = page.match(/property="og:image" content="([^"]+)"/)[1];
+        assert(share.endsWith('-share.jpg'), location);
+        assert((await readFile(join(output, lang, new URL(share).pathname))).length > 1000, share);
+      }
+      if (['de', 'es', 'fr'].includes(locale)) {
+        for (const [, href] of page.matchAll(/href="(https:\/\/t\.me\/[^"]+)"/g)) {
+          const draft = new URL(href.replaceAll('&amp;', '&')).searchParams.get('text');
+          if (draft) assert.doesNotMatch(draft, /^(?:Hello!|I[’']d |I would |I have )/, location);
+        }
+      }
       assert(page.includes(`<link rel="canonical" href="${location}">`), location);
       assert(!page.includes('name="robots" content="noindex'), location);
       for (const [alternate, host] of [...siteLanguages, ['x-default', en]]) {

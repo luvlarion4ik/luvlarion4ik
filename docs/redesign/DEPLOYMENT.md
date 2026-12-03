@@ -29,7 +29,7 @@ node scripts/preview-redesign.mjs ../studio --demo
 | Studio | `npm ci && npm run build` в ветке Studio. Размещение `dist/`, сервер `node studio-server/server.mjs`, reverse proxy для `/api/studio/`. Шаблоны в `studio/deploy/studio/`. Включить стендовые `STUDIO_ACCOUNT_UPSTREAM` и `STUDIO_TRIAL_DATA_DIR`. Обычная пробная ссылка не требует платного запуска. |
 | Маркетинговый CMS | `node scripts/admin.mjs`, loopback. Файл настроек `content/site.json`. Проброс доступа предоставляется только оператору. |
 
-Старый `deploy/deploy.sh` указывает на классическую структуру и копирует `docs/`. Для стенда подготовьте оба корня из `dist/` и отдельный бандл Studio. Текущий `nginx-devlarion-com.conf` направляет `/account/` в общий кабинет на `.ru`. Маркетинг и демо собираются на английском для `.com`. Выкладку в production согласовывает владелец.
+Для стенда подготовьте оба корня из `dist/` и отдельный бандл Studio. Инструмент `deploy/deploy.sh` проверяет релизный манифест и переключает два корня вместе по [порядку выпуска](../../docs-guide/LAUNCH.md). Текущий `nginx-devlarion-com.conf` направляет `/account/` в общий кабинет на `.ru`. Маркетинг и демо собираются на английском для `.com`. Выкладку в production согласовывает владелец.
 
 Для локального комплекта релиза выполните `node scripts/stage-redesign-release.mjs /path/to/new-directory` в ветке с зафиксированными изменениями. Команда атомарно создаёт `release/` из текущего коммита и записывает SHA-256 файлов в `manifest.json`. В комплект входят `dist/ru`, `dist/en`, дерево `runtime` с общим `content` и исходники PNG в `telegram-emoji`. Для стендовых адресов действуют `DEVLARION_RU_URL`, `DEVLARION_EN_URL`, `DEVLARION_STUDIO_URL` и `DEVLARION_PORTAL_URL`.
 
