@@ -83,12 +83,39 @@ test('the international navigation and both demo case links preserve the selecte
   for (const locale of ['en', 'es', 'de', 'fr']) {
     const root = locale === 'en' ? '' : locale;
     const home = await html('en', join(root, 'index.html'));
-    assert.match(home, /class="giant"[^>]*><span>Devlarion<\/span>/, locale);
+    assert.match(home, /<a class="wordmark"[^>]*aria-label="[^"]*Devlarion/, locale);
+    assert.match(home, /<h1 id="studio-cover-title">/, locale);
+    assert.equal((home.match(/data-studio-offer="/g) ?? []).length, 4, locale);
+    assert.match(home, /class="studio-cover-secondary" href="[^"]+projects\/"/, locale);
+    assert.doesNotMatch(home, /href="[^"]*#bureau"/, locale);
     for (const [route, demo] of [['modular-houses', 'modular_houses'], ['3d-dom', '3dDom']]) {
       const page = await html('en', join(root, 'work', route, 'index.html'));
       assert(page.includes(`href="https://luvlarion4ik.github.io/${demo}/${locale}/"`), `${locale} ${route}`);
       assert(page.includes(`data-language-link href="${siteLanguages.get(locale)}/work/${route}/" lang="${locale}" hreflang="${locale}" aria-current="page"`));
       assert(!page.includes('/uk/'));
+    }
+  }
+});
+
+test('all studio offers keep the displayed prices and take visitors to the matching order or brief', async () => {
+  const rates = [['start', 12990], ['landing', 20000], ['turnkey', 50000], ['enterprise', 75000]];
+  for (const [locale, base] of siteLanguages) {
+    const lang = locale === 'ru' ? 'ru' : 'en';
+    const prefix = new URL(base).pathname;
+    for (const route of ['', 'services/', 'start/']) {
+      const page = await html(lang, join(prefix, route, 'index.html'));
+      const cards = [...page.matchAll(/<article data-studio-offer="([^"]+)">([\s\S]*?)<\/article>/g)];
+      const shown = route === 'start/' ? rates.slice(1) : rates;
+      assert.deepEqual(cards.map(match => match[1]), shown.map(([id]) => id), base + '/' + route);
+      for (const [index, [, id, card]] of cards.entries()) {
+        assert(card.includes(`data-region-price="${shown[index][1]}"`), locale + ' ' + id);
+        const href = new URL(card.match(/<a class="btn" href="([^"]+)"/)[1].replaceAll('&amp;', '&'));
+        if (id === 'start') assert.equal(href.href, base + '/start/?plan=start#order');
+        else {
+          assert.equal(href.host, 't.me');
+          assert(href.searchParams.get('text')?.trim(), locale + ' ' + id);
+        }
+      }
     }
   }
 });

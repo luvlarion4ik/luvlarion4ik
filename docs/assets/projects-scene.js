@@ -14,6 +14,7 @@
   const props = [...art.querySelectorAll('[data-scene-prop]')].map(element => ({ element, offset: Number(element.dataset.sceneProp) }));
   const glint = art.querySelector('[data-scene-glint]');
   const path = art.querySelector('[data-scene-track]');
+  const chapters = [...scene.querySelectorAll('[data-scene-chapter]')];
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const pathLength = path.getTotalLength();
   const points = Array.from({ length: 241 }, (_, i) => path.getPointAtLength(pathLength * i / 240));
@@ -24,6 +25,7 @@
   let correctionFrame = 0;
   let lastTime = 0;
   let progress = 0;
+  let chapter = 0;
   let scale = 0;
   let layout;
   let savedScroll = window.scrollY;
@@ -63,7 +65,34 @@
     return { position: `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`, dx, dy };
   }
 
+  function paintChapter(value) {
+    const time = value * chapters.length;
+    const next = Math.min(chapters.length - 1, Math.floor(time));
+    const beat = time - next;
+    if (next !== chapter) {
+      chapters[chapter].style.opacity = '0';
+      chapter = next;
+    }
+
+    // Keep each word legible even when the visitor stops mid-transition.
+    // Only the active word moves; neighbouring titles never share the frame.
+    const enter = next > 0 ? Math.max(0, (.19 - beat) / .19) : 0;
+    const exit = next < chapters.length - 1 ? Math.max(0, (beat - .81) / .19) : 0;
+    const title = chapters[next];
+    title.style.opacity = (1 - .27 * Math.max(enter, exit)).toFixed(3);
+    title.style.transform = `translateY(${(6 * (enter - exit)).toFixed(2)}px)`;
+  }
+
+  function clearChapter() {
+    for (const element of chapters) {
+      element.style.removeProperty('opacity');
+      element.style.removeProperty('transform');
+    }
+    chapter = 0;
+  }
+
   function paint(value) {
+    paintChapter(value);
     for (const { element, offset } of props) {
       const turn = offset + value * .62;
       const phase = turn * 2 * Math.PI;
@@ -170,6 +199,7 @@
       progress = scrollProgress();
       paint(progress);
     } else {
+      clearChapter();
       for (const element of [macbook, sky, glint, ...props.map(({ element }) => element)]) {
         element.style.removeProperty('transform');
         element.style.removeProperty('z-index');

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { access, mkdir, readFile, writeFile, readdir, cp } from "node:fs/promises";
 import { identity as id, copy, homeCopy, siteBase, languageBases, portalBotLink } from "../content/profile.mjs";
+import { renderStudioOffers } from "../content/studio-offers.mjs";
 import { renderHome, renderHomeV3 } from "../content/home.mjs";
 import { renderStartPage, startMeta, plans as startPlans } from "../content/start.mjs";
 import { seoTeaser, seoRoutes, growthMapSeoMeta, renderGrowthMapSeoPage, growthMapSeoFaq } from "../content/growth-map-seo.mjs";
@@ -10,7 +11,7 @@ import { projectsCatalogId, projectsDescription, projectsTitle, renderProjects }
 import { renderOrientFlow } from "../content/orient-flow.mjs";
 import { estimator, serviceRate, starterPackages, renderQuiz, packageStartingPrice } from "../content/pricing.mjs";
 import { offerPages, renderOfferPage, renderReadySolutions } from "../content/solutions.mjs";
-import { site, esc, formatStartingPrice, regionControl, renderTeam, renderCaseFilter, renderCaseDetails, renderCurators, renderProductDetails, renderReferral, renderLegal } from "../content/site.mjs";
+import { site, esc, formatStartingPrice, regionControl, renderCaseFilter, renderCaseDetails, renderCurators, renderProductDetails, renderReferral, renderLegal } from "../content/site.mjs";
 import { segments, topics, pageFAQ, renderSegmentPage, renderTopicPage } from "../content/segments.mjs";
 import { enterprisePages, renderEnterprisePage } from "../content/enterprise.mjs";
 import { hardware } from "../content/shop.mjs";
@@ -50,6 +51,7 @@ const versionedAssets = await Promise.all([
   "brand/logo-horizontal-copper-light.svg", "brand/logo-horizontal-copper.svg", "brand/og-ru.png", "brand/og-en.png",
   "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg", "growth-map/growth-flow.svg",
   "aurawatch/gallery.js", "aurawatch/orb.js",
+  "home-showcase.js", "home-copper-loop.webp", "home-copper-loop-small.webp", "studio-offers.css", "case-next.css",
   "projects.js", "projects-scene.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
   "project-scene-sky.webp", "project-scene-sky-small.webp",
   "project-scene-airpods-pro.webp", "project-scene-dji-mic.webp", "project-scene-dgx-spark.webp",
@@ -83,13 +85,13 @@ const styleGroups = {
 const commonStyles = await Promise.all(["brand/fonts.css","portfolio.css","commercial.css","solutions.css"].map(readAsset));
 commonStyles[0] = commonStyles[0].replaceAll("url(fonts/","url(brand/fonts/");
 const finalStyles = await Promise.all(["brand-logo.css","v2.css","commands.css"].map(readAsset));
-const packageStyles = await readAsset("package-builder.css");
+const homeStyles = await Promise.all(["package-builder.css", "home-showcase.css"].map(readAsset));
 // Dependency-free CSS squeeze: drops comments and layout whitespace, leaves strings and url() untouched.
 const minifyCss = css => css.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\))/).map((part, i) => i % 2 ? part : part
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ")
   .replace(/ ?([{};,>]) ?/g, "$1").replace(/;}/g, "}")).join("").trim();
 const styleLinks = Object.fromEntries(await Promise.all(Object.entries(styleGroups).map(async ([group,extras]) => {
-  const payload = minifyCss([...commonStyles,...await Promise.all(extras.map(readAsset)),...finalStyles, ...(group === "home" ? [packageStyles] : [])].join("\n"));
+  const payload = minifyCss([...commonStyles,...await Promise.all(extras.map(readAsset)),...finalStyles, ...(group === "home" ? homeStyles : [])].join("\n"));
   const name = "page-" + group + ".css";
   const version = createHash("sha256").update(payload).digest("hex").slice(0,10);
   files["docs/assets/"+name] = payload;
@@ -162,7 +164,6 @@ for(const lang of ["ru","en"]){
    ["start/", l("Сайт и бот за 12 990 ₽", "Website + bot")],
    ["growth-map/", l("Карта роста", "Growth Map")],
    [projectsRoute, projectsLabel],
-   ["#bureau", l("О студии", "Studio")],
    ["cabinet/", l("Кабинет", "Account")],
  ].map(([target, label]) => `<a href="${home}${target}"${route === target ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("");
  const servicesMenu = () => {
@@ -223,7 +224,6 @@ for(const lang of ["ru","en"]){
    [home + "start/", l("Готовые решения", "Ready packages")],
    [home + "services/", l("Все услуги", "All services")],
    [projectsUrl, projectsLabel],
-   [home + "#bureau", l("О студии", "About the studio")],
    [home + "private-ai/", l("Корпоративный ИИ", "Enterprise AI")],
    [home + "shop/", l("Магазин", "Shop")],
    [home + "cabinet/", l("Кабинет", "Client portal")],
@@ -265,7 +265,7 @@ for(const lang of ["ru","en"]){
    <div id="theme-choices" hidden><fieldset><legend>${themeLabel}</legend>${["auto","copper","sky","midnight"].map((v,i)=>`<label><input type="radio" name="theme-choice" value="${v}"><span>${themeNames[i]}</span></label>`).join("")}</fieldset></div>
  </div>`;
  const mapLabel = growthMapText(lang, "intro.eyebrow");
- const footLinks=[[l("Услуги","Services"),home+"services/"],[projectsLabel,projectsUrl],[l("Процесс","Process"),home+"#process"],[l("Команда","Team"),home+"#bureau"],[l("Рассчитать проект","Estimate"),home+"#quiz"]];
+ const footLinks=[[l("Услуги","Services"),home+"services/"],[projectsLabel,projectsUrl],[l("Процесс","Process"),home+"#process"],[l("Рассчитать проект","Estimate"),home+"#quiz"]];
  const foot = route => `<footer class="foot"><div class="wrap"><div class="foot-grid">
    <div>${headerLogo(false)}<p>${t.intro}</p></div>
    <div><h2>${l("Разделы","Sections")}</h2><ul>${footLinks.map(([a,b])=>`<li><a href="${b}">${a}</a></li>`).join("")}</ul></div>
@@ -370,7 +370,10 @@ for(const lang of ["ru","en"]){
      </section>
      ${project.id === "orient-logic" ? renderOrientFlow(lang, asset) : ""}
      ${renderCaseDetails(lang,project)}${supportingShot}
-     <a class="cd-next" href="${home}${caseRoute(next)}"><small>${l("Следующий проект","Next project")}</small><strong>${esc(next.name)}</strong><span aria-hidden="true">→</span></a>
+     <a class="cd-next cd-next-preview" href="${home}${caseRoute(next)}">
+       <div class="cd-next-image"><img src="${asset}${esc(next.gallery?.image ?? next.image)}" width="${next.size[0]}" height="${next.size[1]}" alt="" loading="lazy" decoding="async"></div>
+       <div class="cd-next-copy"><small>${l("Следующий проект","Next project")}</small><strong>${esc(next.name)}</strong></div><i aria-hidden="true">↗</i>
+     </a>
    </article>`];
  }));
 
@@ -391,7 +394,6 @@ for(const lang of ["ru","en"]){
      </div>
    </a>`;
  }).join("")}</div>`;
- const teamSection = section("bureau", t.bureau, renderTeam(lang, {bio:t.bio, work, home, asset, link}));
  const processSection = section("process", t.process, `<p class="intro" id="about">${l("Работаем по договору с ИП.", "We work under a contract with a sole proprietor.")}</p><ol class="steps">${t.steps.map(([title, text]) =>
    `<li><h3>${title}</h3><p>${text}</p></li>`
  ).join("")}</ol>`);
@@ -432,7 +434,6 @@ for(const lang of ["ru","en"]){
        <noscript>${tg}</noscript>
      </section>
    </div>
-   ${teamSection}
    ${processSection}
    ${section("contact-links", l("Услуги и работы", "Services and work"), `<div class="actions">
      ${link(t.cases, home + "#work", "ghost")}
@@ -462,14 +463,14 @@ for(const lang of ["ru","en"]){
  </nav>`;
  const v3 = renderHomeV3({ lang, icons, asset, home, work, caseRoute, steps: t.steps, teaser: seoTeaser(lang), botLink: "https://t.me/devlarion_ai?start=map_" + lang });
  const homeHTML = `${v3.hero}
+ ${renderStudioOffers(lang, { home, tg: id.telegram, title: l("Форматы и цены", "Formats and pricing") })}
  ${v3.workSec}
- ${v3.gm}
  ${v3.pack}
  ${directions}
  ${parts.sys}
  ${v3.timeline}
+ ${v3.gm}
  ${v3.bot}
- ${teamSection}
  ${section("products", t.products, `<div class="lab product-list"><article class="product-lead"><small>watchOS / iOS</small><h3>AuraWatch</h3><p>${esc(aura.card)}</p>${link(l("Читать кейс","Read the case study"),home+"aurawatch/","link")}</article>${productCards}</div>`)}
  ${section("quiz", t.estimate, renderQuiz(lang,id.telegram,site.pricing,portalConfig)+renderReferral(lang,id.telegram))}
  ${section("faq", t.faq, t.faqs.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join(""))}
@@ -513,7 +514,10 @@ for(const lang of ["ru","en"]){
  const isAura = route === "aurawatch/";
  const isProjects = route === projectsRoute;
  const portfolioAssets = [
-   ...(isProjects || isAura || caseProject ? [`<link rel="stylesheet" href="${asset}project-transition.css">`] : []),
+   ...(!route || route === "services/" || route === "start/" ? [`<link rel="stylesheet" href="${asset}studio-offers.css">`] : []),
+   ...(!route ? [`<script defer src="${asset}home-showcase.js"></script>`] : []),
+   ...(caseProject ? [`<link rel="stylesheet" href="${asset}case-next.css">`] : []),
+   ...(!route || isProjects || isAura || caseProject ? [`<link rel="stylesheet" href="${asset}project-transition.css">`] : []),
    ...(caseProject?.id === "orient-logic" ? [`<link rel="stylesheet" href="${asset}orient-flow.css">`] : []),
    ...(isProjects ? [`<script defer src="${asset}projects.js"></script>`, `<script defer src="${asset}projects-scene.js"></script>`] : []),
    ...(isProjects || isAura || caseProject ? [`<script defer src="${asset}projects-opening.js"></script>`] : []),

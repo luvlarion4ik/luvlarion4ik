@@ -22,7 +22,7 @@
 
 ## Стоимость разработки
 
-- [Сайт для заявок](https://devlarion.ru/#small-business) — от 25 000 ₽
+- [Сайт для заявок](https://devlarion.ru/#small-business) — от 20 000 ₽
 - [Telegram-бот или MAX-бот](https://devlarion.ru/#small-business) — от 20 000 ₽
 - [Мини-приложение с каталогом](https://devlarion.ru/#small-business) — от 55 000 ₽
 

@@ -1,0 +1,54 @@
+.studio-offers .studio-offers-grid {
+  grid-template-columns: minmax(0, 1fr);
+  border-color: var(--rule-strong);
+}
+
+.studio-offers-grid article {
+  min-width: 0;
+  gap: .75rem;
+  padding: clamp(1.15rem, 2vw, 1.65rem);
+  border-radius: 0;
+}
+
+.studio-offers-grid h3 {
+  overflow-wrap: anywhere;
+}
+
+.studio-offers-grid .studio-offer-price {
+  margin-top: auto;
+  padding-top: .5rem;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-offers-grid .package-action {
+  margin-top: 0;
+}
+
+.studio-offers-grid .package-action .btn {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: .6rem .9rem;
+  border-radius: .5rem;
+  line-height: 1.3;
+}
+
+@media (min-width: 701px) {
+  .studio-offers .studio-offers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .st-page .st-plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1240px) {
+  .studio-offers .studio-offers-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .st-page .studio-offers-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

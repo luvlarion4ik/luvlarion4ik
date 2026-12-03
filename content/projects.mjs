@@ -5,12 +5,15 @@ import { cases } from './work.mjs';
 const copy = {
   ru: {
     title: 'Проекты',
-    motion: 'в движении',
     seeWork: 'Смотреть работы',
     selected: 'Работы студии',
     credits: 'Фотографии и лицензии',
     changes: 'Фотографии кадрированы. На экране MacBook размещён кейс Orient Logic.',
     description: 'Сайты, приложения и боты Devlarion.',
+    directionsLabel: 'Что мы разрабатываем',
+    directions: ['Боты', 'Сайты', 'Приложения', 'CRM-системы', 'Интернет-магазины', 'Локальные нейросети'],
+    localNote: 'В контуре компании',
+    staticDirections: 'Разрабатываем ботов, сайты, приложения, CRM-системы и интернет-магазины. Разворачиваем нейросети в контуре компании.',
     open: 'Открыть кейс',
     contact: 'Обсудить проект',
     demo: 'Демо',
@@ -28,12 +31,15 @@ const copy = {
   },
   en: {
     title: 'Projects',
-    motion: 'in motion',
     seeWork: 'View the work',
     selected: 'Studio work',
     credits: 'Photo credits',
     changes: 'The photographs are cropped. The MacBook screen shows the Orient Logic project.',
     description: 'Websites, apps and bots by Devlarion.',
+    directionsLabel: 'What we build',
+    directions: ['Bots', 'Sites', 'Apps', 'CRM systems', 'Online stores', 'Locally hosted AI'],
+    localNote: 'On your own infrastructure',
+    staticDirections: 'We build bots, websites, apps, CRM systems and online stores. We run AI models on your own infrastructure.',
     open: 'Open case',
     contact: 'Discuss a project',
     demo: 'Demo',
@@ -62,6 +68,7 @@ const down = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="cu
 const threadPath = 'M96 448C75 250 258 72 482 49C706 25 866 97 902 256C946 449 758 658 525 720C293 782 116 664 96 448Z';
 const sideThread = 'M-16 540C138 536 152 606 91 649S20 751 28 820';
 const sideThreadMobile = 'M-16 615C99 610 92 650 49 689S27 778 28 820';
+const sceneHeadingSizes = ['short', 'short', 'medium', 'medium', 'long', 'long'];
 const sceneObjects = [
   ['mic', 'dji-mic', 403, 361, .135],
   ['earbuds', 'airpods-pro', 365, 220, .435],
@@ -90,8 +97,14 @@ function renderScene(t, asset) {
       </svg>
       <div class="wrap project-scene-frame">
         <div class="project-scene-copy" data-project-intro-header>
-          <h1><span>${esc(t.title)}</span> <span>${esc(t.motion)}</span></h1>
-          <p>${esc(t.description)}</p>
+          <div data-scene-chapter>
+            <h1><span>${esc(t.title)}</span></h1>
+          </div>
+          <ul class="project-scene-directions" role="list" aria-label="${esc(t.directionsLabel)}">
+            ${t.directions.map((direction, index) => `<li class="project-scene-heading" data-scene-chapter data-scene-heading-size="${sceneHeadingSizes[index]}">
+              <span>${esc(direction)}</span>${index === t.directions.length - 1 ? `<small>${esc(t.localNote)}</small>` : ''}
+            </li>`).join('')}
+          </ul>
         </div>
         <div class="project-scene-visual" aria-hidden="true">
           <div class="project-scene-art">
@@ -172,10 +185,14 @@ export function renderProjects(lang, home, asset) {
   return `<div class="projects" data-project-intro="gallery">
     ${renderScene(t, asset)}
     <div class="project-catalog-region">
-    <svg class="project-catalog-thread" aria-hidden="true" focusable="false" viewBox="0 0 100 630" preserveAspectRatio="none"><path d="M28 0C11 63 87 125 61 203S5 295 27 367 95 460 67 550 17 590 23 630"/></svg>
+    <svg class="project-catalog-thread" aria-hidden="true" focusable="false" viewBox="0 0 100 630" preserveAspectRatio="none">
+      <path id="project-catalog-thread-path" d="M28 0C11 63 87 125 61 203S5 295 27 367 95 460 67 550 17 590 23 630"/>
+      <use class="project-catalog-trace" href="#project-catalog-thread-path"/>
+    </svg>
     <div class="wrap project-catalog" id="${projectsCatalogId}" tabindex="-1">
     <div class="projects-heading">
       <h2>${esc(t.selected)}</h2>
+      <p class="project-catalog-description">${esc(t.staticDirections)}</p>
     </div>
     <div class="projects-toolbar" data-project-toolbar hidden>
       ${renderChoices('filter', t.filter, [['all', t.all], ['client', t.client], ['product', t.product], ['demo', t.demos]])}

@@ -22,7 +22,7 @@ We design and build websites, apps and AI systems, then connect them to the CRM 
 
 ## Project pricing
 
-- [Enquiry website](https://devlarion.com/#small-business) — from ≈ €278
+- [Enquiry website](https://devlarion.com/#small-business) — from ≈ €222
 - [Telegram or MAX bot](https://devlarion.com/#small-business) — from ≈ €222
 - [Catalogue mini app](https://devlarion.com/#small-business) — from ≈ €612
 

@@ -3,6 +3,7 @@
 import { esc, formatStartingPrice } from "./site.mjs";
 import { contacts } from "./work.mjs";
 import { builderAddons, marketingChannels, marketingServices, packageBasePrice } from "./package-offer.mjs";
+import { renderStudioOffers, studioOffers } from "./studio-offers.mjs";
 
 const orderLanguages = ["ru", "en", "es", "de", "fr"];
 export const orderLanguage = value => orderLanguages.includes(value) ? value : "ru";
@@ -19,7 +20,7 @@ export const plans = [
     en: { name: "Business", who: "Salons, studios, shops and service companies", items: ["A website up to 5 pages: services, prices, examples, contacts", "A Telegram bot with booking or a catalogue", "A MAX bot with the same flows", "Enquiries in a spreadsheet or CRM", "Yandex Metrica with goals", "3 rounds of edits"] },
   },
   {
-    id: "company", price: null, startingPrice: 75000, days: null,
+    id: "company", price: null, startingPrice: studioOffers.find(offer => offer.id === "enterprise").rub, days: null,
     ru: { name: "Компания", who: "Компаниям с несколькими отделами и интеграциями", items: ["Индивидуальный дизайн и структура", "Интеграции с 1С, CRM, складом и оплатой", "ИИ-ассистент на ваших данных", "Личный кабинет клиента", "Договор, NDA и закрывающие документы"] },
     en: { name: "Company", who: "Companies with several teams and integrations", items: ["Bespoke design and structure", "Integrations with 1C, CRM, stock and payments", "An AI assistant on your data", "A client portal", "Contract, NDA and closing documents"] },
   },
@@ -70,13 +71,15 @@ export function renderStartPage(lang, { home, tg, studio }) {
   const examplesUrl = portfolioExamples ? home + '#work' : studio + '#examples';
   const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>`;
   const start = plans[0];
+  const readyPlans = plans.filter(plan => plan.price !== null);
+  const bespokeTitle = l("Индивидуальные проекты", "Bespoke projects");
 
   const hero = `<section class="st-hero wrap">
     <div class="st-hero-copy">
       <p class="eyebrow">${l("Для малого бизнеса и самозанятых", "For small businesses and freelancers")}</p>
       <h1>${l(`Сайт и Telegram-бот за ${money(start.price)}`, `A website and Telegram bot for ${money(start.price)}`)}</h1>
       <p class="intro">${l("Для тех, кто хочет сразу получить результат и не переплачивать. Клиент открывает сайт, нажимает «Записаться» и попадает в бота. Бот принимает заявку круглосуточно и тут же присылает её вам в Telegram. Запуск за 1–3 рабочих дня.", "For anyone who wants results right away without overpaying. A customer opens the site, taps Book and lands in the bot. The bot takes the enquiry around the clock and sends it to you in Telegram straight away. Live in 1–3 working days.")}</p>
-      <ul class="hero-trust"><li>${l("Отдельно сайт и бот стоят от", "Built separately: from")} <span data-region-price="45000">${formatStartingPrice(45000, lang)}</span></li><li>${l("Сайт, бот и домен — ваши", "The site, bot and domain are yours")}</li><li>${l("2 раунда правок включены", "2 rounds of edits included")}</li></ul>
+      <ul class="hero-trust"><li>${l("Готовый дизайн и сценарий бота", "A ready design and bot workflow")}</li><li>${l("Сайт, бот и домен — ваши", "The site, bot and domain are yours")}</li><li>${l("2 раунда правок включены", "2 rounds of edits included")}</li></ul>
       <div class="actions"><a class="button" href="#order" data-goal="start_order">${l("Собрать заказ", "Build your order")}</a><a class="ghost" href="#plans">${l("Сравнить тарифы", "Compare plans")}</a></div>
     </div>
     <figure class="st-package-art"><img src="/assets/start/hero-site-bot-copper.webp" data-theme-image="/assets/start/hero-site-bot" fetchpriority="high" alt="${l("Эскиз сайта и бота для студии записи", "Illustration of a booking website and bot")}" width="1100" height="825"><figcaption>${l("Пример оформления и диалога", "Example design and conversation")}</figcaption></figure>
@@ -93,17 +96,20 @@ export function renderStartPage(lang, { home, tg, studio }) {
     : [["Choose what to include", "Every ready package includes a website and a Telegram bot. Add the channels and promotion you need."], ["Tell us about the business", "We need your name, services, prices and contacts. You can share your materials later."], ["Get a payment link or quote", "We arrange payment for ready packages. For custom work, we agree the scope and price first."], ["Launch your site and bot", "We share the links, show how enquiries arrive and agree the timing of any additional work."]]
   ).map(([h, p], i) => `<li class="reveal" style="--d:${i * 70}ms"><span>${i + 1}</span><h3>${h}</h3><p>${p}</p></li>`).join("")}</ol></section>`;
 
-  const planCards = `<section id="plans" class="section wrap"><div class="sec-head"><h2>${l("Тарифы", "Plans")}</h2><p class="lede">${l("Небольшим компаниям хватит «Старта». Если нужны запись, MAX и CRM, берите «Бизнес». Для задач крупнее соберём проект под вас.", "Start covers most small businesses. Choose Business for booking, MAX and a CRM. For bigger needs we scope a project with you.")}</p></div>
-    <div class="st-plans">${plans.map(p => `<article class="st-plan">
+  const planCards = `<section id="plans" class="section wrap"><div class="sec-head"><h2>${l("Тарифы", "Plans")}</h2><p class="lede">${l("В «Старте» сайт и бот для входящих заявок. В «Бизнесе» также есть запись или каталог, MAX и передача заявок в таблицу или CRM.", "Start includes a site and bot for enquiries. Business adds booking or a catalogue, MAX and routing to a spreadsheet or CRM.")}</p></div>
+    <div class="st-plans">${readyPlans.map(p => `<article class="st-plan">
       <h3>${p[lang].name}</h3><p class="st-who">${p[lang].who}</p>
-      <p class="st-price">${p.price === null ? l("от ", "Starting at ") : ""}${money(p.price ?? p.startingPrice)}</p>
-      <p class="st-fine" data-start-base-price="${p.price ?? p.startingPrice}"${ru ? " hidden" : ""}><span>${l("Базовая цена", "Base price")}</span> · <span data-start-base-amount>${new Intl.NumberFormat("ru-RU").format(p.price ?? p.startingPrice) + " RUB"}</span></p>
-      <p class="st-days">${p.days ? l(`Базовый пакет за ${p.days} рабочих дня`, `Base package in ${p.days} working days`) : l("Сроки и смета после созвона", "Timeline and estimate after a call")}</p>
+      <p class="st-price">${money(p.price)}</p>
+      <p class="st-fine" data-start-base-price="${p.price}"${ru ? " hidden" : ""}><span>${l("Базовая цена", "Base price")}</span> · <span data-start-base-amount>${new Intl.NumberFormat("ru-RU").format(p.price) + " RUB"}</span></p>
+      <p class="st-days">${l(`Базовый пакет за ${p.days} рабочих дня`, `Base package in ${p.days} working days`)}</p>
       <ul>${p[lang].items.map(item => `<li>${check}${esc(item)}</li>`).join("")}</ul>
-      ${p.price === null
-        ? `<a class="ghost" href="${home}business/">${l("Обсудить проект", "Discuss a project")}</a>`
-        : `<a class="button" href="?plan=${p.id}#order" data-plan="${p.id}">${l("Выбрать", "Choose")} ${p[lang].name}</a>`}
-    </article>`).join("")}</div></section>`;
+      <a class="button" href="?plan=${p.id}#order" data-plan="${p.id}">${l("Выбрать", "Choose")} ${p[lang].name}</a>
+    </article>`).join("")}</div>
+    <p class="st-options-note"><a class="link" href="#studio-offers">${bespokeTitle}</a></p></section>`;
+
+  const bespokeOffers = renderStudioOffers(lang, {
+    home, tg, title: bespokeTitle, offers: studioOffers.filter(offer => offer.id !== "start"),
+  });
 
   const packageNotes = `<section class="section wrap st-split">
     <article><h2>${l("Если вы только начинаете", "If you’re just starting")}</h2><p>${l("Посетитель оставляет заявку на сайте или в боте. Уведомление приходит в ваш чат Telegram.", "Visitors can enquire on the website or in the bot. Enquiry alerts go to your Telegram chat.")}</p></article>
@@ -137,7 +143,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
     </div>
     <form class="st-form ym-hide-content" action="/api/order" method="post">
       <div class="st-form-fields">
-      <fieldset class="st-group"><legend>${l("1. Тариф", "1. Plan")}</legend><div class="st-options st-plan-options">${plans.filter(p => p.price !== null).map((p, i) => `<label class="st-option"><input type="radio" name="plan" value="${p.id}" ${i === 0 ? "checked" : ""}><span><b>${p[lang].name}</b><small>${money(p.price)}</small></span></label>`).join("")}</div></fieldset>
+      <fieldset class="st-group"><legend>${l("1. Тариф", "1. Plan")}</legend><div class="st-options st-plan-options">${readyPlans.map((p, i) => `<label class="st-option"><input type="radio" name="plan" value="${p.id}" ${i === 0 ? "checked" : ""}><span><b>${p[lang].name}</b><small>${money(p.price)}</small></span></label>`).join("")}</div></fieldset>
       <fieldset class="st-group st-addons"><legend>${l("2. Что добавить", "2. What to add")}</legend>
         <p class="st-options-note" data-start-max-included hidden>${l("Бот в MAX уже входит в «Бизнес».", "Business already includes a MAX bot.")}</p>
         ${addonGroups.map(([key, title]) => `<div class="st-addon-group"><h3>${esc(title)}</h3><div class="st-checks">${addons.filter(a => (a.group ?? "site") === key).map(renderAddon).join("")}</div></div>`).join("")}
@@ -184,7 +190,7 @@ export function renderStartPage(lang, { home, tg, studio }) {
         <a class="st-draft" data-start-draft href="${esc(tg)}" hidden target="_blank" rel="noopener">${l("Открыть черновик в Telegram", "Open a draft in Telegram")}</a>
       </aside>
       <script type="application/json" data-start-config>${JSON.stringify({
-        plans: plans.filter(p => p.price !== null).map(p => ({ id: p.id, price: p.price, name: p[lang].name })),
+        plans: readyPlans.map(p => ({ id: p.id, price: p.price, name: p[lang].name })),
         addons: addons.map(a => ({ id: a.id, price: a.price, plans: a.plans, name: a[lang], includedWith: a.includedWith })),
         hosting: hosting.map(h => ({ id: h.id, price: h.price, name: h[lang].name })),
         designs: designs.map(d => ({ id: d.id, name: d[lang][0] })),
@@ -196,23 +202,24 @@ export function renderStartPage(lang, { home, tg, studio }) {
   </section>`;
 
   const faq = `<section id="faq" class="section wrap"><h2>${l("Вопросы", "Questions")}</h2>${(ru ? [
-    ["Чем пакет отличается от индивидуальной разработки?", "Пакет собирается на готовом дизайне и проверенном сценарии бота, поэтому он дешевле и быстрее. Индивидуальный проект начинается от 25 000 ₽ за сайт и 20 000 ₽ за бота, зато структура и функции делаются под вас."],
+    ["Чем пакет отличается от индивидуальной разработки?", "Для готового пакета мы настраиваем дизайн и сценарий бота. Для индивидуального проекта подбираем дизайн, структуру и функции по вашему брифу."],
     ["Что нужно от меня?", "Название, список услуг с ценами, контакты, логотип и несколько фото. Если чего-то нет, подберём фото и напишем тексты (это доп. опция)."],
     ["Кому принадлежат сайт и бот?", "Вам. Домен регистрируем на вас, бота создаём в вашем аккаунте Telegram, исходники передаём по запросу."],
     ["Можно потом расширить?", "Да. Пакет можно развить до «Бизнеса» или полноценного проекта: доплачиваете только разницу в работах."],
     ["Как проходит оплата?", "По ссылке на оплату, которую вы получите после заказа. Компаниям выставляем счёт: напишите в Telegram."],
   ] : [
-    ["How is the package different from bespoke work?", `The package uses a ready design and a tested bot flow, so it’s cheaper and faster. Bespoke projects start at ${money(25000)} for a site and ${money(20000)} for a bot, with structure and features made for you.`],
+    ["How is the package different from bespoke work?", "We configure a ready design and bot workflow for the package. For bespoke work, we design the site and agree on its structure and features from your brief."],
     ["What do you need from me?", "Name, services and prices, contacts, a logo and a few photos. If something is missing, we can pick photos and write copy (an extra)."],
     ["Who owns the site and bot?", "You do. The domain is registered to you, the bot is created in your Telegram account and source files are handed over on request."],
     ["Can I extend it later?", "Yes. You can grow it into Business or a full project and pay only for the difference in work."],
     ["How does payment work?", "You pay by a link you receive after ordering: crypto (USDT through xRocket) or an invoice for companies. Message us in Telegram for other options."],
   ]).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>`;
 
-  return `<div class="st-page">${paymentResult}${hero}${planCards}${order}${steps}${marketing}${packageNotes}${faq}</div>`;
+  return `<div class="st-page">${paymentResult}${hero}${planCards}${order}${bespokeOffers}${steps}${marketing}${packageNotes}${faq}</div>`;
 }
 
+const startMetaPrice = formatStartingPrice(packageBasePrice, "ru");
 export const startMeta = {
-  ru: { title: "Сайт и Telegram-бот за 12 990 ₽: запуск за 1–3 дня", description: "Готовый сайт-визитка и Telegram-бот для заявок за 12 990 ₽. Сравните тарифы и выберите дизайн перед заказом. Хостинг от 490 ₽ в месяц." },
+  ru: { title: `Сайт и Telegram-бот за ${startMetaPrice}: запуск за 1–3 дня`, description: `Готовый сайт-визитка и Telegram-бот для заявок за ${startMetaPrice}. Сравните тарифы и выберите дизайн перед заказом. Хостинг от 490 ₽ в месяц.` },
   en: { title: "Website and Telegram bot package", description: "A ready one-page website and a Telegram enquiry bot. Compare plans, pick a design and choose hosting before ordering." },
 };
