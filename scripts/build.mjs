@@ -51,8 +51,9 @@ const versionedAssets = await Promise.all([
   "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg", "growth-map/growth-flow.svg",
   "aurawatch/gallery.js", "aurawatch/orb.js",
   "projects.js", "projects-scene.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
-  "project-scene-sky.webp", "project-scene-sky-small.webp", "project-scene-laptop.webp", "project-scene-watch.webp",
+  "project-scene-sky.webp", "project-scene-sky-small.webp",
   "project-scene-earbuds.webp", "project-scene-keyboard.webp", "project-scene-mic.webp", "project-scene-computer.webp",
+  "project-scene-rtx.webp",
   "exchange-rates.json", "compute.css", "growth-map/growth-map.css", "growth-map/gm-locations.css", ...growthMapAssets,
 ].map(async name => {
   const bytes = await readFile(new URL("docs/assets/" + name, root));
