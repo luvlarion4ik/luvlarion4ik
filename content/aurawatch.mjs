@@ -68,9 +68,10 @@ const stack = {
   integrations: ['Telegram Business', 'MCP', 'OAuth', 'RevenueCat'],
 };
 
-export function renderAuraCase(lang, { asset, beta, contact, share }) {
+export function renderAuraCase(lang, { asset, beta, contact, share, back = '' }) {
   const t = auraCopy[lang];
   return `<article class="wrap sub case-detail aura-case">
+    ${back}
     <div class="aura-lead">
       <div class="aura-lead-copy">
         <small>${esc(t.eyebrow)}</small>

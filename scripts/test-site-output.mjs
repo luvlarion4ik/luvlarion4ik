@@ -92,6 +92,20 @@ test('the international navigation and both demo case links preserve the selecte
   }
 });
 
+test('the projects gallery localizes project types next to status labels', async () => {
+  const projectTypes = ['AI assistant for Apple Watch and iPhone', 'Modular housing', 'Construction technology'];
+  for (const locale of ['es', 'de', 'fr']) {
+    const page = await html('en', join(locale, 'projects', 'index.html'));
+    const dictionary = JSON.parse(await readFile(new URL(`../content/locales/${locale}.json`, import.meta.url), 'utf8'));
+    const cardsWithStatus = [...page.matchAll(/<p class="project-card-type">(.*?)<\/p>/g)].slice(-projectTypes.length);
+    assert.equal(cardsWithStatus.length, projectTypes.length, locale);
+    for (const [index, type] of projectTypes.entries()) {
+      assert(dictionary[type] && dictionary[type] !== type, `${locale}: missing translation for ${type}`);
+      assert(cardsWithStatus[index][1].includes(dictionary[type]), `${locale}: ${type}`);
+    }
+  }
+});
+
 test('browser icon discovery works from both domain roots and localized pages', async () => {
   for (const domain of domains.keys()) {
     const favicon = await readFile(join(output, domain, 'favicon.ico'));
