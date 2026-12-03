@@ -3,137 +3,187 @@
   if (!scene) return;
 
   const stage = scene.querySelector('.project-scene-stage');
+  const art = scene.querySelector('.project-scene-art');
+  const sky = scene.querySelector('.project-scene-sky');
   const catalog = scene.nextElementSibling;
+  const header = document.querySelector('header');
+  const bottomBar = document.querySelector('.mobilebar');
   const macbook = scene.querySelector('[data-scene-macbook]');
   const screen = scene.querySelector('[data-scene-screen]');
   const screenImage = screen.querySelector('img');
-  const props = [...scene.querySelectorAll('[data-scene-prop]')].map(element => ({ element, offset: Number(element.dataset.sceneProp) }));
-  const glint = scene.querySelector('[data-scene-glint]');
-  const sky = scene.querySelector('.project-scene-sky');
-  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 31rem)');
-  const mobile = matchMedia('(max-width: 780px) and (max-aspect-ratio: 1/1)');
+  const props = [...art.querySelectorAll('[data-scene-prop]')].map(element => ({ element, offset: Number(element.dataset.sceneProp) }));
+  const glint = art.querySelector('[data-scene-glint]');
+  const path = art.querySelector('[data-scene-track]');
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const pathLength = path.getTotalLength();
+  const points = Array.from({ length: 241 }, (_, i) => path.getPointAtLength(pathLength * i / 240));
   let visible = true;
+  let live = false;
   let frame = 0;
+  let resizeFrame = 0;
+  let correctionFrame = 0;
   let lastTime = 0;
   let progress = 0;
-  let geometry;
+  let scale = 0;
+  let layout;
+  let savedScroll = window.scrollY;
 
   function fitScreen() {
-    // The perspective coefficients are measured on the 880px-wide photograph.
-    const scale = macbook.offsetWidth / 880;
-    if (!scale) return;
-    screenImage.style.transform = `matrix3d(.654478,.073514,0,${-.000115338 / scale},.012997,.805808,0,${.000347968 / scale},0,0,1,0,0,0,0,1)`;
+    // These projection coefficients map a case image to the 880px-wide photograph.
+    const photoScale = macbook.offsetWidth / 880;
+    if (!photoScale) return;
+    screenImage.style.transform = `matrix3d(.654478,.073514,0,${-.000115338 / photoScale},.012997,.805808,0,${.000347968 / photoScale},0,0,1,0,0,0,0,1)`;
     screen.setAttribute('data-screen-ready', '');
   }
 
-  function measure() {
-    const track = scene.querySelector(`[data-scene-track="${mobile.matches ? 'narrow' : 'wide'}"]`);
-    const length = track.getTotalLength();
-    const scaleX = stage.clientWidth / 1440;
-    const scaleY = stage.clientHeight / 820;
-    const points = Array.from({ length: 181 }, (_, index) => {
-      const point = track.getPointAtLength(length * index / 180);
-      return { x: point.x * scaleX, y: point.y * scaleY };
-    });
-    geometry = {
-      points,
-      height: stage.clientHeight,
-      travel: Math.max(1, scene.offsetHeight - stage.offsetHeight),
-      header: parseFloat(getComputedStyle(stage).top) || 0,
-    };
+  function scrollProgress() {
+    return Math.max(0, Math.min(1, (window.scrollY - layout.start) / layout.travel));
   }
 
-  function scrollProgress(bounds) {
-    return Math.max(0, Math.min(1, (geometry.header - bounds.top) / geometry.travel));
-  }
-
-  function placeOnTrack(element, turn, isGlint = false) {
-    const points = geometry.points;
-    const position = (turn % 1) * (points.length - 1);
-    const first = Math.floor(position);
-    const fraction = position - first;
-    const start = points[first];
-    const end = points[first + 1];
-    const deltaX = end.x - start.x;
-    const deltaY = end.y - start.y;
-    const x = start.x + deltaX * fraction;
-    const y = start.y + deltaY * fraction;
-    const rotation = isGlint ? Math.atan2(deltaY, deltaX) : Math.sin(turn * Math.PI * 2) * .21;
-    const depth = .79 + .29 * y / geometry.height;
-    const centre = isGlint ? '' : ` translate(-50%,-50%) scale(${depth.toFixed(3)})`;
-    element.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)${centre} rotate(${rotation.toFixed(3)}rad)`;
+  function onTrack(turn) {
+    const index = (turn % 1) * (points.length - 1);
+    const i = Math.floor(index);
+    const from = points[i];
+    const to = points[i + 1];
+    const fraction = index - i;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const x = (from.x + dx * fraction) * scale;
+    const y = (from.y + dy * fraction) * scale;
+    return { position: `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`, dx, dy };
   }
 
   function paint(value) {
-    for (const { element, offset } of props) placeOnTrack(element, offset + value * .48);
-    placeOnTrack(glint, .45 + value * .68, true);
-
-    const lift = Math.sin(value * Math.PI * .83);
-    const turn = Math.sin(value * Math.PI * 1.18);
-    macbook.style.transform = `translate(-50%,-50%) translate3d(${(value * 18).toFixed(2)}px,${(-30 * lift).toFixed(2)}px,0) perspective(1000px) rotateY(${(15 * turn).toFixed(2)}deg) rotateX(${(-5 * lift).toFixed(2)}deg) rotateZ(${(-5 + value * 9).toFixed(2)}deg)`;
-    sky.style.transform = `translate3d(${(-8 * value).toFixed(2)}px,${(-9 * value).toFixed(2)}px,0) scale(${(1.025 + .045 * value).toFixed(3)})`;
+    for (const { element, offset } of props) {
+      const turn = offset + value * .62;
+      const phase = turn * 2 * Math.PI;
+      const depth = (1 - Math.sin(phase)) * .5;
+      const size = .86 + .21 * depth;
+      const roll = -5 + 16 * Math.sin(phase + .5);
+      const yaw = -23 * Math.cos(phase);
+      const pitch = 7 * Math.sin(phase);
+      element.style.transform = `${onTrack(turn).position} translate(-50%,-50%) perspective(550px) rotateZ(${roll.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg) rotateX(${pitch.toFixed(2)}deg) scale(${size.toFixed(3)})`;
+      // The layer changes at the sides of the ellipse, clear of the display.
+      element.style.zIndex = depth > .52 ? '5' : '3';
+    }
+    const light = onTrack(.41 + value * .79);
+    glint.style.transform = `${light.position} rotate(${Math.atan2(light.dy, light.dx).toFixed(3)}rad)`;
+    const lift = Math.sin(value * Math.PI);
+    const turn = Math.sin(value * Math.PI * 1.3);
+    macbook.style.transform = `translate(-50%,-50%) translate3d(${(1.6 * value).toFixed(2)}%,${(-3 * lift).toFixed(2)}%,0) perspective(1000px) rotateY(${(16 * turn).toFixed(2)}deg) rotateX(${(-5 * lift).toFixed(2)}deg) rotateZ(${(-5 + value * 10).toFixed(2)}deg)`;
+    sky.style.transform = `translate3d(${(-8 * value).toFixed(2)}px,${(-9 * value).toFixed(2)}px,0) scale(${(1.025 + .04 * value).toFixed(3)})`;
   }
 
   function tick(time) {
     frame = 0;
-    if (!motion.matches || !visible || document.hidden) {
+    if (!live || !visible || document.hidden) {
       lastTime = 0;
       return;
     }
-    const target = scrollProgress(scene.getBoundingClientRect());
+    const target = scrollProgress();
     const delta = target - progress;
-    const elapsed = lastTime ? time - lastTime : 16;
     if (Math.abs(delta) < .001) {
       if (progress !== target) paint(target);
       progress = target;
       lastTime = 0;
       return;
     }
-    progress += delta * (1 - Math.exp(-elapsed / 54));
+    const elapsed = lastTime ? time - lastTime : 16;
+    progress += delta * (1 - Math.exp(-elapsed / 46));
     paint(progress);
     lastTime = time;
     schedule();
   }
 
   function schedule() {
-    if (!frame && motion.matches && visible && !document.hidden) frame = requestAnimationFrame(tick);
+    if (!frame && live && visible && !document.hidden) frame = requestAnimationFrame(tick);
+  }
+
+  function rememberScroll() {
+    // Resizing can trigger a native scroll event before ResizeObserver runs.
+    if (!resizeFrame && !correctionFrame && layout?.width === window.innerWidth && layout.height === window.innerHeight) {
+      savedScroll = window.scrollY;
+    }
+    schedule();
+  }
+
+  function keepPosition(previous, next) {
+    let target = savedScroll;
+    if (savedScroll > previous.start) {
+      const travelled = savedScroll - previous.start;
+      target = travelled < previous.travel
+        ? next.start + travelled / previous.travel * next.travel
+        : savedScroll + next.catalogStart - previous.catalogStart;
+    }
+    const restore = () => {
+      if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target, behavior: 'instant' });
+    };
+    savedScroll = target;
+    cancelAnimationFrame(correctionFrame);
+    restore();
+    // WebKit can apply native anchoring after this layout pass. Reconcile once.
+    correctionFrame = requestAnimationFrame(() => {
+      restore();
+      correctionFrame = 0;
+      savedScroll = window.scrollY;
+      schedule();
+    });
   }
 
   function sync() {
+    resizeFrame = 0;
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
-    fitScreen();
-    const changingMode = scene.hasAttribute('data-project-scene-live') !== motion.matches;
-    const catalogTop = changingMode && catalog && stage.getBoundingClientRect().top < 0
-      ? catalog.getBoundingClientRect().top
-      : null;
-    scene.toggleAttribute('data-project-scene-live', motion.matches);
-    if (catalogTop !== null && catalogTop < window.innerHeight) {
-      const shift = catalog.getBoundingClientRect().top - catalogTop;
-      if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
+    const headerHeight = header?.offsetHeight || 0;
+    const barHeight = bottomBar?.offsetHeight || 0;
+    scene.style.setProperty('--scene-header', `${headerHeight}px`);
+    scene.style.setProperty('--scene-bottom', `${barHeight}px`);
+    const fits = stage.offsetHeight <= document.documentElement.clientHeight - headerHeight - barHeight + 1;
+    live = motion.matches && fits;
+    scene.toggleAttribute('data-project-scene-live', live);
+    const previous = layout;
+    layout = {
+      start: scene.getBoundingClientRect().top + window.scrollY - headerHeight,
+      travel: scene.offsetHeight - stage.offsetHeight,
+      catalogStart: catalog.getBoundingClientRect().top + window.scrollY,
+      width: window.innerWidth,
+      height: window.innerHeight,
+    };
+    if (previous && (previous.travel !== layout.travel || Math.abs(previous.catalogStart - layout.catalogStart) > 1)) {
+      keepPosition(previous, layout);
     }
-    if (!motion.matches) {
+    fitScreen();
+    scale = art.getBoundingClientRect().width / 1000;
+    if (live) {
+      progress = scrollProgress();
+      paint(progress);
+    } else {
       for (const element of [macbook, sky, glint, ...props.map(({ element }) => element)]) {
         element.style.removeProperty('transform');
+        element.style.removeProperty('z-index');
       }
-      return;
     }
-    measure();
-    progress = scrollProgress(scene.getBoundingClientRect());
-    paint(progress);
   }
 
+  function scheduleResize() {
+    if (!resizeFrame) resizeFrame = requestAnimationFrame(sync);
+  }
+
+  if ('ResizeObserver' in window) {
+    const resize = new ResizeObserver(scheduleResize);
+    for (const element of [art, stage, header, bottomBar]) if (element) resize.observe(element);
+  }
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       schedule();
     }).observe(stage);
   }
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', sync, { passive: true });
-  window.addEventListener('pageshow', sync);
+  window.addEventListener('scroll', rememberScroll, { passive: true });
+  window.addEventListener('resize', scheduleResize, { passive: true });
+  window.addEventListener('pageshow', scheduleResize);
   document.addEventListener('visibilitychange', schedule);
-  motion.addEventListener('change', sync);
+  motion.addEventListener('change', scheduleResize);
   sync();
 })();
