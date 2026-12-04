@@ -116,6 +116,15 @@ test('the opening leads into four navigable case studies with a scroll-controlle
     assert.doesNotMatch(cover, /class="studio-cover-toggle"/, locale);
     const art = cover.match(/<div\b[^>]*class="studio-cover-art"[^>]*>/)?.[0];
     assert(art, locale);
+    for (const [attribute, name] of [['renderer', 'ribbon-renderer.js'], ['scene', 'copper-scene.bin']]) {
+      const source = art.match(new RegExp(`data-${attribute}="([^"]+)"`))?.[1];
+      assert(source, locale);
+      const url = new URL(source, base);
+      assert.equal(url.origin, new URL(base).origin);
+      assert.equal(url.pathname, '/assets/ribbon/' + name);
+      const bytes = await readFile(join(output, lang, url.pathname));
+      assert.equal(url.searchParams.get('v'), createHash('sha256').update(bytes).digest('hex').slice(0, 10), source);
+    }
     for (const layout of ['wide', 'compact']) {
       const overview = art.match(new RegExp(`data-overview-${layout}="([^"]+)"`))?.[1];
       const frames = art.match(new RegExp(`data-frames-${layout}="([^"]+)"`))?.[1].trim().split(/\s+/);

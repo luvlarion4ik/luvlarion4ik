@@ -21,61 +21,159 @@
   let travel = 0;
   let start = 0;
   let target = 0;
+  let position = 0;
   let direction = 1;
+  let coarseWheel = 0;
+  let coarseUntil = 0;
+  let settling = 0;
+  let stepStart = 0;
+  let stepFrom = 0;
+  let stepDuration = 1;
   let previous = -1;
   let lastRingAlpha = -1;
   let lastCaseAlpha = -1;
   let drawnFrame = -1;
   let drawnImage;
   let media;
+  let scene;
+  let sceneRequest;
+  let sceneFailed = false;
   let inView = !('IntersectionObserver' in window);
 
-  let cropping = false;
-
-  async function paint() {
-    if (!media || !inView || art.hidden || document.hidden) return;
-    if (target === 0) {
-      if (!canvas.hidden) canvas.hidden = true;
-      drawnFrame = -1;
-      return;
-    }
-    const state = media;
-    const frame = target;
-    const detail = state.pages.get(Math.floor(frame / pageSize));
-    const image = detail || state.overview;
-    if (!image || cropping || (frame === drawnFrame && image === drawnImage)) return;
+  function tileAt(state, frame, detail) {
+    const image = detail ? state.pages.get(Math.floor(frame / pageSize)) : state.overview;
     const columns = detail ? 4 : 16;
     const index = detail ? frame % pageSize : frame;
     const width = image.naturalWidth / columns;
     const height = image.naturalHeight / (detail ? 4 : 15);
-    const x = index % columns * width;
-    const y = Math.floor(index / columns) * height;
+    return {
+      image, x: index % columns * width, y: Math.floor(index / columns) * height,
+      width, height, key: detail ? frame : frame + frameCount,
+    };
+  }
 
-    // Upload just this tile. Uploading the whole sheet can stall WebKit for several refreshes.
-    let tile;
-    cropping = true;
+  async function cacheTiles(state, tiles) {
+    state.cropping = true;
     try {
-      if (state.cropTiles) {
-        try {
-          tile = await createImageBitmap(image, x, y, width, height);
-        } catch {
-          state.cropTiles = false;
-        }
+      await Promise.all(tiles.map(async tile => {
+        const bitmap = await createImageBitmap(tile.image, tile.x, tile.y, tile.width, tile.height);
+        if (state !== media) { bitmap.close(); return; }
+        state.tiles.set(tile.key, bitmap);
+      }));
+      while (state.tiles.size > 6) {
+        const oldest = state.tiles.keys().next().value;
+        state.tiles.get(oldest).close();
+        state.tiles.delete(oldest);
       }
-      if (media === state && target === frame && inView && !art.hidden && !document.hidden) {
-        if (tile) context.drawImage(tile, 0, 0, canvas.width, canvas.height);
-        else context.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height);
-        drawnFrame = frame;
-        drawnImage = image;
-        canvas.dataset.frame = String(frame);
-        canvas.dataset.quality = detail ? 'detail' : 'overview';
-        if (canvas.hidden) canvas.hidden = false;
-      }
+    } catch {
+      state.cropTiles = false;
     } finally {
-      tile?.close();
-      cropping = false;
+      state.cropping = false;
+      if (media === state) paint();
     }
-    if (media !== state || target !== frame || (!detail && state.pages.has(Math.floor(frame / pageSize)))) paint();
+  }
+
+  function drawTile(state, tile) {
+    const bitmap = state.tiles.get(tile.key);
+    if (bitmap) context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    else context.drawImage(tile.image, tile.x, tile.y, tile.width, tile.height, 0, 0, canvas.width, canvas.height);
+  }
+
+  function showFrame(surface, quality) {
+    surface.dataset.frame = String(Math.round(position));
+    surface.dataset.pose = position.toFixed(5);
+    surface.dataset.quality = quality;
+    if (surface.hidden) surface.hidden = false;
+  }
+
+  function releaseScene() {
+    sceneRequest?.abort();
+    sceneRequest = undefined;
+    scene?.renderer.dispose();
+    if (scene?.surface.isConnected) scene.surface.replaceWith(canvas);
+    scene = undefined;
+    drawnFrame = -1;
+    canvas.hidden = true;
+  }
+
+  function fallBack() {
+    sceneFailed = true;
+    releaseScene();
+    paint();
+    prepareSheets();
+  }
+
+  async function loadScene() {
+    const request = new AbortController();
+    sceneRequest = request;
+    const surface = document.createElement('canvas');
+    surface.hidden = true;
+    try {
+      const { createRibbonRenderer } = await import(art.dataset.renderer);
+      if (request.signal.aborted) return;
+      const renderer = await createRibbonRenderer(surface, art.dataset.scene, request.signal);
+      if (request.signal.aborted) { renderer.dispose(); return; }
+      scene = { surface, renderer, size: null };
+      surface.addEventListener('webglcontextlost', fallBack, { once: true, signal: request.signal });
+      drawnFrame = -1;
+      paint();
+      // The scene contains the full turn. Release the decoded preview once
+      // the GPU is ready; the browser can reuse it if the context is lost.
+      if (scene && media) {
+        media.overview = null;
+        media.pages.clear();
+        for (const tile of media.tiles.values()) tile.close();
+        media.tiles.clear();
+        drawnImage = undefined;
+      }
+    } catch {
+      if (!request.signal.aborted) fallBack();
+    }
+  }
+
+  function paint() {
+    if (!media || !inView || art.hidden || document.hidden) return;
+    if (position === 0) {
+      const surface = scene?.surface.isConnected ? scene.surface : canvas;
+      if (!surface.hidden) surface.hidden = true;
+      drawnFrame = -1;
+      return;
+    }
+    if (scene) {
+      if (drawnFrame === position && scene.size === media.size) return;
+      let rendered = false;
+      try { rendered = scene.renderer.draw(position, media.size === 'compact'); }
+      catch { /* A lost or disabled GPU can also throw during a draw. */ }
+      if (!rendered) { fallBack(); return; }
+      if (!scene.surface.isConnected) canvas.replaceWith(scene.surface);
+      drawnFrame = position;
+      scene.size = media.size;
+      showFrame(scene.surface, 'geometry');
+      return;
+    }
+    const lower = Math.floor(position);
+    const upper = Math.ceil(position);
+    const detail = media.pages.has(Math.floor(lower / pageSize)) && media.pages.has(Math.floor(upper / pageSize));
+    if (!detail && !media.overview) return;
+    const first = tileAt(media, lower, detail);
+    if (drawnFrame === position && drawnImage === first.image) return;
+    const second = lower === upper ? first : tileAt(media, upper, detail);
+    if (media.cropTiles) {
+      const missing = (first === second ? [first] : [first, second]).filter(tile => !media.tiles.has(tile.key));
+      if (missing.length) {
+        if (!media.cropping) cacheTiles(media, missing);
+        return;
+      }
+    }
+    drawTile(media, first);
+    if (first !== second) {
+      context.globalAlpha = position - lower;
+      drawTile(media, second);
+      context.globalAlpha = 1;
+    }
+    drawnFrame = position;
+    drawnImage = first.image;
+    showFrame(canvas, detail ? 'detail' : 'overview');
   }
 
   // The overview holds every angle. A detailed sheet sharpens the same pose,
@@ -90,13 +188,13 @@
     image.src = overview ? state.overviewUrl : state.urls[page];
     try {
       await image.decode();
-      if (media !== state) return;
+      if (media !== state || scene) return;
       if (overview) {
         state.overview = image;
       } else {
-        const current = Math.floor(target / pageSize);
-        if (state.pages.size >= 2) {
-          const discard = [...state.pages.keys()].find(key => key !== current);
+        if (state.pages.size >= 3) {
+          const center = target / pageSize;
+          const discard = [...state.pages.keys()].sort((a, b) => Math.abs(b - center) - Math.abs(a - center))[0];
           state.pages.delete(discard);
         }
         state.pages.set(page, image);
@@ -114,16 +212,19 @@
   }
 
   function prepareSheets() {
-    if (!media || !inView || art.hidden || document.hidden) return;
+    if (!media || !inView || art.hidden || document.hidden || scene) return;
     if (!media.overview && !media.pending.has(-1) && !media.failed.has(-1)) loadSheet(media, -1);
+    if (!sceneFailed && art.dataset.renderer && art.dataset.scene) {
+      if (!sceneRequest && (media.overview || media.failed.has(-1))) loadScene();
+      return;
+    }
     // Keep only one detailed request in flight. Jumps skip the intervening pages.
     if (media.loadingDetail) return;
     if (!target && !media.overview && !media.failed.has(-1)) return;
     const current = Math.floor(target / pageSize);
-    if (!target && media.pages.has(current)) return;
-    const page = media.pages.has(current) ? current + direction : current;
-    if (page < 0 || page >= media.urls.length || media.pages.has(page) || media.failed.has(page)) return;
-    loadSheet(media, page);
+    const nearby = [current, current + direction, current - direction];
+    const page = nearby.find(index => index >= 0 && index < media.urls.length && !media.pages.has(index) && !media.failed.has(index));
+    if (page !== undefined) loadSheet(media, page);
   }
 
   function selectMedia() {
@@ -131,12 +232,15 @@
     const saveData = dataSaver.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
     const size = !context || reduced.matches || saveData ? undefined : compact.matches ? 'compact' : 'wide';
     if (size === media?.size) return;
-    if (media) for (const image of media.pending.values()) image.removeAttribute('src');
+    if (media) {
+      for (const image of media.pending.values()) image.removeAttribute('src');
+      for (const bitmap of media.tiles.values()) bitmap.close();
+    }
     media = undefined;
     drawnImage = undefined;
     drawnFrame = -1;
     canvas.hidden = true;
-    if (!size) return;
+    if (!size) { releaseScene(); return; }
     const small = size === 'compact';
     canvas.width = small ? 640 : 960;
     canvas.height = 640;
@@ -145,18 +249,68 @@
       urls: (small ? art.dataset.framesCompact : art.dataset.framesWide).split(' '),
       overview: null, pages: new Map(), pending: new Map(), failed: new Set(),
       // WebKit uploads a whole source sheet on its first direct blit. Chromium crops it on the GPU.
-      loadingDetail: false, cropTiles: navigator.vendor === 'Apple Computer, Inc.' && typeof createImageBitmap === 'function',
+      loadingDetail: false, cropping: false, tiles: new Map(), cropTiles: navigator.vendor === 'Apple Computer, Inc.' && typeof createImageBitmap === 'function',
     };
+    paint();
     prepareSheets();
+  }
+
+  function stopSettling() {
+    cancelAnimationFrame(settling);
+    settling = 0;
+    position = target;
+  }
+
+  function sampleStep(time) {
+    const phase = clamp((time - stepStart) / stepDuration);
+    return phase === 1 ? target : stepFrom + (target - stepFrom) * smooth(phase);
+  }
+
+  function advanceStep(time) {
+    position = sampleStep(time);
+    paint();
+    settling = position === target ? 0 : requestAnimationFrame(advanceStep);
+  }
+
+  // A trackpad or touch gesture already supplies intermediate positions. Only
+  // a coarse wheel impulse needs a short path between two native scroll events.
+  function moveTo(next, deltaY) {
+    if (next === target && settling) return;
+    const change = next - target;
+    const now = performance.now();
+    // Sample the old path before retargeting. A stream of wheel events can
+    // otherwise restart it before the browser gets a chance to paint.
+    const continuing = settling && Math.sign(change) === direction;
+    const from = continuing ? sampleStep(now) : position;
+    if (change) direction = Math.sign(change);
+    target = next;
+    const stepped = Math.sign(deltaY) === coarseWheel && now <= coarseUntil && Math.abs(deltaY) >= 28;
+    if (!stepped || Math.abs(deltaY) > innerHeight / 2 || !next || !inView || art.hidden || !media) {
+      stopSettling();
+      paint();
+      return;
+    }
+    const interval = now - stepStart;
+    stepDuration = settling && interval < 52
+      ? Math.max(20, interval * 1.25)
+      : Math.min(105, 70 + Math.abs(deltaY) * .25);
+    stepFrom = from;
+    stepStart = now;
+    if (!continuing) {
+      // Give a fresh notch an immediate, sub-frame response.
+      stepFrom += Math.sign(next - from) * Math.min(.65, Math.abs(next - from) * .08);
+      position = stepFrom;
+      paint();
+    }
+    if (!settling) settling = requestAnimationFrame(advanceStep);
   }
 
   function draw() {
     const progress = travel ? clamp((window.scrollY - start) / travel) : 0;
     if (progress === previous) return;
+    const deltaY = previous < 0 ? 0 : (progress - previous) * travel;
     previous = progress;
-    const frame = Math.round(clamp(progress / turnEnd) * (frameCount - 1));
-    if (frame !== target) direction = Math.sign(frame - target);
-    target = frame;
+    const next = clamp(progress / turnEnd) * (frameCount - 1);
     const ringAlpha = 1 - smooth(clamp((progress - .61) / (turnEnd - .61)));
     const caseAlpha = smooth(clamp((progress - turnEnd) / .20));
     if (art.hidden !== (progress >= turnEnd)) art.hidden = progress >= turnEnd;
@@ -173,7 +327,7 @@
       link.inert = caseAlpha < .5;
       lastCaseAlpha = caseAlpha;
     }
-    paint();
+    moveTo(next, deltaY);
     prepareSheets();
   }
 
@@ -188,6 +342,7 @@
   }
 
   function resume() {
+    if (document.hidden || !inView) stopSettling();
     paint();
     prepareSheets();
   }
@@ -200,11 +355,15 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
-      if (inView) resume();
+      resume();
     }).observe(panel);
   }
   window.addEventListener('online', () => { media?.failed.clear(); resume(); });
   document.addEventListener('visibilitychange', resume);
+  window.addEventListener('wheel', event => {
+    coarseWheel = !event.ctrlKey && (event.deltaMode || Math.abs(event.deltaY) >= 36) ? Math.sign(event.deltaY) : 0;
+    coarseUntil = coarseWheel ? performance.now() + 70 : 0;
+  }, { passive: true });
   window.addEventListener('scroll', draw, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
   window.addEventListener('pageshow', measure);

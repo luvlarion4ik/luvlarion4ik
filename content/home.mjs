@@ -71,7 +71,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
           </div>
         </div>
         <div class="studio-cover-window">
-          <div class="studio-cover-art" aria-hidden="true"
+          <div class="studio-cover-art" data-renderer="${asset}ribbon/ribbon-renderer.js" data-scene="${asset}ribbon/copper-scene.bin" aria-hidden="true"
             data-overview-wide="${asset}ribbon/overview-wide.webp" data-overview-compact="${asset}ribbon/overview-compact.webp"
             data-frames-wide="${ribbonUrls.wide}" data-frames-compact="${ribbonUrls.compact}">
             <picture>
