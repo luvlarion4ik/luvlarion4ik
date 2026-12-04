@@ -55,7 +55,7 @@ const versionedAssets = await Promise.all([
   "brand/logo-horizontal-copper-light.svg", "brand/logo-horizontal-copper.svg", "brand/og-ru.png", "brand/og-en.png",
   "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg", "growth-map/growth-flow.svg",
   "aurawatch/gallery.js", "aurawatch/orb.js",
-  "home-showcase.js", "home-case-reel.js", "home-solutions.css",
+  "home-showcase.js", "home-case-reel.js", "home-solutions.css", "ribbon/ribbon-renderer.js", "ribbon/copper-scene.bin",
   "home-copper-loop.webp", "home-copper-loop-small.webp", "ribbon/overview-wide.webp", "ribbon/overview-compact.webp", ...ribbonSheets.wide, ...ribbonSheets.compact, "studio-offers.css", "case-next.css",
   "projects.js", "projects-scene.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
   "project-scene-sky.webp", "project-scene-sky-small.webp",

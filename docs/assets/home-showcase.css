@@ -151,7 +151,7 @@
 }
 @media (prefers-reduced-motion: no-preference) and (min-height: 620px) {
   [data-studio-scroll-ready] { --studio-frame: calc(100svh - var(--studio-top) - var(--inset)); }
-  [data-studio-scroll-ready]::after { content: ""; display: block; height: clamp(42rem, 145svh, 84rem); }
+  [data-studio-scroll-ready]::after { content: ""; display: block; height: clamp(56rem, 210svh, 120rem); }
   [data-studio-scroll-ready] .studio-cover-panel { position: sticky; top: var(--studio-top); }
 }
 @media (min-width: 701px) and (max-height: 619px) {

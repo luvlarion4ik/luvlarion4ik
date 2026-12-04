@@ -30,10 +30,14 @@ async function frameSources(art, layout) {
   }, layout);
 }
 
-async function openHome(context, blockDetails = false) {
+const isScene = path => path.endsWith('/ribbon/copper-scene.bin');
+const isRenderer = path => path.endsWith('/ribbon/ribbon-renderer.js');
+
+async function openHome(context, quality = 'geometry') {
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.origin !== base.origin || blockDetails && isDetailSheet(url.pathname)) return route.abort();
+    if (url.origin !== base.origin || quality !== 'geometry' && isScene(url.pathname) ||
+        quality === 'overview' && isDetailSheet(url.pathname)) return route.abort();
     return route.continue();
   });
   const page = await context.newPage();
@@ -69,6 +73,7 @@ async function readFrame(page) {
     }
     return {
       index: Number(rendered.dataset.frame),
+      pose: Number(rendered.dataset.pose),
       quality: rendered.dataset.quality,
       pixels,
       opaque,
@@ -87,11 +92,49 @@ function frameDifference(a, b) {
   return difference / (a.pixels.length * .75);
 }
 
-async function testScroll(browser, size, quality = 'detail') {
+async function checkFineScroll(page, start) {
+  const samples = [];
+  for (let step = 0; step < 9; step++) {
+    await scrollTo(page, start + step);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    samples.push(await readFrame(page));
+  }
+  const changes = samples.slice(1).filter((frame, i) => frameDifference(frame, samples[i]) > .015);
+  assert(changes.length >= 7, 'Single-pixel scroll steps should visibly advance the ring between source poses');
+}
+
+async function checkWheelStep(page, travel) {
+  const initialY = await page.evaluate(() => scrollY);
+  const initial = await readFrame(page);
+  await page.evaluate(() => {
+    const poses = [];
+    window.ribbonStepSamples = poses;
+    const observer = new MutationObserver(() => {
+      poses.push(Number(document.querySelector('.studio-cover-art canvas').dataset.pose));
+    });
+    observer.observe(document.querySelector('.studio-cover-art'), {
+      subtree: true, attributes: true, attributeFilter: ['data-pose'],
+    });
+    window.setTimeout(() => observer.disconnect(), 600);
+  });
+  await page.mouse.wheel(0, 100);
+  await page.waitForFunction(y => scrollY > y + 50, initialY);
+  const delta = await page.evaluate(y => scrollY - y, initialY);
+  const expected = initial.pose + delta * (frameCount - 1) / (travel * turnEnd);
+  await page.waitForFunction(end => Math.abs(Number(document.querySelector('.studio-cover-art canvas').dataset.pose) - end) < .0001, expected);
+  const samples = await page.evaluate(() => window.ribbonStepSamples);
+  assert(samples.filter(pose => pose > initial.pose + .5 && pose < expected - .5).length >= 2,
+    'A wheel notch should draw intermediate angles on its way to the scroll position');
+  const final = await readFrame(page);
+  await page.waitForTimeout(140);
+  assert.equal((await readFrame(page)).index, final.index, 'A completed wheel step must stay at rest');
+}
+
+async function testScroll(browser, size, quality = 'geometry') {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'no-preference' });
   try {
     const requests = requestedPaths(context);
-    const page = await openHome(context, quality === 'overview');
+    const page = await openHome(context, quality);
     await page.locator(cover + '[data-studio-scroll-ready]').waitFor();
     const art = page.locator(artwork);
     const caseLink = page.locator(cover + ' .studio-cover-case');
@@ -132,6 +175,10 @@ async function testScroll(browser, size, quality = 'detail') {
     assert.equal(idle.quality, first.quality);
     assert(frameDifference(first, idle) <= 1, 'The ring should hold the same pose while idle');
 
+    if (size === viewport && quality !== 'overview') {
+      await checkFineScroll(page, position(.22));
+      await checkWheelStep(page, travel);
+    }
     const forward = await showPose(.53);
     assert(frameDifference(first, forward) > 3, 'Scrolling should visibly rotate the ring');
     const nearEnd = await showPose(.70);
@@ -149,7 +196,21 @@ async function testScroll(browser, size, quality = 'detail') {
     assert(frameDifference(first, reverse) <= 1, 'Reversing to the same scroll position should restore the same pose');
     const sources = await frameSources(art, size === compactViewport ? 'Compact' : 'Wide');
     assert(sources.overview && requests.includes(sources.overview), 'Load the overview for the active layout');
-    assert(sources.sheets.some(path => requests.includes(path)), 'Load a detail sheet for the active layout');
+    if (quality === 'geometry') {
+      assert.equal(requests.filter(isScene).length, 1, 'The same scene should cover the entire turn');
+      assert(!requests.some(isDetailSheet), 'Rotating the model should not fetch new views');
+      const lost = await page.locator(canvas).evaluate(element => {
+        const extension = element.getContext('webgl2').getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+        return Boolean(extension);
+      });
+      if (lost) {
+        await page.waitForFunction(selector => document.querySelector(selector)?.dataset.quality === 'detail', canvas);
+        assert.equal((await readFrame(page)).index, first.index, 'Losing the GPU should retain the current angle');
+      }
+    } else {
+      assert(sources.sheets.some(path => requests.includes(path)), 'Request detail sheets for the fallback');
+    }
     assert(!requests.some(isOldMotion), 'Scroll motion should not request the old MP4');
   } finally {
     await context.close();
@@ -171,7 +232,7 @@ async function testReducedMotion(browser) {
     const compact = await frameSources(art, 'Compact');
     assert(wide.overview && compact.overview && wide.sheets.length === 15 && compact.sheets.length === 15);
     const motion = [wide.overview, compact.overview, ...wide.sheets, ...compact.sheets];
-    assert.deepEqual(requests.filter(path => motion.includes(path) || isOldMotion(path)), [],
+    assert.deepEqual(requests.filter(path => motion.includes(path) || isOldMotion(path) || isScene(path) || isRenderer(path)), [],
       'Reduced motion should only load the static poster');
   } finally {
     await context.close();
@@ -183,6 +244,7 @@ async function run() {
   try {
     await testScroll(browser, viewport);
     await testScroll(browser, compactViewport);
+    await testScroll(browser, viewport, 'detail');
     await testScroll(browser, viewport, 'overview');
     await testReducedMotion(browser);
     console.log(`PASS ${engine}: desktop and compact poses, overview fallback, case handoff and reduced motion`);
