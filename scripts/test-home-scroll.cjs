@@ -208,8 +208,9 @@ async function testScroll(browser, size, quality = 'geometry') {
         await page.waitForFunction(selector => document.querySelector(selector)?.dataset.quality === 'detail', canvas);
         assert.equal((await readFrame(page)).index, first.index, 'Losing the GPU should retain the current angle');
       }
-    } else {
-      assert(sources.sheets.some(path => requests.includes(path)), 'Request detail sheets for the fallback');
+    } else if (!sources.sheets.some(path => requests.includes(path))) {
+      // The overview can already rotate while the browser is still loading the renderer.
+      await page.waitForRequest(request => sources.sheets.includes(new URL(request.url()).pathname));
     }
     assert(!requests.some(isOldMotion), 'Scroll motion should not request the old MP4');
   } finally {
