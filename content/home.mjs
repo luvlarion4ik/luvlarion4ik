@@ -60,15 +60,15 @@ function renderPackageBuilder(lang, home) {
 function renderOrbit(lang, asset) {
   const l = (ru, en) => lang === "ru" ? ru : en;
   const chapters = [
-    { id: "site", name: l("Сайты", "Websites"), line: l("Страница с расчётом и заявкой, которая работает без звонка.", "A page with a quote and an enquiry form that works without a call.") },
-    { id: "bot", name: l("Боты", "Bots"), line: l("Запись и вопросы клиента в Telegram или MAX.", "Booking and client questions in Telegram or MAX.") },
-    { id: "crm", name: "CRM", line: l("Заявка сразу попадает менеджеру со всеми деталями.", "The enquiry reaches a manager with every detail.") },
-    { id: "portal", name: l("Кабинеты", "Portals"), line: l("Клиент сам видит статус, смету и счета.", "Clients see status, estimate and invoices themselves.") },
-    { id: "ai", name: l("ИИ", "AI"), line: l("Ассистент отвечает по вашим материалам, на ваших серверах.", "An assistant answers from your material, on your servers.") },
-    { id: "flow", name: l("Интеграции", "Automation"), line: l("Оплата, Telegram и учёт работают как один процесс.", "Payments, Telegram and your accounting work as one flow.") },
-    { id: "brand", name: l("Дизайн", "Design"), line: l("Единый стиль для сайта, бота и документов.", "One brand style for the site, the bot and the documents.") },
-    { id: "host", name: l("Хостинг", "Hosting"), line: l("Обновления, копии и мониторинг после запуска.", "Updates, backups and monitoring after launch.") },
-    { id: "stats", name: l("Аналитика", "Analytics"), line: l("Видно, где бизнес теряет деньги и что чинить первым.", "See where the business loses money and what to fix first.") },
+    { id: "site", name: l("Сайты", "Websites"), line: l("Сайт на задачу: лендинг, каталог или магазин с расчётом и заявкой, которая работает без звонка. Быстрый, под поиск и под телефоны.", "A site built for one job: a landing page, catalogue or shop with a quote and an enquiry form that works without a call. Fast, search-ready and mobile-first."), tags: l("Лендинги · Каталоги · Магазины", "Landing pages · Catalogues · Shops") },
+    { id: "bot", name: l("Боты", "Bots"), line: l("Бот принимает записи, отвечает на вопросы и передаёт менеджеру готовую заявку. Telegram, VK и MAX.", "A bot takes bookings, answers questions and hands a ready enquiry to a manager. Telegram, VK and MAX."), tags: l("Telegram · VK · MAX", "Telegram · VK · MAX") },
+    { id: "crm", name: "CRM", line: l("Каждая заявка попадает менеджеру со всеми деталями: источник, этапы, напоминания и счёт.", "Every enquiry reaches a manager with all details: source, stages, reminders and invoice."), tags: l("Воронка · Задачи · Счета", "Pipeline · Tasks · Invoices") },
+    { id: "portal", name: l("Кабинеты", "Portals"), line: l("Клиент сам видит статус заказа, смету и счета, а менеджер больше не отвечает на одни и те же вопросы.", "Clients see the order status, estimate and invoices themselves, so managers stop answering the same questions."), tags: l("Статусы · Сметы · Оплата", "Status · Estimates · Payment") },
+    { id: "ai", name: l("ИИ", "AI"), line: l("Ассистент отвечает по вашим материалам и на ваших серверах. Данные остаются внутри компании.", "An assistant answers from your own material, on your own servers. Your data stays inside."), tags: l("Локальные модели · База знаний · Приватность", "Local models · Knowledge base · Privacy") },
+    { id: "flow", name: l("Интеграции", "Automation"), line: l("Оплата, Telegram и учёт работают как один процесс: счёт выставляется, менеджер уведомляется, данные никто не переносит руками.", "Payments, Telegram and your accounting work as one flow: the invoice goes out, the manager is notified and nobody copies data by hand."), tags: l("Платежи · Telegram · Учёт", "Payments · Telegram · Accounting") },
+    { id: "brand", name: l("Дизайн", "Design"), line: l("Единый стиль для сайта, бота и документов: логотип, цвета, шрифты и шаблоны, которые выглядят как одна компания.", "One brand style for the site, the bot and the documents: logo, colours, type and templates that look like one company."), tags: l("Логотип · Типографика · Шаблоны", "Logo · Typography · Templates") },
+    { id: "host", name: l("Хостинг", "Hosting"), line: l("Обновления, резервные копии и мониторинг после запуска. Сайт работает, а вы не думаете о серверах.", "Updates, backups and monitoring after launch. The site stays up and you never think about servers."), tags: l("Хостинг · Копии · Мониторинг", "Hosting · Backups · Monitoring") },
+    { id: "stats", name: l("Аналитика", "Analytics"), line: l("Видно, где бизнес теряет деньги и что чинить первым: заявки без ответа, слабые этапы воронки, цена каждой ошибки.", "See where the business loses money and what to fix first: unanswered enquiries, weak funnel stages, the price of each mistake."), tags: l("Карта роста · Отчёты · Метрики", "Growth map · Reports · Metrics") },
   ];
   const card = {
     site: `<div class="oc-bar"><i></i><i></i><i></i><span>orientlogic.ru</span></div>
@@ -100,14 +100,15 @@ function renderOrbit(lang, asset) {
       <p class="oc-loss"><span>${l("Потери в месяц", "Loss per month")}</span><b>${l("−184 000 ₽", "−$2,100")}</b></p>`,
   };
   const orbit = `<div class="studio-orbit" data-studio-orbit aria-hidden="true">
-    <svg class="studio-orbit-thread" data-orbit-thread focusable="false"><defs><linearGradient id="studio-orbit-copper" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#b9805f"/><stop offset=".55" stop-color="#f4c5a2"/><stop offset="1" stop-color="#ffe3cd"/></linearGradient></defs>
+    <svg class="studio-orbit-thread" data-orbit-thread focusable="false"><defs><linearGradient id="studio-orbit-copper" x1="0" x2="1" y1="1" y2="0"><stop offset="0" class="orbit-stop-a"/><stop offset=".55" class="orbit-stop-b"/><stop offset="1" class="orbit-stop-c"/></linearGradient></defs>
       <ellipse class="orbit-line orbit-line-dash" data-orbit-line="dash"/><ellipse class="orbit-line orbit-line-main" data-orbit-line="main"/>
       <circle class="orbit-glint" data-orbit-glint r="3.4"/></svg>
     ${chapters.map(({ id }, index) => `<div class="oc oc-${id}" data-orbit-card="${index}">${card[id]}</div>`).join("")}
   </div>`;
   const rail = `<div class="studio-orbit-rail" data-orbit-rail aria-hidden="true">
-    <ol class="studio-orbit-names">${chapters.map(({ name, line }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}"><span>0${index + 1}</span>${esc(name)}</li>`).join("")}</ol>
+    <ol class="studio-orbit-names">${chapters.map(({ name, line, tags }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}" data-tags="${esc(tags)}"><span>0${index + 1}</span>${esc(name)}</li>`).join("")}</ol>
     <p data-orbit-line-text>${esc(chapters[0].line)}</p>
+    <p class="studio-orbit-tags" data-orbit-tags>${esc(chapters[0].tags)}</p>
     <i class="studio-orbit-progress"><b data-orbit-bar></b></i>
   </div>`;
   return { orbit, rail };

@@ -43,27 +43,40 @@ vec4 toClip(vec3 w) {
 precision highp float;
 uniform float uDist;
 uniform float uTime;
+uniform vec3 uMetal;
+uniform vec3 uKey;
+uniform vec3 uFill;
+uniform vec3 uRim;
+uniform vec3 uHorizon;
 vec3 environment(vec3 d) {
   vec3 c = mix(vec3(.012, .017, .027), vec3(.095, .135, .185), smoothstep(-.2, 1.0, d.y * .5 + .5));
   vec3 key = normalize(vec3(-.55, .62, .56));
   float k = dot(d, key);
-  c += vec3(1.55, 1.02, .68) * smoothstep(.84, .975, k);
-  c += vec3(.5, .27, .15) * smoothstep(.3, .9, k) * .7;
+  c += uKey * 1.55 * smoothstep(.84, .975, k);
+  c += mix(uKey, uFill, .55) * .38 * smoothstep(.3, .9, k);
   vec3 fill = normalize(vec3(.8, .12, .45));
-  c += vec3(.62, .3, .17) * smoothstep(.78, .97, dot(d, fill)) * 1.15;
+  c += uFill * .71 * smoothstep(.78, .97, dot(d, fill));
   vec3 rim = normalize(vec3(.4, .5, -.75));
-  c += vec3(.24, .46, .72) * smoothstep(.72, .96, dot(d, rim)) * 1.5;
-  c += vec3(.95, .55, .33) * exp(-pow((d.y + .25) * 7.0, 2.0)) * .34 * smoothstep(-.2, .6, d.z);
+  c += uRim * 1.08 * smoothstep(.72, .96, dot(d, rim));
+  // Tall strip lights, as in a product studio, give the metal crisp bright edges.
+  c += mix(uKey, vec3(1.0), .25) * .8 * smoothstep(.1, .0, abs(d.x + .8)) * smoothstep(.95, .55, abs(d.y - .1)) * step(0.0, d.z + .2);
+  c += uFill * .6 * smoothstep(.07, .0, abs(d.x - .9)) * smoothstep(.9, .5, abs(d.y)) * step(-.3, d.z);
+  c += mix(uKey, vec3(1.0), .4) * .45 * smoothstep(.09, .0, abs(d.y - .72)) * step(0.0, d.z);
+  c += uHorizon * .32 * exp(-pow((d.y + .25) * 7.0, 2.0)) * smoothstep(-.2, .6, d.z);
   return c;
 }
 vec3 copper(vec3 n, vec3 v, float rough) {
-  vec3 f0 = vec3(.95, .46, .27);
+  vec3 f0 = uMetal;
   float nv = clamp(dot(n, v), 0.0, 1.0);
   vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0);
   vec3 r = reflect(-v, n);
   vec3 spec = mix(environment(r), environment(normalize(r * .55 + n)), rough);
-  vec3 body = f0 * (environment(n) * .3 + vec3(.05, .02, .01));
-  return fresnel * spec + body;
+  vec3 body = f0 * (environment(n) * .3 + uMetal * .05);
+  // A thin clear coat on top and a faint film of colour at grazing angles.
+  vec3 coat = environment(r) * (.04 + .96 * pow(1.0 - nv, 5.0)) * .38;
+  vec3 film = .5 + .5 * cos(6.2831 * (nv * 1.1 + vec3(.0, .33, .67)));
+  vec3 tint = mix(uRim, uFill, film.r) * pow(1.0 - nv, 3.0) * .22;
+  return fresnel * spec + body + coat + tint;
 }
 vec3 finish(vec3 c) {
   c *= .88;
@@ -80,6 +93,8 @@ layout(location=4) in float aS;
 uniform float uE;
 uniform float uWave;
 uniform float uTime;
+uniform float uBandScale;
+uniform float uTilt;
 ${common}
 out vec3 vN;
 out vec3 vP;
@@ -91,8 +106,11 @@ void main() {
   b.y += uWave * .5 * sin(2.0 * phi + uTime * 1.1) * uE;
   vec3 p = mix(aPosA, b, uE);
   p.z += sin(3.14159 * uE) * .3 * sin(2.0 * phi + .6);
+  float ct = cos(uTilt), st = sin(uTilt);
+  mat3 tilt = mat3(1.0, 0.0, 0.0, 0.0, ct, st, 0.0, -st, ct);
+  p = tilt * (p * uBandScale);
   vec3 w = uRot * p;
-  vN = uRot * normalize(mix(aNrmA, aNrmB, uE));
+  vN = uRot * (tilt * normalize(mix(aNrmA, aNrmB, uE)));
   vP = w;
   vS = aS;
   gl_Position = toClip(w);
@@ -109,7 +127,7 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec3 c = copper(n, v, .22);
   float t = fract(vS - uTime * .06);
-  c += vec3(1.0, .72, .5) * exp(-pow((t - .5) * 13.0, 2.0)) * .5 * uE;
+  c += mix(uKey, vec3(1.0), .35) * exp(-pow((t - .5) * 13.0, 2.0)) * .5 * uE;
   outColor = vec4(finish(c), 1.0);
 }`],
     solid: [`#version 300 es
@@ -259,7 +277,7 @@ void main() {
     const rim = outline();
     const rings = band.rings + 1, around = band.around;
     const data = new Float32Array(rings * around * 13);
-    const ribbonWidth = .31, ribbonThickness = .04;
+    const ribbonWidth = .58, ribbonThickness = .11;
     let k = 0;
     for (let i = 0; i < rings; i++) {
       const j0 = i % band.rings;
@@ -272,20 +290,20 @@ void main() {
 
       const s = i / band.rings;
       const phi = TAU * s;
-      const loop = f => [1.25 * Math.cos(f) + .12 * Math.cos(3 * f), .78 * Math.sin(f), .4 * Math.sin(2 * f + .4)];
+      const loop = f => [1.28 * Math.cos(f), .82 * Math.sin(f), .2 * Math.sin(2 * f)];
       const eps = 1e-3;
       const p0 = loop(phi - eps), p1 = loop(phi + eps), pc = loop(phi);
       const tangent = norm([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]);
       const zr = [0, 0, 1];
       const zr2 = norm([zr[0] - tangent[0] * tangent[2], zr[1] - tangent[1] * tangent[2], zr[2] - tangent[2] * tangent[2]]);
       const rr = cross(tangent, zr2);
-      const theta = phi + .55 * Math.sin(phi);
+      const theta = phi;
       const wide = [0, 1, 2].map(m => Math.cos(theta) * zr2[m] + Math.sin(theta) * rr[m]);
       const thin = [0, 1, 2].map(m => -Math.sin(theta) * zr2[m] + Math.cos(theta) * rr[m]);
 
       for (let j = 0; j < around; j++) {
         const a = section(j, DEPTH, WALL, 5);
-        const b = section(j, ribbonWidth, ribbonThickness, 8);
+        const b = section(j, ribbonWidth, ribbonThickness, 5);
         const nA = norm([a.nx * 0 + out[0] * a.ny, out[1] * a.ny, a.nx]);
         const posA = [centre[0] + out[0] * a.y, centre[1] + out[1] * a.y, a.x];
         const posB = [0, 1, 2].map(m => pc[m] + wide[m] * b.x + thin[m] * b.y);
@@ -426,11 +444,46 @@ void main() {
     return; // The poster stays visible.
   }
 
+  /* ---------- palette: follows the active site theme ---------- */
+  const parse = text => {
+    const hex = text.trim().replace('#', '');
+    if (!/^[0-9a-f]{6}$/i.test(hex)) return null;
+    return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  };
+  const fallback = { metal: [.95, .46, .27], key: [1, .66, .44], fill: [1, .48, .27], rim: [.33, .64, 1], horizon: [1, .58, .35] };
+  const palette = { now: structuredClone(fallback), to: structuredClone(fallback) };
+  function readPalette(instant) {
+    const style = getComputedStyle(cover);
+    for (const name of Object.keys(fallback)) {
+      palette.to[name] = parse(style.getPropertyValue('--logo-' + name)) ?? fallback[name];
+      if (instant) palette.now[name] = palette.to[name].slice();
+    }
+  }
+  function blendPalette(dt) {
+    let moving = false;
+    const k = 1 - Math.exp(-dt * 5);
+    for (const name of Object.keys(fallback)) {
+      palette.now[name] = palette.now[name].map((value, i) => {
+        const next = value + (palette.to[name][i] - value) * k;
+        if (Math.abs(next - palette.to[name][i]) > .002) moving = true;
+        return Math.abs(next - palette.to[name][i]) > .002 ? next : palette.to[name][i];
+      });
+    }
+    return moving;
+  }
+  readPalette(true);
+  // The theme picker sets data-theme on the root; the metal follows it with a short colour fade.
+  new MutationObserver(() => { readPalette(!motion.matches); schedule(); if (!motion.matches) jump(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
   /* ---------- motion ---------- */
   // Each channel is a damped spring, so the object has weight and overshoots a little.
   const spring = (stiffness, damping) => ({ x: 0, v: 0, to: 0, stiffness, damping });
-  const yaw = spring(34, 7.5), pitch = spring(40, 8), roll = spring(30, 7), unfold = spring(26, 5.2);
-  const channels = [yaw, pitch, roll, unfold];
+  const yaw = spring(34, 7.5), pitch = spring(40, 8), roll = spring(30, 7), unfold = spring(26, 5.2), grow = spring(36, 6.5);
+  const channels = [yaw, pitch, roll, unfold, grow];
+  let colourMoving = false;
+  let quality = 1;     // lowered on slow GPUs
+  let slowFrames = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   let target = 0;
   let layout = null;
@@ -447,6 +500,7 @@ void main() {
     pitch.to = .1 + Math.sin(turn * Math.PI * 1.4) * .22 + pointer.y * .2;
     roll.to = Math.sin(turn * TAU) * .12;
     unfold.to = smooth(clamp((turn - .05) / .5));
+    grow.to = 1;
   }
 
   function step(dt, time) {
@@ -461,12 +515,13 @@ void main() {
     wave += (energy * .14 + .022 - wave) * Math.min(1, dt * 5);
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 6);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 6);
+    colourMoving = blendPalette(dt);
     return time;
   }
 
   function settled() {
     return channels.every(channel => Math.abs(channel.v) < .002 && Math.abs(channel.to - channel.x) < .0008)
-      && Math.abs(pointer.tx - pointer.x) < .002 && Math.abs(pointer.ty - pointer.y) < .002;
+      && !colourMoving && Math.abs(pointer.tx - pointer.x) < .002 && Math.abs(pointer.ty - pointer.y) < .002;
   }
 
   function matrix(time) {
@@ -489,8 +544,7 @@ void main() {
   /* ---------- drawing ---------- */
   function resize() {
     if (!layout) return false;
-    const dpr = Math.min(window.devicePixelRatio || 1, compact.matches ? 2 : 2);
-    let scale = dpr;
+    let scale = Math.min(window.devicePixelRatio || 1, 2) * quality;
     const pixels = layout.width * layout.height * scale * scale;
     if (pixels > 2.6e6) scale *= Math.sqrt(2.6e6 / pixels);
     const width = Math.max(1, Math.round(layout.width * scale)), height = Math.max(1, Math.round(layout.height * scale));
@@ -503,7 +557,7 @@ void main() {
     const e = clamp(unfold.x);
     const wide = !compact.matches;
     const base = layout.rx * (wide ? .56 : .8);
-    const size = base * (.88 + .14 * smooth(e)) * (1 + Math.sin(time * .0009) * .008 * (motion.matches ? 1 : 0));
+    const size = base * grow.x * (.88 + .14 * smooth(e)) * (1 + Math.sin(time * .0009) * .008 * (motion.matches ? 1 : 0));
     const scale = canvas.width / layout.width;
     matrix(time);
 
@@ -514,6 +568,11 @@ void main() {
     gl.depthFunc(gl.LESS);
 
     const shared = ({ uniforms }) => {
+      gl.uniform3fv(uniforms.uMetal, palette.now.metal);
+      gl.uniform3fv(uniforms.uKey, palette.now.key);
+      gl.uniform3fv(uniforms.uFill, palette.now.fill);
+      gl.uniform3fv(uniforms.uRim, palette.now.rim);
+      gl.uniform3fv(uniforms.uHorizon, palette.now.horizon);
       gl.uniformMatrix3fv(uniforms.uRot, false, rotation);
       gl.uniform1f(uniforms.uDist, DIST);
       gl.uniform1f(uniforms.uScale, size * scale);
@@ -528,24 +587,32 @@ void main() {
     shared(bandProgram);
     gl.uniform1f(bandProgram.uniforms.uE, e);
     gl.uniform1f(bandProgram.uniforms.uWave, wave);
+    gl.uniform1f(bandProgram.uniforms.uBandScale, 1);
+    gl.uniform1f(bandProgram.uniforms.uTilt, 0);
     gl.bindVertexArray(bandVao);
     gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+    // A second, smaller ribbon turns inside the first one once the mark has unfolded.
+    const inner = smooth(clamp((e - .35) / .5));
+    if (inner > .01) {
+      gl.uniform1f(bandProgram.uniforms.uBandScale, .5 + .3 * inner);
+      gl.uniform1f(bandProgram.uniforms.uTilt, .62 + Math.sin(time * .00035) * .06);
+      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+    }
 
-    const alpha = 1 - smooth(clamp(e / .55));
-    if (alpha > .003) {
+    // The solid mark does not fade: it is drawn into the ribbon, shrinking to nothing as the band unfolds.
+    const shrink = 1 - smooth(clamp(e / .32));
+    if (shrink > .02) {
       gl.useProgram(solidProgram.handle);
       shared(solidProgram);
-      gl.uniform1f(solidProgram.uniforms.uAlpha, alpha);
-      gl.uniform1f(solidProgram.uniforms.uShrink, 1 - .4 * smooth(clamp(e / .6)));
+      gl.uniform1f(solidProgram.uniforms.uAlpha, 1);
+      gl.uniform1f(solidProgram.uniforms.uShrink, shrink);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, maskTexture);
       gl.uniform1i(solidProgram.uniforms.uMask, 0);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.depthMask(alpha > .995);
       gl.bindVertexArray(solidVao);
       gl.drawArrays(gl.TRIANGLES, 0, solidCount);
-      gl.depthMask(true);
     }
     gl.bindVertexArray(null);
   }
@@ -560,6 +627,9 @@ void main() {
     last = time;
     step(dt, time);
     draw(time);
+    // A GPU that cannot hold 40 fps gets a smaller canvas instead of a stuttering scene.
+    slowFrames = rest || dt < .025 ? Math.max(0, slowFrames - 1) : slowFrames + 1;
+    if (slowFrames > 24 && quality > .55) { quality = Math.max(.55, quality * .82); slowFrames = 0; }
     if (motion.matches) schedule();
     else if (!rest) schedule();
   }
@@ -581,6 +651,9 @@ void main() {
     const next = orbit.geometry;
     if (!next) return;
     layout = next;
+    orbit.style.setProperty('--logo-x', next.cx.toFixed(1) + 'px');
+    orbit.style.setProperty('--logo-y', next.cy.toFixed(1) + 'px');
+    orbit.style.setProperty('--logo-r', (next.rx * 1.5).toFixed(0) + 'px');
     // Draw at once, so the first paint never waits for an animation frame.
     if (motion.matches) { draw(performance.now()); schedule(); } else jump();
   }
@@ -597,6 +670,15 @@ void main() {
     if (!motion.matches) jump(); else schedule();
   });
   orbit.addEventListener('orbit-measure', setLayout);
+  // A tap or click on the mark gives it a spin that settles back on its springs.
+  cover.addEventListener('pointerdown', event => {
+    if (!layout || !motion.matches) return;
+    const box = orbit.getBoundingClientRect();
+    if (Math.hypot(event.clientX - box.left - layout.cx, event.clientY - box.top - layout.cy) > layout.rx * .9) return;
+    yaw.v += (event.clientX - box.left > layout.cx ? -1 : 1) * 9;
+    wave = Math.min(.2, wave + .09);
+    schedule();
+  }, { passive: true });
   if (finePointer.matches && motion.matches) {
     cover.addEventListener('pointermove', event => {
       const box = cover.getBoundingClientRect();
@@ -626,6 +708,9 @@ void main() {
   cover.setAttribute('data-logo3d', '');
   target = clamp((Number(cover.dataset.studioProgress) || 0) / TURN_END);
   gone = (Number(cover.dataset.studioProgress) || 0) >= TURN_END;
+  aim();
+  for (const channel of channels) channel.x = channel.to;
+  // On a fresh visit the mark swings in and settles on its springs.
+  if (motion.matches && target === 0) { yaw.x -= 1.3; pitch.x -= .22; grow.x = .78; }
   if (orbit.geometry) setLayout();
-  if (motion.matches) { aim(); for (const channel of channels) channel.x = channel.to; }
 })();

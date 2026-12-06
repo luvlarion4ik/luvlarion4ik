@@ -87,7 +87,7 @@ export function localeScript(words, messages) {
 
 const htmlParts = /<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<\/?[a-z][\w:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>|[^<]+|</gi;
 const attributes = /([\w:-]+)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/g;
-const textAttributes = new Set(['alt', 'title', 'aria-label', 'placeholder', 'data-title', 'data-label', 'data-description', 'data-ready-label', 'data-quote-label', 'data-total-label', 'data-fixed-label']);
+const textAttributes = new Set(['alt', 'title', 'aria-label', 'placeholder', 'data-title', 'data-label', 'data-description', 'data-tags', 'data-ready-label', 'data-quote-label', 'data-total-label', 'data-fixed-label']);
 const copyFields = new Set(['name', 'title', 'description', 'text', 'label', 'caption', 'help', 'placeholder', 'summary', 'question', 'answer']);
 
 export function localizePage(html, { bases, routes, route, lang, demos = [], words = {}, collect = undefined }) {

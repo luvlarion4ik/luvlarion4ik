@@ -11,6 +11,7 @@
   const cards = [...orbit.querySelectorAll('[data-orbit-card]')];
   const names = [...cover.querySelectorAll('[data-orbit-name]')];
   const caption = cover.querySelector('[data-orbit-line-text]');
+  const tagLine = cover.querySelector('[data-orbit-tags]');
   const bar = cover.querySelector('[data-orbit-bar]');
   const svg = orbit.querySelector('[data-orbit-thread]');
   const dash = svg.querySelector('[data-orbit-line="dash"]');
@@ -18,6 +19,7 @@
   const glint = svg.querySelector('[data-orbit-glint]');
   // The captions are plain attributes, so the language builds translate them like any other text.
   const lines = names.map(name => name.dataset.description || '');
+  const tagSets = names.map(name => name.dataset.tags || '');
 
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const compact = matchMedia('(max-width: 700px), (max-width: 950px) and (orientation: portrait)');
@@ -125,6 +127,7 @@
     if (index !== active) {
       active = index;
       names.forEach((name, i) => name.classList.toggle('is-active', i === index));
+      if (tagLine) tagLine.textContent = tagSets[index];
       if (caption && lines[index]) {
         caption.textContent = lines[index];
         if (motion.matches && caption.animate) {
