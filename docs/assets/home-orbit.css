@@ -30,7 +30,7 @@
 
 /* A card is a small product screen. They all share one glass style. */
 .oc {
-  --oc-w: clamp(9.2rem, 12.8vw, 12.6rem);
+  --oc-w: clamp(8.4rem, 11.2vw, 11.4rem);
   position: absolute;
   left: 0;
   top: 0;
@@ -110,3 +110,21 @@
   .orbit-line-dash { opacity: .3; transition: none; }
   .studio-orbit { transition: none; }
 }
+
+/* The 3D mark replaces the picture of the ring. The picture stays in the page as the fallback and as the ruler for the layout. */
+.studio-orbit-logo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+[data-logo3d] .studio-cover-art { visibility: hidden; }
+
+.oc-swatches { display: flex; gap: 0.5em; margin-bottom: 0.75em; }
+.oc-swatches i { flex: 1; height: 2.4em; border-radius: 0.6em; border: 1px solid #ffffff22; }
+.oc-type { display: flex; align-items: baseline; gap: 0.7em; }
+.oc-type b { font-size: 2.1em; line-height: 1; font-weight: 600; letter-spacing: -.02em; color: #f6d3b8; }
+.oc-type span { color: #aab6c2; font-size: 0.875em; }
+.oc-big { font-size: 2em; line-height: 1; font-weight: 650; letter-spacing: -.02em; color: #f6d3b8; margin-bottom: 0.5em !important; }
+.oc-uptime { display: flex; gap: 0.2em; align-items: end; height: 1.6em; margin-bottom: 0.7em; }
+.oc-uptime i { flex: 1; height: 100%; border-radius: 0.15em; background: #7fcf9a; opacity: .85; }
+.oc-uptime i.dip { height: 55%; background: #e7b36b; }
+.oc-chart { display: block; width: 100%; height: auto; margin-bottom: 0.5em; }
+.oc-loss { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6em; }
+.oc-loss span { color: #aab6c2; font-size: 0.875em; }
+.oc-loss b { color: #f6d3b8; font-weight: 650; font-size: 1.1em; }

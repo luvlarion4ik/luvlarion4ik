@@ -114,9 +114,9 @@ test('the opening leads into four navigable case studies with a scroll-controlle
     assert(widePoster?.includes('width="1536" height="1024"'), locale);
     assert.doesNotMatch(cover, /<video\b|\.mp4\b/, locale);
     assert.doesNotMatch(cover, /class="studio-cover-toggle"/, locale);
-    // The product cards orbit the ring and stay decorative: five cards, five chapter names, no focusable controls.
-    assert.equal((cover.match(/data-orbit-card="/g) ?? []).length, 5, locale);
-    assert.equal((cover.match(/data-orbit-name="/g) ?? []).length, 5, locale);
+    // The product cards orbit the ring and stay decorative: nine cards, nine chapter names, no focusable controls.
+    assert.equal((cover.match(/data-orbit-card="/g) ?? []).length, 9, locale);
+    assert.equal((cover.match(/data-orbit-name="/g) ?? []).length, 9, locale);
     assert.match(cover, /<div class="studio-orbit" data-studio-orbit aria-hidden="true">/, locale);
     assert.match(cover, /<div class="studio-orbit-rail" data-orbit-rail aria-hidden="true">/, locale);
     assert.doesNotMatch(cover.slice(cover.indexOf('data-studio-orbit'), cover.indexOf('<a class="studio-cover-case"')), /<(a|button|input)\b/, locale);

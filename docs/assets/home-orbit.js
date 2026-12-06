@@ -55,7 +55,7 @@
     // Keep the whole orbit, including the card width, inside the scene.
     rx = Math.min(rx, cx - cardWidth * .5 - 6, box.width - cx - cardWidth * .5 - 6);
     rx = Math.max(rx, cardWidth * .6);
-    let ry = rx * (wide ? .46 : .5);
+    let ry = rx * (wide ? .46 : .66);
     const roomY = Math.min(cy, box.height - cy) - (cards[0].offsetHeight || 90) * .45;
     ry = Math.max(Math.min(ry, roomY), 24);
     const copyBox = copy.getBoundingClientRect();
@@ -66,6 +66,8 @@
       // Cards fade out before they would cross the headline.
       copyRight: wide ? copyBox.right - box.left : -1e9,
     };
+    orbit.geometry = geometry;
+    orbit.dispatchEvent(new CustomEvent('orbit-measure'));
     svg.setAttribute('width', box.width);
     svg.setAttribute('height', box.height);
     svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
@@ -102,14 +104,16 @@
       const py = pointer.y * (3 + 7 * depth);
       const x = spot.x + px;
       const y = spot.y + py + Math.sin(bob * .0014 + i * 1.7) * 3.2;
-      const scale = ((compact.matches ? .64 : .7) + (compact.matches ? .36 : .4) * depth) * geometry.unit;
+      const scale = ((compact.matches ? .62 : .64) + (compact.matches ? .38 : .36) * depth) * geometry.unit;
       let opacity = .46 + .54 * Math.pow(depth, .85);
+      // Nine cards are too many for a small screen, so the ones at the back stay out of sight there.
+      if (compact.matches) opacity *= smooth(clamp((depth - .4) / .4));
       const left = x - geometry.cardWidth * scale * .5;
       opacity *= smooth(clamp((left - geometry.copyRight) / (geometry.cardWidth * .55)));
-      const yaw = -Math.cos(angle) * 24;
-      const roll = Math.cos(angle) * 2.5;
+      const yaw = -Math.cos(angle) * 9;
+      const roll = Math.cos(angle) * 1.5;
       const card = cards[i];
-      card.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) perspective(720px) rotateY(${yaw.toFixed(1)}deg) rotateX(-3deg) rotateZ(${roll.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      card.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) perspective(720px) rotateY(${yaw.toFixed(1)}deg) rotateX(-1deg) rotateZ(${roll.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
       card.style.opacity = opacity.toFixed(3);
       card.style.zIndex = String(1 + Math.round(depth * 10));
       if (depth > .86) card.setAttribute('data-front', ''); else card.removeAttribute('data-front');

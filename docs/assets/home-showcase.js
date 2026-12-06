@@ -250,7 +250,7 @@
   function selectMedia() {
     const connection = navigator.connection;
     const saveData = dataSaver.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
-    const size = !context || reduced.matches || saveData ? undefined : compact.matches ? 'compact' : 'wide';
+    const size = !context || reduced.matches || saveData || cover.hasAttribute('data-logo3d') ? undefined : compact.matches ? 'compact' : 'wide';
     if (size === media?.size) return;
     if (media) {
       for (const image of media.pending.values()) image.removeAttribute('src');
@@ -369,6 +369,8 @@
     prepareSheets();
   }
 
+  // When the 3D logo is not available, the old ring takes over again.
+  cover.addEventListener('logo3d-off', selectMedia);
   cover.setAttribute('data-studio-scroll-ready', '');
   compact.addEventListener('change', selectMedia);
   dataSaver.addEventListener('change', selectMedia);

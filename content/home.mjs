@@ -65,6 +65,10 @@ function renderOrbit(lang, asset) {
     { id: "crm", name: "CRM", line: l("Заявка сразу попадает менеджеру со всеми деталями.", "The enquiry reaches a manager with every detail.") },
     { id: "portal", name: l("Кабинеты", "Portals"), line: l("Клиент сам видит статус, смету и счета.", "Clients see status, estimate and invoices themselves.") },
     { id: "ai", name: l("ИИ", "AI"), line: l("Ассистент отвечает по вашим материалам, на ваших серверах.", "An assistant answers from your material, on your servers.") },
+    { id: "flow", name: l("Интеграции", "Automation"), line: l("Оплата, Telegram и учёт работают как один процесс.", "Payments, Telegram and your accounting work as one flow.") },
+    { id: "brand", name: l("Дизайн", "Design"), line: l("Единый стиль для сайта, бота и документов.", "One brand style for the site, the bot and the documents.") },
+    { id: "host", name: l("Хостинг", "Hosting"), line: l("Обновления, копии и мониторинг после запуска.", "Updates, backups and monitoring after launch.") },
+    { id: "stats", name: l("Аналитика", "Analytics"), line: l("Видно, где бизнес теряет деньги и что чинить первым.", "See where the business loses money and what to fix first.") },
   ];
   const card = {
     site: `<div class="oc-bar"><i></i><i></i><i></i><span>orientlogic.ru</span></div>
@@ -82,6 +86,18 @@ function renderOrbit(lang, asset) {
       <p class="oc-msg oc-in">${l("Сколько занимает доставка?", "How long does delivery take?")}</p>
       <p class="oc-msg oc-out">${l("Обычно 18–25 дней. Источник: ваш прайс.", "Usually 18–25 days. Source: your price list.")}</p>
       <div class="oc-lock">${l("Работает на вашем сервере", "Runs on your server")}</div>`,
+    flow: `<div class="oc-head"><b>${l("Сценарий", "Scenario")}</b><span>${l("авто", "auto")}</span></div>
+      <ol class="oc-steps"><li class="done">${l("Оплата получена", "Payment received")}</li><li class="done">${l("Счёт отправлен", "Invoice sent")}</li><li class="now">${l("Менеджер уведомлён", "Manager notified")}</li></ol>`,
+    brand: `<div class="oc-head"><b>${l("Стиль бренда", "Brand style")}</b><span>${l("дизайн", "design")}</span></div>
+      <div class="oc-swatches"><i style="background:#e79d70"></i><i style="background:#b9714c"></i><i style="background:#1f2b3b"></i><i style="background:#f6e7d8"></i></div>
+      <p class="oc-type"><b>Aa</b><span>Golos Text</span></p>`,
+    host: `<div class="oc-head"><b>${l("Работа сайта", "Uptime")}</b><span>${l("хостинг", "hosting")}</span></div>
+      <p class="oc-big">99.98%</p>
+      <div class="oc-uptime">${Array.from({ length: 18 }, (_, i) => `<i${i === 11 ? ' class="dip"' : ""}></i>`).join("")}</div>
+      <div class="oc-chips"><span class="on">${l("SSL активен", "SSL active")}</span><span>${l("Копия 03:00", "Backup 03:00")}</span></div>`,
+    stats: `<div class="oc-head"><b>${l("Карта роста", "Growth map")}</b><span>${l("аналитика", "analytics")}</span></div>
+      <svg class="oc-chart" viewBox="0 0 120 42" aria-hidden="true"><path d="M2 34 22 28 42 31 62 18 82 21 102 8 118 11" fill="none" stroke="#e79d70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 34 22 28 42 31 62 18 82 21 102 8 118 11V42H2Z" fill="#e79d7022"/></svg>
+      <p class="oc-loss"><span>${l("Потери в месяц", "Loss per month")}</span><b>${l("−184 000 ₽", "−$2,100")}</b></p>`,
   };
   const orbit = `<div class="studio-orbit" data-studio-orbit aria-hidden="true">
     <svg class="studio-orbit-thread" data-orbit-thread focusable="false"><defs><linearGradient id="studio-orbit-copper" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#b9805f"/><stop offset=".55" stop-color="#f4c5a2"/><stop offset="1" stop-color="#ffe3cd"/></linearGradient></defs>
