@@ -1,21 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300" fill="none" stroke="#8f857b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="44" y="76" width="150" height="148" rx="14" fill="#8f857b" fill-opacity=".1"/>
-  <path d="M44 106H194"/>
-  <circle cx="62" cy="91" r="3" fill="#8f857b" stroke="none"/><circle cx="74" cy="91" r="3" fill="#8f857b" stroke="none"/>
-  <rect x="62" y="124" width="70" height="10" rx="5" fill="#8f857b" fill-opacity=".35" stroke="none"/>
-  <rect x="62" y="146" width="114" height="8" rx="4" fill="#8f857b" fill-opacity=".22" stroke="none"/>
-  <rect x="62" y="162" width="96" height="8" rx="4" fill="#8f857b" fill-opacity=".22" stroke="none"/>
-  <rect x="62" y="184" width="64" height="24" rx="12" fill="#c4693f" stroke="none"/>
-
-  <path d="M286 224V132M328 224V132M370 224V132M412 224V132" stroke-width="3"/>
-  <path d="M270 132H428L349 82Z" fill="#8f857b" fill-opacity=".1"/>
-  <path d="M262 224H436M270 238H428"/>
-  <path d="M349 106v10" />
-
-  <path class="link" d="M210 150H254" stroke="#c4693f" stroke-width="2.5"/>
-  <path d="M244 140l11 10-11 10" stroke="#c4693f" stroke-width="2.5"/>
-  <path d="M254 188H210" stroke="#8f857b"/>
-  <path d="M220 178l-11 10 11 10" stroke="#8f857b"/>
-  <circle cx="232" cy="119" r="17" fill="#fffdfa" fill-opacity=".0" stroke="#c4693f" stroke-width="2.5"/>
-  <path d="M224 119l6 6 11-12" stroke="#c4693f" stroke-width="2.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ru" width="480" height="300" viewBox="0 0 480 300" role="img">
+  <title>Пример для иллюстрации</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2a39"/><stop offset="1" stop-color="#0f1720"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e79d70" stop-opacity=".42"/><stop offset="1" stop-color="#e79d70" stop-opacity="0"/></radialGradient>
+    <radialGradient id="heat" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff6a3d" stop-opacity=".85"/><stop offset=".5" stop-color="#f2a244" stop-opacity=".4"/><stop offset="1" stop-color="#f2a244" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#fff" opacity=".07"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="url(#bg)"/>
+  <rect width="480" height="300" fill="url(#dots)"/>
+  <ellipse cx="240" cy="150" rx="230" ry="120" fill="url(#glow)" opacity=".5"/>
+  <g font-family="system-ui, sans-serif">
+    <text letter-spacing="2" x="240" y="34" text-anchor="middle" fill="#e79d70" font-size="11" font-weight="650">ПРИМЕР ДЛЯ ИЛЛЮСТРАЦИИ</text>
+    <rect x="32" y="70" width="170" height="170" rx="16" fill="#1f2b3b" stroke="#ffffff24"/>
+    <rect x="33" y="71" width="168" height="40" rx="15" fill="#fff" opacity=".03"/>
+    <text x="117" y="196" text-anchor="middle" fill="#f4e9dd" font-size="15" font-weight="600">Коммерческий</text>
+<text x="117" y="217" text-anchor="middle" fill="#f4e9dd" font-size="15" font-weight="600">сервис</text>
+    <rect x="278" y="70" width="170" height="170" rx="16" fill="#1f2b3b" stroke="#ffffff24"/>
+    <rect x="279" y="71" width="168" height="40" rx="15" fill="#fff" opacity=".03"/>
+    <text x="363" y="196" text-anchor="middle" fill="#f4e9dd" font-size="15" font-weight="600">Государственная</text>
+<text x="363" y="217" text-anchor="middle" fill="#f4e9dd" font-size="15" font-weight="600">платформа</text>
+    <g transform="translate(0 -4)" fill="none" stroke="#e79d70" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="95" y="104" width="44" height="32" rx="6" fill="#e79d70" fill-opacity=".14"/>
+      <path d="M95 114h44m-35 9h20m-20 7h13"/>
+      <path d="M342 138v-22m13 22v-22m13 22v-22m13 22v-22m-47 22h52m-51-23h50l-25-17Z" fill="#e79d70" fill-opacity=".1"/>
+    </g>
+    <circle cx="240" cy="138" r="30" fill="url(#glow)"/>
+    <path d="M206 128h56m-10-9 10 9-10 9" fill="none" stroke="#e79d70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M274 156h-56m10-9-10 9 10 9" fill="none" stroke="#b9714c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="198" y="256" width="84" height="22" rx="11" fill="none" stroke="#e79d70" stroke-opacity=".5"/>
+    <path d="M221 267h0m-4-3v-2a4 4 0 0 1 8 0v2m-9 0h10v8h-10Z" fill="none" stroke="#e79d70" stroke-width="1.6" stroke-linecap="round" transform="translate(4 -6)"/>
+    <text x="252" y="271" text-anchor="middle" fill="#e79d70" font-size="12" font-weight="650">NDA</text>
+  </g>
 </svg>

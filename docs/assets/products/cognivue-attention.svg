@@ -1,21 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300" fill="none" stroke="#8f857b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="64" y="40" width="352" height="220" rx="14" fill="#8f857b" fill-opacity=".08"/>
-  <path d="M64 68H416"/>
-  <circle cx="82" cy="54" r="3" fill="#8f857b" stroke="none"/><circle cx="94" cy="54" r="3" fill="#8f857b" stroke="none"/><circle cx="106" cy="54" r="3" fill="#8f857b" stroke="none"/>
-  <rect x="88" y="90" width="150" height="14" rx="7" fill="#8f857b" fill-opacity=".45" stroke="none"/>
-  <rect x="88" y="114" width="118" height="14" rx="7" fill="#8f857b" fill-opacity=".45" stroke="none"/>
-  <rect x="88" y="142" width="170" height="8" rx="4" fill="#8f857b" fill-opacity=".22" stroke="none"/>
-  <rect x="88" y="158" width="140" height="8" rx="4" fill="#8f857b" fill-opacity=".22" stroke="none"/>
-  <rect x="88" y="188" width="92" height="30" rx="15" fill="#c4693f" stroke="none"/>
-  <rect x="284" y="90" width="108" height="128" rx="10" fill="#8f857b" fill-opacity=".14"/>
-  <path d="M296 196l26-34 20 22 14-14 24 26" />
-
-  <circle cx="160" cy="112" r="46" fill="#c4693f" fill-opacity=".2" stroke="none"/>
-  <circle cx="134" cy="203" r="34" fill="#c4693f" fill-opacity=".28" stroke="none"/>
-  <circle cx="338" cy="154" r="30" fill="#c4693f" fill-opacity=".12" stroke="none"/>
-
-  <g transform="translate(366 6)" stroke="#c4693f" stroke-width="2.5">
-    <path d="M2 14c6-10 14-14 24-14s18 4 24 14c-6 10-14 14-24 14S8 24 2 14z" fill="#fffdfa" fill-opacity=".0"/>
-    <circle cx="26" cy="14" r="5" fill="#c4693f"/>
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ru" width="480" height="300" viewBox="0 0 480 300" role="img">
+  <title>Пример для иллюстрации</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2a39"/><stop offset="1" stop-color="#0f1720"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e79d70" stop-opacity=".42"/><stop offset="1" stop-color="#e79d70" stop-opacity="0"/></radialGradient>
+    <radialGradient id="heat" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff6a3d" stop-opacity=".85"/><stop offset=".5" stop-color="#f2a244" stop-opacity=".4"/><stop offset="1" stop-color="#f2a244" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#fff" opacity=".07"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="url(#bg)"/>
+  <rect width="480" height="300" fill="url(#dots)"/>
+  <ellipse cx="240" cy="150" rx="230" ry="120" fill="url(#glow)" opacity=".5"/>
+  <g font-family="system-ui, sans-serif">
+    <text letter-spacing="2" x="240" y="34" text-anchor="middle" fill="#e79d70" font-size="11" font-weight="650">ПРИМЕР ДЛЯ ИЛЛЮСТРАЦИИ</text>
+    <rect x="48" y="54" width="384" height="198" rx="16" fill="#1f2b3b" stroke="#ffffff24"/>
+    <path d="M48 90h384" stroke="#ffffff24"/>
+    <circle cx="66" cy="72" r="3.5" fill="#ff7b66"/><circle cx="80" cy="72" r="3.5" fill="#f2c25c"/><circle cx="94" cy="72" r="3.5" fill="#6fd08c"/>
+    <text x="240" y="77" text-anchor="middle" fill="#9fb0c1" font-size="13" font-weight="550">Пример макета</text>
+    <circle cx="150" cy="148" r="58" fill="url(#heat)"/>
+    <circle cx="130" cy="216" r="42" fill="url(#heat)" opacity=".8"/>
+    <circle cx="348" cy="160" r="38" fill="url(#heat)" opacity=".55"/>
+    <rect x="72" y="108" width="190" height="14" rx="7" fill="#fff" opacity=".12"/>
+    <text x="72" y="152" text-anchor="start" fill="#f4e9dd" font-size="24" font-weight="700">Заголовок</text>
+    <rect x="72" y="166" width="150" height="7" rx="3.5" fill="#fff" opacity=".12"/><rect x="72" y="180" width="118" height="7" rx="3.5" fill="#fff" opacity=".1"/>
+    <rect x="72" y="200" width="112" height="32" rx="16" fill="#e79d70"/>
+    <text x="128" y="221" text-anchor="middle" fill="#1b1510" font-size="15" font-weight="600">Действие</text>
+    <rect x="290" y="108" width="118" height="124" rx="12" fill="#2a394d"/>
+    <path d="M300 214l26-34 18 20 24-26 40 40" fill="none" stroke="#6f8399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M196 146L204 216 346 160" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="196" cy="146" r="9" fill="#fff"/><text x="196" y="150" text-anchor="middle" fill="#1b1510" font-size="11" font-weight="700">1</text><circle cx="204" cy="216" r="9" fill="#fff"/><text x="204" y="220" text-anchor="middle" fill="#1b1510" font-size="11" font-weight="700">2</text><circle cx="346" cy="160" r="9" fill="#fff"/><text x="346" y="164" text-anchor="middle" fill="#1b1510" font-size="11" font-weight="700">3</text>
   </g>
 </svg>

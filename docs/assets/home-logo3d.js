@@ -175,8 +175,7 @@ void main() {
     n = normalize(uRot * tilt);
   }
   if (dot(n, v) < 0.0) n = -n;
-  float brush = .5 + .5 * sin(vUv.x * 900.0 + vUv.y * 40.0);
-  vec3 c = copper(n, v, .16 + .06 * brush * step(.5, vKind));
+  vec3 c = copper(n, v, .18);
   float a = cover * uAlpha;
   outColor = vec4(finish(c) * a, a);
 }`],
