@@ -191,7 +191,7 @@ const keyway = (text, upstream) => [
 
 export const products = {
   ru: [
-    { name: 'Технологии города', preview: 'city', status: 'B2B / B2G · NDA', summary: 'Подключаем коммерческий сервис к государственной платформе, чтобы упростить доступ к услуге. Детали проекта закрыты по NDA.', links: [] },
+    { name: 'Технологии города', preview: 'city', status: 'B2B / B2G · NDA', summary: 'Подключаем коммерческий сервис к государственной платформе, чтобы упростить доступ к услуге. Детали проекта закрыты по NDA.', links: [{ label: 'Обсудить похожую задачу', href: contacts.telegram + '?text=' + encodeURIComponent('Хочу обсудить похожую интеграцию.') }] },
     { name: 'Larion Keyway', status: 'Бета · подготовка к лицензированию', summary: 'Приложение для macOS с управлением с клавиатуры на основе открытого Copilot от Magerko. Готовим коммерческий выпуск.', links: keyway('Обсудить бету или лицензию', 'Исходный проект · MIT') },
     {
       name: 'Cognivue', preview: 'cognivue', status: 'MVP в разработке',
@@ -200,7 +200,7 @@ export const products = {
         title: 'Пример оценки макета',
         description: 'Загрузите макет и задайте вопрос. Отчёт покажет, какие элементы привлекли внимание и что стоит проверить перед запуском.',
       },
-      links: [],
+      links: [{ label: 'Запросить пилот', href: contacts.telegram + '?text=' + encodeURIComponent('Хочу обсудить пилот Cognivue.') }],
     },
     {
       name: 'Аксента', preview: 'axenta', status: 'Демо · в разработке',
@@ -223,7 +223,7 @@ export const products = {
     },
   ],
   en: [
-    { name: 'City Technologies', preview: 'city', status: 'B2B / B2G · NDA', summary: 'We are integrating a commercial service into a public-sector platform to simplify access for users. Project details are covered by a confidentiality agreement.', links: [] },
+    { name: 'City Technologies', preview: 'city', status: 'B2B / B2G · NDA', summary: 'We are integrating a commercial service into a public-sector platform to simplify access for users. Project details are covered by a confidentiality agreement.', links: [{ label: 'Discuss a similar project', href: contacts.telegram + '?text=' + encodeURIComponent('I would like to discuss a similar integration.') }] },
     { name: 'Larion Keyway', status: 'Beta · preparing for licensing', summary: 'A keyboard-driven macOS app based on Magerko’s open-source Copilot. A commercial release is in preparation.', links: keyway('Discuss beta access or licensing', 'Original project · MIT') },
     {
       name: 'Cognivue', preview: 'cognivue', status: 'MVP in development',
@@ -232,7 +232,7 @@ export const products = {
         title: 'Sample design review',
         description: 'Upload a design and ask a question. The report shows which elements drew attention and what to test before launch.',
       },
-      links: [],
+      links: [{ label: 'Request a pilot', href: contacts.telegram + '?text=' + encodeURIComponent('I would like to discuss a Cognivue pilot.') }],
     },
     {
       name: 'Axenta', preview: 'axenta', status: 'Demo · in development',

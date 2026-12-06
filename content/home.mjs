@@ -54,10 +54,71 @@ function renderPackageBuilder(lang, home) {
   </form>`;
 }
 
+
+// A ring of live product cards that travels around the copper ring while the
+// visitor scrolls the opening. All art is HTML, so it costs no extra requests.
+function renderOrbit(lang, asset) {
+  const l = (ru, en) => lang === "ru" ? ru : en;
+  const chapters = [
+    { id: "site", name: l("Сайты", "Websites"), line: l("Сайт на задачу: лендинг, каталог или магазин с расчётом и заявкой, которая работает без звонка. Быстрый, под поиск и под телефоны.", "A site built for one job: a landing page, catalogue or shop with a quote and an enquiry form that works without a call. Fast, search-ready and mobile-first."), tags: l("Лендинги · Каталоги · Магазины", "Landing pages · Catalogues · Shops") },
+    { id: "bot", name: l("Боты", "Bots"), line: l("Бот принимает записи, отвечает на вопросы и передаёт менеджеру готовую заявку. Telegram, VK и MAX.", "A bot takes bookings, answers questions and hands a ready enquiry to a manager. Telegram, VK and MAX."), tags: l("Telegram · VK · MAX", "Telegram · VK · MAX") },
+    { id: "crm", name: "CRM", line: l("Каждая заявка попадает менеджеру со всеми деталями: источник, этапы, напоминания и счёт.", "Every enquiry reaches a manager with all details: source, stages, reminders and invoice."), tags: l("Воронка · Задачи · Счета", "Pipeline · Tasks · Invoices") },
+    { id: "portal", name: l("Кабинеты", "Portals"), line: l("Клиент сам видит статус заказа, смету и счета, а менеджер больше не отвечает на одни и те же вопросы.", "Clients see the order status, estimate and invoices themselves, so managers stop answering the same questions."), tags: l("Статусы · Сметы · Оплата", "Status · Estimates · Payment") },
+    { id: "ai", name: l("ИИ", "AI"), line: l("Ассистент отвечает по вашим материалам и на ваших серверах. Данные остаются внутри компании.", "An assistant answers from your own material, on your own servers. Your data stays inside."), tags: l("Локальные модели · База знаний · Приватность", "Local models · Knowledge base · Privacy") },
+    { id: "flow", name: l("Интеграции", "Automation"), line: l("Оплата, Telegram и учёт работают как один процесс: счёт выставляется, менеджер уведомляется, данные никто не переносит руками.", "Payments, Telegram and your accounting work as one flow: the invoice goes out, the manager is notified and nobody copies data by hand."), tags: l("Платежи · Telegram · Учёт", "Payments · Telegram · Accounting") },
+    { id: "brand", name: l("Дизайн", "Design"), line: l("Единый стиль для сайта, бота и документов: логотип, цвета, шрифты и шаблоны, которые выглядят как одна компания.", "One brand style for the site, the bot and the documents: logo, colours, type and templates that look like one company."), tags: l("Логотип · Типографика · Шаблоны", "Logo · Typography · Templates") },
+    { id: "host", name: l("Хостинг", "Hosting"), line: l("Обновления, резервные копии и мониторинг после запуска. Сайт работает, а вы не думаете о серверах.", "Updates, backups and monitoring after launch. The site stays up and you never think about servers."), tags: l("Хостинг · Копии · Мониторинг", "Hosting · Backups · Monitoring") },
+    { id: "stats", name: l("Аналитика", "Analytics"), line: l("Видно, где бизнес теряет деньги и что чинить первым: заявки без ответа, слабые этапы воронки, цена каждой ошибки.", "See where the business loses money and what to fix first: unanswered enquiries, weak funnel stages, the price of each mistake."), tags: l("Карта роста · Отчёты · Метрики", "Growth map · Reports · Metrics") },
+  ];
+  const card = {
+    site: `<div class="oc-bar"><i></i><i></i><i></i><span>orientlogic.ru</span></div>
+      <img src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">`,
+    bot: `<div class="oc-head"><b>Telegram</b><span>${l("запись", "booking")}</span></div>
+      <p class="oc-msg oc-in">${l("Можно в пятницу вечером?", "Friday evening?")}</p>
+      <p class="oc-msg oc-out">${l("Есть 17:30 и 19:00", "17:30 or 19:00 is free")}</p>
+      <div class="oc-keys"><span>17:30</span><span>19:00</span></div>`,
+    crm: `<div class="oc-head"><b>${l("Новая заявка", "New enquiry")}</b><span>CRM</span></div>
+      <div class="oc-route"><span>${l("Шэньчжэнь", "Shenzhen")}</span><i></i><span>${l("Москва", "Moscow")}</span></div>
+      <div class="oc-chips"><span class="on">${l("Новая", "New")}</span><span>${l("В работе", "In progress")}</span><span>${l("Счёт", "Invoice")}</span></div>`,
+    portal: `<div class="oc-head"><b>${l("Заказ", "Order")} №1042</b><span>${l("кабинет", "portal")}</span></div>
+      <ol class="oc-steps"><li class="done">${l("Смета", "Estimate")}</li><li class="done">${l("Оплата", "Payment")}</li><li class="now">${l("Работа", "In progress")}</li><li>${l("Сдача", "Handover")}</li></ol>`,
+    ai: `<div class="oc-head"><b>${l("Ассистент", "Assistant")}</b><span>${l("ИИ", "AI")}</span></div>
+      <p class="oc-msg oc-in">${l("Сколько занимает доставка?", "How long does delivery take?")}</p>
+      <p class="oc-msg oc-out">${l("Обычно 18–25 дней. Источник: ваш прайс.", "Usually 18–25 days. Source: your price list.")}</p>
+      <div class="oc-lock">${l("Работает на вашем сервере", "Runs on your server")}</div>`,
+    flow: `<div class="oc-head"><b>${l("Сценарий", "Scenario")}</b><span>${l("авто", "auto")}</span></div>
+      <ol class="oc-steps"><li class="done">${l("Оплата получена", "Payment received")}</li><li class="done">${l("Счёт отправлен", "Invoice sent")}</li><li class="now">${l("Менеджер уведомлён", "Manager notified")}</li></ol>`,
+    brand: `<div class="oc-head"><b>${l("Стиль бренда", "Brand style")}</b><span>${l("дизайн", "design")}</span></div>
+      <div class="oc-swatches"><i style="background:#e79d70"></i><i style="background:#b9714c"></i><i style="background:#1f2b3b"></i><i style="background:#f6e7d8"></i></div>
+      <p class="oc-type"><b>Aa</b><span>Golos Text</span></p>`,
+    host: `<div class="oc-head"><b>${l("Работа сайта", "Uptime")}</b><span>${l("хостинг", "hosting")}</span></div>
+      <p class="oc-big">99.98%</p>
+      <div class="oc-uptime">${Array.from({ length: 18 }, (_, i) => `<i${i === 11 ? ' class="dip"' : ""}></i>`).join("")}</div>
+      <div class="oc-chips"><span class="on">${l("SSL активен", "SSL active")}</span><span>${l("Копия 03:00", "Backup 03:00")}</span></div>`,
+    stats: `<div class="oc-head"><b>${l("Карта роста", "Growth map")}</b><span>${l("аналитика", "analytics")}</span></div>
+      <svg class="oc-chart" viewBox="0 0 120 42" aria-hidden="true"><path d="M2 34 22 28 42 31 62 18 82 21 102 8 118 11" fill="none" stroke="#e79d70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 34 22 28 42 31 62 18 82 21 102 8 118 11V42H2Z" fill="#e79d7022"/></svg>
+      <p class="oc-loss"><span>${l("Потери в месяц", "Loss per month")}</span><b>${l("−184 000 ₽", "−$2,100")}</b></p>`,
+  };
+  const orbit = `<div class="studio-orbit" data-studio-orbit aria-hidden="true">
+    <svg class="studio-orbit-thread" data-orbit-thread focusable="false"><defs><linearGradient id="studio-orbit-copper" x1="0" x2="1" y1="1" y2="0"><stop offset="0" class="orbit-stop-a"/><stop offset=".55" class="orbit-stop-b"/><stop offset="1" class="orbit-stop-c"/></linearGradient></defs>
+      <ellipse class="orbit-line orbit-line-dash" data-orbit-line="dash"/><ellipse class="orbit-line orbit-line-main" data-orbit-line="main"/>
+      <circle class="orbit-glint" data-orbit-glint r="3.4"/></svg>
+    ${chapters.map(({ id }, index) => `<div class="oc oc-${id}" data-orbit-card="${index}">${card[id]}</div>`).join("")}
+  </div>`;
+  const rail = `<div class="studio-orbit-rail" data-orbit-rail>
+    <ol class="studio-orbit-names" aria-label="${l("Направления работы", "What we build")}">${chapters.map(({ name, line, tags }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}" data-tags="${esc(tags)}"><button type="button" data-orbit-go="${index}"><span>0${index + 1}</span>${esc(name)}</button></li>`).join("")}</ol>
+    <p data-orbit-line-text aria-live="polite">${esc(chapters[0].line)}</p>
+    <p class="studio-orbit-tags" data-orbit-tags aria-hidden="true">${esc(chapters[0].tags)}</p>
+    <i class="studio-orbit-progress"><b data-orbit-bar></b></i>
+  </div>`;
+  return { orbit, rail };
+}
+
 export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, steps, teaser = [], botLink = "" }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const featured = work.find(project => project.id === "orient-logic") ?? work[0];
   const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>';
+  const { orbit, rail } = renderOrbit(lang, asset);
   const hero = `<section class="studio-cover" id="top" aria-labelledby="studio-cover-title" data-studio-cover>
     <div class="studio-cover-panel">
       <div class="wrap studio-cover-layout">
@@ -69,6 +130,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
             <a class="studio-cover-primary" href="#studio-offers" data-goal="hero_pricing">${l("Форматы и цены", "Formats and pricing")} <span aria-hidden="true">↓</span></a>
             <a class="studio-cover-secondary" href="${home}projects/">${l("Смотреть проекты", "Explore projects")} <span aria-hidden="true">↗</span></a>
           </div>
+          ${rail}
         </div>
         <div class="studio-cover-window">
           <div class="studio-cover-art" data-renderer="${asset}ribbon/ribbon-renderer.js" data-scene="${asset}ribbon/copper-scene.bin" aria-hidden="true"
@@ -79,6 +141,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
               <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
             </picture>
           </div>
+          ${orbit}
           <a class="studio-cover-case" href="${home}${caseRoute(featured)}" hidden inert>
             <img data-project-cover="${esc(featured.id)}" src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">
             <div class="studio-cover-credit"><strong>${esc(featured.name)}</strong><span>${l("Открыть кейс", "Open case")} <i aria-hidden="true">↗</i></span></div>

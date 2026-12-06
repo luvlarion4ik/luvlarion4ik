@@ -1,0 +1,174 @@
+/* Brand palette of the opening scene. Change these four colours and the five --logo-* tones to fit another brand;
+   the 3D mark reads the --logo-* values from here and follows the active site theme. */
+.studio-cover {
+  --orb-hi: #f6d3b8; --orb-soft: #f0bf9a; --orb: #e79d70; --orb-deep: #b9714c;
+  --logo-metal: #f27545; --logo-key: #ffa870; --logo-fill: #ff7b46; --logo-rim: #55a3ff; --logo-horizon: #ff9459;
+}
+:root[data-theme="sky"] .studio-cover {
+  --orb-hi: #d9eaff; --orb-soft: #a6ccfb; --orb: #6aa8ff; --orb-deep: #3f78c4;
+  --logo-metal: #8fb6f2; --logo-key: #d4e8ff; --logo-fill: #4f86f5; --logo-rim: #8fe6ff; --logo-horizon: #6fa3ff;
+}
+:root[data-theme="midnight"] .studio-cover {
+  --orb-hi: #f6dccb; --orb-soft: #efc3aa; --orb: #e4a585; --orb-deep: #b7775a;
+  --logo-metal: #ea9068; --logo-key: #ffd3ab; --logo-fill: #c98aa8; --logo-rim: #5fd6cb; --logo-horizon: #e9a88c;
+}
+/* Opening scene: product cards orbiting the copper ring. Hidden until home-orbit.js has measured the artwork. */
+.studio-cover-layout { position: relative; z-index: 2; }
+.studio-orbit, .studio-orbit-rail { visibility: hidden; }
+[data-orbit-ready] .studio-orbit, [data-orbit-ready] .studio-orbit-rail { visibility: visible; }
+
+.studio-orbit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--studio-art-alpha, 1);
+  transition: opacity .45s ease;
+  contain: layout paint;
+}
+[data-orbit-ready][data-orbit-gone] :is(.studio-orbit, .studio-orbit-rail) { visibility: hidden; }
+.studio-orbit-thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.orbit-line { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.orbit-line-main {
+  stroke: url(#studio-orbit-copper);
+  stroke-width: 1.4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: .8;
+  transition: stroke-dashoffset 2.2s cubic-bezier(.3, .6, .2, 1) .15s;
+}
+.orbit-line-dash { stroke: var(--orb-soft); stroke-width: 1; stroke-dasharray: .004 .0125; opacity: 0; transition: opacity 1.6s ease 1s; }
+[data-orbit-drawn] .orbit-line-main { stroke-dashoffset: 0; }
+[data-orbit-drawn] .orbit-line-dash { opacity: .34; }
+.orbit-glint { fill: #ffe9d6; filter: drop-shadow(0 0 7px var(--orb-soft)) drop-shadow(0 0 16px var(--orb)); }
+
+/* A card is a small product screen. They all share one glass style. */
+.oc {
+  --oc-w: clamp(8.4rem, 11.2vw, 11.4rem);
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: var(--oc-w);
+  padding: 0.859em 0.938em 1.016em;
+  border: 1px solid color-mix(in srgb, var(--orb-soft) 24%, transparent);
+  border-radius: 1.25em;
+  background: linear-gradient(160deg, #1f2b3bf2, #131c29f2);
+  box-shadow: 0 1.562em 3.75em #04080e8c, inset 0 1px 0 #ffffff17;
+  color: #fff3e6;
+  font-size: clamp(.6rem, calc(var(--oc-w) * .058), .78rem);
+  line-height: 1.3;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  opacity: 0;
+  transition: border-color .3s, box-shadow .3s;
+}
+.oc[data-front] { border-color: color-mix(in srgb, var(--orb-soft) 55%, transparent); box-shadow: 0 1.875em 4.375em #04080eb0, 0 0 3.438em color-mix(in srgb, var(--orb) 19%, transparent), inset 0 1px 0 #ffffff24; }
+.oc p, .oc ol { margin: 0; padding: 0; list-style: none; }
+.oc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.625em; margin-bottom: 0.703em; }
+.oc-head b { font-weight: 650; letter-spacing: -.01em; font-size: 1.094em; }
+.oc-head span { color: var(--orb-soft); font-size: 0.906em; letter-spacing: .06em; text-transform: uppercase; }
+.oc-bar { display: flex; align-items: center; gap: 0.344em; margin: -0.156em 0 0.625em; }
+.oc-bar i { width: 0.5em; height: 0.5em; border-radius: 50%; background: color-mix(in srgb, var(--orb-soft) 40%, transparent); }
+.oc-bar span { margin-left: 0.469em; color: #c4cdd6; font: 500 0.875em/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.oc-site img { display: block; width: 100%; height: auto; border-radius: 0.547em; border: 1px solid #ffffff1c; }
+.oc-msg { max-width: 88%; padding: 0.5em 0.781em; border-radius: 0.938em; font-size: 0.969em; }
+.oc-in { background: #2c3b4f; border-bottom-left-radius: 0.234em; }
+.oc-out { margin: 0.469em 0 0 auto; background: var(--orb-deep); color: #fff8f0; border-bottom-right-radius: 0.234em; }
+.oc-keys { display: flex; gap: 0.469em; margin-top: 0.625em; }
+.oc-keys span { flex: 1; padding: 0.344em 0; border: 1px solid color-mix(in srgb, var(--orb-soft) 35%, transparent); border-radius: 0.625em; text-align: center; color: var(--orb-hi); font-weight: 600; }
+.oc-route { display: flex; align-items: center; gap: 0.547em; margin-bottom: 0.781em; color: #e8dccf; font-weight: 550; }
+.oc-route i { flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--orb-soft) 0 3px, transparent 3px 6px); }
+.oc-chips { display: flex; flex-wrap: wrap; gap: 0.391em; }
+.oc-chips span { padding: 0.25em 0.656em; border-radius: 1.562em; background: #ffffff12; color: #aab6c2; font-size: 0.875em; }
+.oc-chips .on { background: var(--orb); color: #1b1510; font-weight: 650; }
+.oc-steps { display: grid; gap: 0.469em; }
+.oc-steps li { position: relative; padding-left: 1.562em; color: #8f9cab; }
+.oc-steps li::before { content: ""; position: absolute; left: 0.125em; top: 0.438em; width: 0.688em; height: 0.688em; border-radius: 50%; border: 1px solid #8f9cab; }
+.oc-steps li.done { color: #dfe6ec; }
+.oc-steps li.done::before { background: var(--orb); border-color: var(--orb); }
+.oc-steps li.now { color: #fff3e6; font-weight: 650; }
+.oc-steps li.now::before { border-color: var(--orb-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--orb-soft) 20%, transparent); }
+.oc-lock { display: inline-flex; align-items: center; gap: 0.469em; margin-top: 0.625em; padding: 0.281em 0.703em; border-radius: 1.562em; background: #2a3a30; color: #bfe3c8; font-size: 0.875em; font-weight: 600; }
+.oc-lock::before { content: ""; width: 0.594em; height: 0.594em; border-radius: 50%; background: #7fd49a; }
+
+/* Chapter rail: which card is in front, and what it does. */
+.studio-orbit-rail {
+  opacity: var(--studio-art-alpha, 1);
+  position: relative;
+  z-index: 3;
+  width: min(100%, 28rem);
+  margin-top: clamp(1.6rem, 4.5vh, 3rem);
+  display: grid;
+  gap: .55rem;
+  pointer-events: none;
+}
+.studio-orbit-names { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin: 0; padding: 0; list-style: none; color: #8a97a5; font-size: .82rem; font-weight: 550; }
+.studio-orbit-names li { display: flex; align-items: baseline; gap: .35rem; transition: color .3s; }
+.studio-orbit-names li span { font: 500 .62rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #6e7b89; }
+.studio-orbit-names .is-active { color: #fff3e6; }
+.studio-orbit-names .is-active span { color: var(--orb-soft); }
+.studio-orbit-rail p { margin: 0; min-height: 2.5em; max-width: 34ch; color: #cfd7df; font-size: .92rem; line-height: 1.4; }
+.studio-orbit-progress { display: block; height: 1px; background: #ffffff24; overflow: hidden; }
+.studio-orbit-progress b { display: block; height: 100%; background: linear-gradient(90deg, var(--orb-deep), var(--orb-soft)); transform: scaleX(0); transform-origin: left; }
+
+@media (min-width: 701px) and (max-height: 700px) { .studio-orbit-rail p { display: none; } }
+@media (max-width: 700px), (max-width: 950px) and (orientation: portrait) {
+  .oc { --oc-w: clamp(5.9rem, 19vw, 10rem); font-size: clamp(.46rem, calc(var(--oc-w) * .058), .72rem); }
+  /* The rail sits above the artwork on a phone: the chapter names move to the corner. */
+  .studio-orbit-rail { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-line-main { stroke-dashoffset: 0; transition: none; }
+  .orbit-line-dash { opacity: .3; transition: none; }
+  .studio-orbit { transition: none; }
+}
+
+/* The 3D mark replaces the picture of the ring. The picture stays in the page as the fallback and as the ruler for the layout. */
+.studio-orbit-logo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+[data-logo3d] .studio-cover-art { visibility: hidden; }
+
+.oc-swatches { display: flex; gap: 0.5em; margin-bottom: 0.75em; }
+.oc-swatches i { flex: 1; height: 2.4em; border-radius: 0.6em; border: 1px solid #ffffff22; }
+.oc-type { display: flex; align-items: baseline; gap: 0.7em; }
+.oc-type b { font-size: 2.1em; line-height: 1; font-weight: 600; letter-spacing: -.02em; color: var(--orb-hi); }
+.oc-type span { color: #aab6c2; font-size: 0.875em; }
+.oc-big { font-size: 2em; line-height: 1; font-weight: 650; letter-spacing: -.02em; color: var(--orb-hi); margin-bottom: 0.5em !important; }
+.oc-uptime { display: flex; gap: 0.2em; align-items: end; height: 1.6em; margin-bottom: 0.7em; }
+.oc-uptime i { flex: 1; height: 100%; border-radius: 0.15em; background: #7fcf9a; opacity: .85; }
+.oc-uptime i.dip { height: 55%; background: #e7b36b; }
+.oc-chart { display: block; width: 100%; height: auto; margin-bottom: 0.5em; }
+.oc-loss { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6em; }
+.oc-loss span { color: #aab6c2; font-size: 0.875em; }
+.oc-loss b { color: var(--orb-hi); font-weight: 650; font-size: 1.1em; }
+.orbit-stop-a { stop-color: var(--orb-deep); }
+.orbit-stop-b { stop-color: var(--orb-soft); }
+.orbit-stop-c { stop-color: var(--orb-hi); }
+
+/* A soft pool of brand colour under the mark. */
+.studio-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at var(--logo-x, 60%) var(--logo-y, 45%), color-mix(in srgb, var(--orb) 17%, transparent), transparent var(--logo-r, 220px));
+  transition: background .6s ease;
+}
+
+.studio-orbit-tags { margin: 0; color: var(--orb-soft); font: 500 .74rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; }
+.studio-orbit-rail p[data-orbit-line-text] { max-width: 27rem; min-height: 4.2em; }
+@media (max-height: 700px) { .studio-orbit-tags { display: none; } }
+
+.studio-orbit-names button {
+  all: unset;
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
+  padding: .12rem 0;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: .3rem;
+  transition: color .25s;
+}
+.studio-orbit-names button:hover { color: #fff3e6; }
+.studio-orbit-names button:focus-visible { outline: 2px solid var(--orb); outline-offset: 3px; }

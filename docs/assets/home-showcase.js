@@ -211,10 +211,30 @@
     }
   }
 
+  // Most browsers can draw the ring from its 3D data alone. They skip the
+  // 300 KB preview sheet and start the scene at once, instead of waiting for it.
+  let canDrawScene;
+  function sceneSupported() {
+    if (canDrawScene === undefined) {
+      try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2');
+        canDrawScene = Boolean(gl);
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch { canDrawScene = false; }
+    }
+    return canDrawScene;
+  }
+
   function prepareSheets() {
     if (!media || !inView || art.hidden || document.hidden || scene) return;
+    const hasScene = !sceneFailed && art.dataset.renderer && art.dataset.scene;
+    if (hasScene && sceneSupported()) {
+      if (!sceneRequest) loadScene();
+      return;
+    }
     if (!media.overview && !media.pending.has(-1) && !media.failed.has(-1)) loadSheet(media, -1);
-    if (!sceneFailed && art.dataset.renderer && art.dataset.scene) {
+    if (hasScene) {
       if (!sceneRequest && (media.overview || media.failed.has(-1))) loadScene();
       return;
     }
@@ -230,7 +250,7 @@
   function selectMedia() {
     const connection = navigator.connection;
     const saveData = dataSaver.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
-    const size = !context || reduced.matches || saveData ? undefined : compact.matches ? 'compact' : 'wide';
+    const size = !context || reduced.matches || saveData || cover.hasAttribute('data-logo3d') ? undefined : compact.matches ? 'compact' : 'wide';
     if (size === media?.size) return;
     if (media) {
       for (const image of media.pending.values()) image.removeAttribute('src');
@@ -311,8 +331,9 @@
     const deltaY = previous < 0 ? 0 : (progress - previous) * travel;
     previous = progress;
     const next = clamp(progress / turnEnd) * (frameCount - 1);
-    const ringAlpha = 1 - smooth(clamp((progress - .61) / (turnEnd - .61)));
-    const caseAlpha = smooth(clamp((progress - turnEnd) / .20));
+    const ringAlpha = 1 - smooth(clamp((progress - .55) / .13));
+    // The case starts to appear while the ribbon is still fading, with only a brief handover, so the stage is never empty.
+    const caseAlpha = smooth(clamp((progress - .67) / .2));
     if (art.hidden !== (progress >= turnEnd)) art.hidden = progress >= turnEnd;
     if (ringAlpha !== lastRingAlpha) {
       panel.style.setProperty('--studio-art-alpha', ringAlpha.toFixed(3));
@@ -327,6 +348,8 @@
       link.inert = caseAlpha < .5;
       lastCaseAlpha = caseAlpha;
     }
+    cover.dataset.studioProgress = progress.toFixed(4);
+    cover.dispatchEvent(new CustomEvent('studio-progress', { detail: progress }));
     moveTo(next, deltaY);
     prepareSheets();
   }
@@ -337,6 +360,8 @@
     const top = pinned ? parseFloat(style.top) : (header?.offsetHeight ?? 0);
     start = Math.max(0, window.scrollY + cover.getBoundingClientRect().top - top);
     travel = reduced.matches ? 0 : pinned ? Math.max(0, cover.offsetHeight - panel.offsetHeight) : panel.offsetHeight;
+    cover.dataset.studioStart = String(Math.round(start));
+    cover.dataset.studioTravel = String(Math.round(travel));
     previous = -1;
     draw();
   }
@@ -347,6 +372,8 @@
     prepareSheets();
   }
 
+  // When the 3D logo is not available, the old ring takes over again.
+  cover.addEventListener('logo3d-off', selectMedia);
   cover.setAttribute('data-studio-scroll-ready', '');
   compact.addEventListener('change', selectMedia);
   dataSaver.addEventListener('change', selectMedia);
