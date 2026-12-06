@@ -21,6 +21,8 @@
   const lines = names.map(name => name.dataset.description || '');
   const tagSets = names.map(name => name.dataset.tags || '');
 
+  const goButtons = [...cover.querySelectorAll('[data-orbit-go]')];
+
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const compact = matchMedia('(max-width: 700px), (max-width: 950px) and (orientation: portrait)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -126,7 +128,10 @@
     const index = Math.min(count - 1, Math.max(0, Math.round(q * (count - 1))));
     if (index !== active) {
       active = index;
-      names.forEach((name, i) => name.classList.toggle('is-active', i === index));
+      names.forEach((name, i) => {
+        name.classList.toggle('is-active', i === index);
+        name.firstElementChild?.toggleAttribute('aria-current', i === index);
+      });
       if (tagLine) tagLine.textContent = tagSets[index];
       if (caption && lines[index]) {
         caption.textContent = lines[index];
@@ -182,6 +187,15 @@
       schedule();
     }
   });
+
+  // The chapter names double as a table of contents: each one scrolls the scene to its card.
+  goButtons.forEach(button => button.addEventListener('click', () => {
+    const start = Number(cover.dataset.studioStart), travel = Number(cover.dataset.studioTravel);
+    if (!travel) return;
+    const index = Number(button.dataset.orbitGo);
+    const progress = index / Math.max(1, count - 1) * TURN_END;
+    scrollTo({ top: start + progress * travel + 1, behavior: motion.matches ? 'smooth' : 'auto' });
+  }));
 
   if (finePointer.matches && motion.matches) {
     cover.addEventListener('pointermove', event => {

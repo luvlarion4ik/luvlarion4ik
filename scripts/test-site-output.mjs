@@ -118,7 +118,8 @@ test('the opening leads into four navigable case studies with a scroll-controlle
     assert.equal((cover.match(/data-orbit-card="/g) ?? []).length, 9, locale);
     assert.equal((cover.match(/data-orbit-name="/g) ?? []).length, 9, locale);
     assert.match(cover, /<div class="studio-orbit" data-studio-orbit aria-hidden="true">/, locale);
-    assert.match(cover, /<div class="studio-orbit-rail" data-orbit-rail aria-hidden="true">/, locale);
+    assert.match(cover, /<div class="studio-orbit-rail" data-orbit-rail>/, locale);
+    assert.equal((cover.match(/data-orbit-go="/g) ?? []).length, 9, locale);
     assert.doesNotMatch(cover.slice(cover.indexOf('data-studio-orbit'), cover.indexOf('<a class="studio-cover-case"')), /<(a|button|input)\b/, locale);
     assert.match(home, /<script defer src="[^"]*\/home-orbit\.js\?v=[0-9a-f]{10}"><\/script>/, locale);
     const art = cover.match(/<div\b[^>]*class="studio-cover-art"[^>]*>/)?.[0];

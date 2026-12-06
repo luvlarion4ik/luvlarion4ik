@@ -105,10 +105,10 @@ function renderOrbit(lang, asset) {
       <circle class="orbit-glint" data-orbit-glint r="3.4"/></svg>
     ${chapters.map(({ id }, index) => `<div class="oc oc-${id}" data-orbit-card="${index}">${card[id]}</div>`).join("")}
   </div>`;
-  const rail = `<div class="studio-orbit-rail" data-orbit-rail aria-hidden="true">
-    <ol class="studio-orbit-names">${chapters.map(({ name, line, tags }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}" data-tags="${esc(tags)}"><span>0${index + 1}</span>${esc(name)}</li>`).join("")}</ol>
-    <p data-orbit-line-text>${esc(chapters[0].line)}</p>
-    <p class="studio-orbit-tags" data-orbit-tags>${esc(chapters[0].tags)}</p>
+  const rail = `<div class="studio-orbit-rail" data-orbit-rail>
+    <ol class="studio-orbit-names" aria-label="${l("Направления работы", "What we build")}">${chapters.map(({ name, line, tags }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}" data-tags="${esc(tags)}"><button type="button" data-orbit-go="${index}"><span>0${index + 1}</span>${esc(name)}</button></li>`).join("")}</ol>
+    <p data-orbit-line-text aria-live="polite">${esc(chapters[0].line)}</p>
+    <p class="studio-orbit-tags" data-orbit-tags aria-hidden="true">${esc(chapters[0].tags)}</p>
     <i class="studio-orbit-progress"><b data-orbit-bar></b></i>
   </div>`;
   return { orbit, rail };

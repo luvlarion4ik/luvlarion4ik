@@ -495,7 +495,8 @@ void main() {
 
   function aim() {
     const turn = target;
-    yaw.to = -.5 + turn * TAU * .9 + pointer.x * .32;
+    // One full turn that comes to rest at a three-quarter view, so the ribbon never stops edge-on.
+    yaw.to = -.5 + smooth(turn) * (TAU + .95) + pointer.x * .32;
     pitch.to = .1 + Math.sin(turn * Math.PI * 1.4) * .22 + pointer.y * .2;
     roll.to = Math.sin(turn * TAU) * .12;
     unfold.to = smooth(clamp((turn - .05) / .5));

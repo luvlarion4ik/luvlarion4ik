@@ -331,8 +331,9 @@
     const deltaY = previous < 0 ? 0 : (progress - previous) * travel;
     previous = progress;
     const next = clamp(progress / turnEnd) * (frameCount - 1);
-    const ringAlpha = 1 - smooth(clamp((progress - .61) / (turnEnd - .61)));
-    const caseAlpha = smooth(clamp((progress - turnEnd) / .20));
+    const ringAlpha = 1 - smooth(clamp((progress - .55) / .13));
+    // The case starts to appear while the ribbon is still fading, with only a brief handover, so the stage is never empty.
+    const caseAlpha = smooth(clamp((progress - .67) / .2));
     if (art.hidden !== (progress >= turnEnd)) art.hidden = progress >= turnEnd;
     if (ringAlpha !== lastRingAlpha) {
       panel.style.setProperty('--studio-art-alpha', ringAlpha.toFixed(3));
@@ -359,6 +360,8 @@
     const top = pinned ? parseFloat(style.top) : (header?.offsetHeight ?? 0);
     start = Math.max(0, window.scrollY + cover.getBoundingClientRect().top - top);
     travel = reduced.matches ? 0 : pinned ? Math.max(0, cover.offsetHeight - panel.offsetHeight) : panel.offsetHeight;
+    cover.dataset.studioStart = String(Math.round(start));
+    cover.dataset.studioTravel = String(Math.round(travel));
     previous = -1;
     draw();
   }
