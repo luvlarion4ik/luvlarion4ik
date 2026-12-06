@@ -55,7 +55,7 @@ const versionedAssets = await Promise.all([
   "brand/logo-horizontal-copper-light.svg", "brand/logo-horizontal-copper.svg", "brand/og-ru.png", "brand/og-en.png",
   "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg", "growth-map/growth-flow.svg",
   "aurawatch/gallery.js", "aurawatch/orb.js",
-  "home-showcase.js", "home-case-reel.js", "home-solutions.css", "ribbon/ribbon-renderer.js", "ribbon/copper-scene.bin",
+  "home-showcase.js", "home-orbit.js", "home-case-reel.js", "home-solutions.css", "ribbon/ribbon-renderer.js", "ribbon/copper-scene.bin",
   "home-copper-loop.webp", "home-copper-loop-small.webp", "ribbon/overview-wide.webp", "ribbon/overview-compact.webp", ...ribbonSheets.wide, ...ribbonSheets.compact, "studio-offers.css", "case-next.css",
   "projects.js", "projects-scene.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
   "project-scene-sky.webp", "project-scene-sky-small.webp",
@@ -70,21 +70,21 @@ const assetVersions = new Map(versionedAssets);
 const ribbonUrls = Object.fromEntries(Object.entries(ribbonSheets).map(([size, names]) => [
   size, names.map(name => asset + name + "?v=" + assetVersions.get(name)).join(" "),
 ]));
-// Discover the correct motion sheet while the first screen is being parsed.
+// Discover the correct poster while the first screen is being parsed.
 const ribbonPreload = `<script data-ribbon-preload data-wide="${asset}ribbon/overview-wide.webp" data-compact="${asset}ribbon/overview-compact.webp" data-poster-wide="${asset}home-copper-loop.webp" data-poster-compact="${asset}home-copper-loop-small.webp">(() => {
   const net = navigator.connection;
   if ((location.hash && location.hash !== '#top') || matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-data: reduce)').matches ||
       net?.saveData || ['slow-2g', '2g'].includes(net?.effectiveType)) return;
   const urls = document.currentScript.dataset;
   const compact = matchMedia('(max-width: 700px), (max-width: 950px) and (orientation: portrait)').matches;
-  for (const href of compact ? [urls.posterCompact, urls.compact] : [urls.posterWide, urls.wide]) {
-    const hint = document.createElement('link');
-    hint.rel = 'preload';
-    hint.as = 'image';
-    hint.fetchPriority = 'high';
-    hint.href = href;
-    document.head.append(hint);
-  }
+  // Only the poster is on the critical path. The 3D data and the fallback sheets
+  // load afterwards, so they never compete with the first paint.
+  const hint = document.createElement('link');
+  hint.rel = 'preload';
+  hint.as = 'image';
+  hint.fetchPriority = 'high';
+  hint.href = compact ? urls.posterCompact : urls.posterWide;
+  document.head.append(hint);
 })();</script>`;
 const growthMapPricing = Object.fromEntries(Object.entries(estimator).map(([id, tiers]) => [
   id, Object.fromEntries(Object.keys(tiers).map(tier => [tier, serviceRate(id, tier, site.pricing)]))
@@ -110,7 +110,7 @@ const styleGroups = {
 const commonStyles = await Promise.all(["brand/fonts.css","portfolio.css","commercial.css","solutions.css"].map(readAsset));
 commonStyles[0] = commonStyles[0].replaceAll("url(fonts/","url(brand/fonts/");
 const finalStyles = await Promise.all(["brand-logo.css","v2.css","commands.css"].map(readAsset));
-const homeStyles = await Promise.all(["package-builder.css", "home-showcase.css", "home-case-reel.css"].map(readAsset));
+const homeStyles = await Promise.all(["package-builder.css", "home-showcase.css", "home-orbit.css", "home-case-reel.css"].map(readAsset));
 // Dependency-free CSS squeeze: drops comments and layout whitespace, leaves strings and url() untouched.
 const minifyCss = css => css.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\))/).map((part, i) => i % 2 ? part : part
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ")
@@ -546,7 +546,7 @@ for(const lang of ["ru","en"]){
  const portfolioAssets = [
    ...(!route || route === "services/" || route === "start/" ? [`<link rel="stylesheet" href="${asset}studio-offers.css">`] : []),
    ...(!route || route === "solutions/" ? [`<link rel="stylesheet" href="${asset}home-solutions.css">`] : []),
-   ...(!route ? [`<script defer src="${asset}home-showcase.js"></script>`, `<script defer src="${asset}home-case-reel.js"></script>`] : []),
+   ...(!route ? [`<script defer src="${asset}home-showcase.js"></script>`, `<script defer src="${asset}home-orbit.js"></script>`, `<script defer src="${asset}home-case-reel.js"></script>`] : []),
    ...(caseProject ? [`<link rel="stylesheet" href="${asset}case-next.css">`] : []),
    ...(usesPortfolioMotion ? [`<link rel="stylesheet" href="${asset}project-transition.css" data-portfolio-routes="${[projectsRoute, "aurawatch/", ...work.map(caseRoute)].join(" ")}">`] : []),
    ...(caseProject?.id === "orient-logic" ? [`<link rel="stylesheet" href="${asset}orient-flow.css">`] : []),

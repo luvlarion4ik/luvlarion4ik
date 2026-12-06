@@ -121,7 +121,7 @@
 }
 @media (max-width: 700px), (max-width: 950px) and (orientation: portrait) {
   .studio-cover { --studio-top: 3.4rem; --studio-frame: min(47rem, calc(100svh - 8.3rem)); }
-  .studio-cover-panel { background: #0c141e; }
+  .studio-cover-panel { background: #131f2b; }
   .studio-cover-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(11.25rem, 1fr); gap: .7rem; padding-block: clamp(1.6rem, 6vw, 2.65rem) 1.2rem; }
   .studio-cover-label { margin-bottom: 1rem; font-size: .83rem; }
   .studio-cover h1 { font-size: clamp(2.85rem, 10.1vw, 4.35rem); }
@@ -151,7 +151,7 @@
 }
 @media (prefers-reduced-motion: no-preference) and (min-height: 620px) {
   [data-studio-scroll-ready] { --studio-frame: calc(100svh - var(--studio-top) - var(--inset)); }
-  [data-studio-scroll-ready]::after { content: ""; display: block; height: clamp(56rem, 210svh, 120rem); }
+  [data-studio-scroll-ready]::after { content: ""; display: block; height: clamp(70rem, 300svh, 170rem); }
   [data-studio-scroll-ready] .studio-cover-panel { position: sticky; top: var(--studio-top); }
 }
 @media (min-width: 701px) and (max-height: 619px) {

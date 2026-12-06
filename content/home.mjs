@@ -54,10 +54,54 @@ function renderPackageBuilder(lang, home) {
   </form>`;
 }
 
+
+// A ring of live product cards that travels around the copper ring while the
+// visitor scrolls the opening. All art is HTML, so it costs no extra requests.
+function renderOrbit(lang, asset) {
+  const l = (ru, en) => lang === "ru" ? ru : en;
+  const chapters = [
+    { id: "site", name: l("Сайты", "Websites"), line: l("Страница с расчётом и заявкой, которая работает без звонка.", "A page with a quote and an enquiry form that works without a call.") },
+    { id: "bot", name: l("Боты", "Bots"), line: l("Запись и вопросы клиента в Telegram или MAX.", "Booking and client questions in Telegram or MAX.") },
+    { id: "crm", name: "CRM", line: l("Заявка сразу попадает менеджеру со всеми деталями.", "The enquiry reaches a manager with every detail.") },
+    { id: "portal", name: l("Кабинеты", "Portals"), line: l("Клиент сам видит статус, смету и счета.", "Clients see status, estimate and invoices themselves.") },
+    { id: "ai", name: l("ИИ", "AI"), line: l("Ассистент отвечает по вашим материалам, на ваших серверах.", "An assistant answers from your material, on your servers.") },
+  ];
+  const card = {
+    site: `<div class="oc-bar"><i></i><i></i><i></i><span>orientlogic.ru</span></div>
+      <img src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">`,
+    bot: `<div class="oc-head"><b>Telegram</b><span>${l("запись", "booking")}</span></div>
+      <p class="oc-msg oc-in">${l("Можно в пятницу вечером?", "Friday evening?")}</p>
+      <p class="oc-msg oc-out">${l("Есть 17:30 и 19:00", "17:30 or 19:00 is free")}</p>
+      <div class="oc-keys"><span>17:30</span><span>19:00</span></div>`,
+    crm: `<div class="oc-head"><b>${l("Новая заявка", "New enquiry")}</b><span>CRM</span></div>
+      <div class="oc-route"><span>${l("Шэньчжэнь", "Shenzhen")}</span><i></i><span>${l("Москва", "Moscow")}</span></div>
+      <div class="oc-chips"><span class="on">${l("Новая", "New")}</span><span>${l("В работе", "In progress")}</span><span>${l("Счёт", "Invoice")}</span></div>`,
+    portal: `<div class="oc-head"><b>${l("Заказ", "Order")} №1042</b><span>${l("кабинет", "portal")}</span></div>
+      <ol class="oc-steps"><li class="done">${l("Смета", "Estimate")}</li><li class="done">${l("Оплата", "Payment")}</li><li class="now">${l("Работа", "In progress")}</li><li>${l("Сдача", "Handover")}</li></ol>`,
+    ai: `<div class="oc-head"><b>${l("Ассистент", "Assistant")}</b><span>${l("ИИ", "AI")}</span></div>
+      <p class="oc-msg oc-in">${l("Сколько занимает доставка?", "How long does delivery take?")}</p>
+      <p class="oc-msg oc-out">${l("Обычно 18–25 дней. Источник: ваш прайс.", "Usually 18–25 days. Source: your price list.")}</p>
+      <div class="oc-lock">${l("Работает на вашем сервере", "Runs on your server")}</div>`,
+  };
+  const orbit = `<div class="studio-orbit" data-studio-orbit aria-hidden="true">
+    <svg class="studio-orbit-thread" data-orbit-thread focusable="false"><defs><linearGradient id="studio-orbit-copper" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#b9805f"/><stop offset=".55" stop-color="#f4c5a2"/><stop offset="1" stop-color="#ffe3cd"/></linearGradient></defs>
+      <ellipse class="orbit-line orbit-line-dash" data-orbit-line="dash"/><ellipse class="orbit-line orbit-line-main" data-orbit-line="main"/>
+      <circle class="orbit-glint" data-orbit-glint r="3.4"/></svg>
+    ${chapters.map(({ id }, index) => `<div class="oc oc-${id}" data-orbit-card="${index}">${card[id]}</div>`).join("")}
+  </div>`;
+  const rail = `<div class="studio-orbit-rail" data-orbit-rail aria-hidden="true">
+    <ol class="studio-orbit-names">${chapters.map(({ name, line }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}"><span>0${index + 1}</span>${esc(name)}</li>`).join("")}</ol>
+    <p data-orbit-line-text>${esc(chapters[0].line)}</p>
+    <i class="studio-orbit-progress"><b data-orbit-bar></b></i>
+  </div>`;
+  return { orbit, rail };
+}
+
 export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, steps, teaser = [], botLink = "" }) {
   const ru = lang === "ru", l = (a, b) => ru ? a : b;
   const featured = work.find(project => project.id === "orient-logic") ?? work[0];
   const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>';
+  const { orbit, rail } = renderOrbit(lang, asset);
   const hero = `<section class="studio-cover" id="top" aria-labelledby="studio-cover-title" data-studio-cover>
     <div class="studio-cover-panel">
       <div class="wrap studio-cover-layout">
@@ -69,6 +113,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
             <a class="studio-cover-primary" href="#studio-offers" data-goal="hero_pricing">${l("Форматы и цены", "Formats and pricing")} <span aria-hidden="true">↓</span></a>
             <a class="studio-cover-secondary" href="${home}projects/">${l("Смотреть проекты", "Explore projects")} <span aria-hidden="true">↗</span></a>
           </div>
+          ${rail}
         </div>
         <div class="studio-cover-window">
           <div class="studio-cover-art" data-renderer="${asset}ribbon/ribbon-renderer.js" data-scene="${asset}ribbon/copper-scene.bin" aria-hidden="true"
@@ -79,6 +124,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
               <img src="${asset}home-copper-loop.webp" width="1536" height="1024" alt="" fetchpriority="high">
             </picture>
           </div>
+          ${orbit}
           <a class="studio-cover-case" href="${home}${caseRoute(featured)}" hidden inert>
             <img data-project-cover="${esc(featured.id)}" src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">
             <div class="studio-cover-credit"><strong>${esc(featured.name)}</strong><span>${l("Открыть кейс", "Open case")} <i aria-hidden="true">↗</i></span></div>

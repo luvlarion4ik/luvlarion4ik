@@ -211,10 +211,30 @@
     }
   }
 
+  // Most browsers can draw the ring from its 3D data alone. They skip the
+  // 300 KB preview sheet and start the scene at once, instead of waiting for it.
+  let canDrawScene;
+  function sceneSupported() {
+    if (canDrawScene === undefined) {
+      try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2');
+        canDrawScene = Boolean(gl);
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch { canDrawScene = false; }
+    }
+    return canDrawScene;
+  }
+
   function prepareSheets() {
     if (!media || !inView || art.hidden || document.hidden || scene) return;
+    const hasScene = !sceneFailed && art.dataset.renderer && art.dataset.scene;
+    if (hasScene && sceneSupported()) {
+      if (!sceneRequest) loadScene();
+      return;
+    }
     if (!media.overview && !media.pending.has(-1) && !media.failed.has(-1)) loadSheet(media, -1);
-    if (!sceneFailed && art.dataset.renderer && art.dataset.scene) {
+    if (hasScene) {
       if (!sceneRequest && (media.overview || media.failed.has(-1))) loadScene();
       return;
     }
@@ -327,6 +347,8 @@
       link.inert = caseAlpha < .5;
       lastCaseAlpha = caseAlpha;
     }
+    cover.dataset.studioProgress = progress.toFixed(4);
+    cover.dispatchEvent(new CustomEvent('studio-progress', { detail: progress }));
     moveTo(next, deltaY);
     prepareSheets();
   }
