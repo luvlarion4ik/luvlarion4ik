@@ -124,6 +124,17 @@
     return onsite ? 'location' : '';
   }
 
+  // Keep the observed bottleneck as a fixed code. Never retain the customer's story.
+  const signals = {
+    counter_wait: /(?:у (?:стойки|кассы) очередь|(?:сто[яи]т|уходят|теряем|ждут|длинн[а-я]*|утром)[^.!?]{0,20}очеред|очеред[ьи] (?:у|перед|к|за) (?:касс|стойк)|queue (?:at|before)|wait in line)/u,
+    quote_followup: /(?:после (?:смет|расчет|кп|коммерческого предложени)[^.!?]{0,60}(?:молч|теря|пропад|забы|не отвеч|нет ответ|нет связ)|(?:забывают|не успева[ею]т) перезвонить|(?:go quiet|stop replying|no reply) after (?:the |a )?(?:quote|estimate))/u,
+    missed_booking: /(?:неявк[аиу]|не приходят (?:на|по|к)|запис[а-я]*[^.!?]{0,50}не приход|пропускают (?:визит|запис)|no[- ]shows?|missed appointments?)/u,
+    cart_abandon: /(?:(?:броса|оставля|забыва)[а-я]* (?:товар[ы]? в )?корзин|(?:уходят|бросают) (?:при оформлении|на этапе оплаты)|abandon(?:ed)? (?:the )?cart|cart abandonment)/u,
+    slow_first_reply: /(?:долго (?:отвеча|ждут ответа)|не успева[а-я]* ответить|slow (?:first )?(?:reply|response))/u,
+  };
+
+  const businessSignals = values => list(values, Object.keys(signals), 3);
+
   function normalizeBrief(raw = {}, catalog = api.catalog) {
     const input = record(raw) ? raw : {};
     const categories = categoriesById(catalog);
@@ -184,6 +195,7 @@
       intake,
       payment: list(input.payment, catalog.payment),
       pains: list(input.pains, catalog.pains, 3),
+      ...(input.signals?.length ? { signals: businessSignals(input.signals) } : {}),
       wishes: list(input.wishes, catalog.wishes),
       timing: ['asap', 'soon', 'browsing'].includes(input.timing) ? input.timing : null,
       currency: /^[A-Z]{3}$/.test(input.currency) ? input.currency : 'RUB',
@@ -241,7 +253,7 @@
     return { key, edited: false, nodes, edges: [] };
   }
 
-  function connect(variant, catalog, leak, profile = '') {
+  function connect(variant, catalog, leak, profile = '', risk = 'entry') {
     const blocks = blocksById(catalog);
     const lanes = Object.fromEntries([...flowStages, 'insight'].map(stage => [stage, []]));
     for (const node of variant.nodes) lanes[blocks[node.block].stage].push(node);
@@ -254,7 +266,7 @@
       if (seen.has(pair)) return;
       seen.add(pair);
       const edge = { id: 'e' + (edges.length + 1), from: from.id, to: to.id, kind };
-      if (variant.key === 'now' && blocks[from.block].stage === 'entry') edge.leak = leak;
+      if (variant.key === 'now' && blocks[from.block].stage === risk) edge.leak = leak;
       edges.push(edge);
     }
     for (const [index, stage] of flowStages.entries()) {
@@ -328,7 +340,8 @@
         appointment ? 'del_visit' : 'del_counter',
         ...intake,
       ];
-      return layout(connect(makeVariant('now', ids, catalog), catalog, Math.min(brief.leak0, 1 - (brief.locationFacts?.conversion ?? 0)), profile), catalog);
+      return layout(connect(makeVariant('now', ids, catalog), catalog, Math.min(brief.leak0, 1 - (brief.locationFacts?.conversion ?? 0)),
+        profile, appointment && brief.pains.includes('no_shows') ? 'capture' : 'entry'), catalog);
     }
     const ids = [
       ...(brief.sources.length ? brief.sources : ['src_word']),
@@ -336,7 +349,9 @@
       ...intake,
       ...(payment.length ? payment : [intersects(brief.models, ['digital', 'subscription']) ? 'pay_link' : 'pay_cash']),
     ];
-    return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0), catalog);
+    const afterContact = brief.signals?.some(id => id === 'quote_followup' || id === 'cart_abandon');
+    const risk = afterContact && ids.some(id => blocks[id]?.stage === 'process') ? 'process' : 'entry';
+    return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0, '', risk), catalog);
   }
 
   function applicable(block, brief) {
@@ -936,6 +951,12 @@
     if (/(?:^|\s)(?:из|через|с|via|from|through)\s+(?:телеграм(?:а)?|telegram|тг)(?![a-zа-я])/u.test(text)) {
       brief.sources = unique([...(brief.sources ?? []), 'src_tg']);
     }
+    const observed = Object.keys(signals).filter(id => signals[id].test(text));
+    if (observed.length) {
+      brief.signals = observed;
+      const issues = { counter_wait: 'queues', missed_booking: 'no_shows', slow_first_reply: 'slow_reply', quote_followup: 'lose_leads', cart_abandon: 'lose_leads' };
+      brief.pains = unique([...observed.map(id => issues[id]), ...(brief.pains || [])]).slice(0, 3);
+    }
     const profile = profileFor(brief);
     if (profile) {
       const defaults = profile === 'appointments' ? ['services', 'booking'] : profile === 'food' ? ['goods'] : [];
@@ -1093,7 +1114,7 @@
   });
 
   api.engine = Object.freeze({
-    profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
+    businessSignals, profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
     layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi, publicRecord,
     buildDemo: (catalog = api.catalog) => buildAll(demoBrief, catalog),
   });

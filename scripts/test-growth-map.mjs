@@ -453,3 +453,18 @@ test('a stated fraction of lost enquiries is tied to its denominator, not to an 
   assert.equal(parse('Теряем 12 из 80 заявок. 40 заявок в месяц.').dropPct, undefined);
   assert.equal(parse('Заявок в месяц 120, в среднем заказ 90 тыс. рублей.').check, 90000);
 });
+
+test('specific places where customers drop out survive normalization without sending the original story', () => {
+  for (const [story, signal] of [
+    ['После сметы часть клиентов молчит. Записываем в таблице.', 'quote_followup'],
+    ['Барбершоп. Клиенты записываются, потом не приходят.', 'missed_booking'],
+    ['Кофейня. Утром у кассы очередь. Меню у бариста.', 'counter_wait'],
+    ['Покупатели бросают корзину перед оплатой.', 'cart_abandon'],
+    ['Customers stop replying after the quote.', 'quote_followup'],
+  ]) {
+    const { brief } = engine.parseText(story, catalog, 'ru');
+    assert.ok(engine.normalizeBrief(brief, catalog).signals?.includes(signal), story);
+  }
+  assert.ok(!engine.parseText('Нет очереди, приходят по записи.', catalog, 'ru').brief.signals?.length);
+  assert.ok(!engine.normalizeBrief({ signals: ['private user text'] }, catalog).signals?.length);
+});

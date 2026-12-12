@@ -1,4 +1,4 @@
-import { placeholders } from './prompts.mjs';
+import { placeholders, signals } from './prompts.mjs';
 
 const known = new Set(placeholders);
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -17,7 +17,7 @@ export function extractJson(text) {
 }
 
 export function cleanAnalyze(raw, input, catalog, { drop = false } = {}) {
-  if (!record(raw) || !record(raw.variants)) throw new Error('variants missing');
+  if (!record(raw)) throw new Error('invalid plan');
   const blocks = new Map(catalog.blocks.map(block => [block.id, block]));
   const addable = id => blocks.has(id) && (blocks.get(id).tier > 0 || blocks.get(id).stage === 'traffic');
   const problems = [];
@@ -29,7 +29,7 @@ export function cleanAnalyze(raw, input, catalog, { drop = false } = {}) {
   };
   const variants = {};
   for (const key of ['base', 'boost', 'auto']) {
-    const source = record(raw.variants[key]) ? raw.variants[key] : {};
+    const source = record(raw.variants?.[key]) ? raw.variants[key] : {};
     const present = new Set(input.variants?.[key] ?? []);
     const add = [...new Set((Array.isArray(source.add) ? source.add : []).filter(id => addable(id) && !present.has(id)))].slice(0, 6);
     const remove = [...new Set((Array.isArray(source.remove) ? source.remove : []).filter(id => present.has(id)))].slice(0, 6);
@@ -47,8 +47,9 @@ export function cleanAnalyze(raw, input, catalog, { drop = false } = {}) {
     .filter(item => item.q && item.a);
   const reasons = (Array.isArray(raw.reasons) ? raw.reasons : []).slice(0, 4)
     .map((item, i) => text(item, 200, 'reasons.' + i)).filter(Boolean);
+  const required = raw.variants ? 2 : 3;
+  if (new Set(reasons.map(line => line.toLowerCase())).size < required) throw new Error('нужны разные шаги проверки');
   const result = { headline: text(raw.headline, 140, 'headline'), reasons, variants, gaps: gaps.length === 3 ? gaps : [], objections };
-  if (!result.headline && !reasons.length && !objections.length) problems.push('нет текстов');
   return { result, problems };
 }
 
@@ -61,6 +62,10 @@ export function cleanParse(raw, catalog) {
     const allowed = ids(catalog[key]);
     const values = [...new Set(brief[key].filter(id => allowed.has(id)))].slice(0, key === 'pains' ? 3 : 12);
     if (values.length) out[key] = values;
+  }
+  if (Array.isArray(brief.signals)) {
+    const values = [...new Set(brief.signals.filter(id => typeof id === 'string' && Object.hasOwn(signals, id)))].slice(0, 3);
+    if (values.length) out.signals = values;
   }
   const category = catalog.categories.find(item => item.id === brief.category);
   if (category) {

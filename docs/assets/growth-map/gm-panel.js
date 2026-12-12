@@ -172,10 +172,6 @@
           button('gm-secondary', text('mode.resume.no'), { mode: 'restart' }) + '</div>' +
           button('gm-text-button', text('act.import'), { import: '' }) + '</section>';
       }
-      if (state.phase === 'scan') {
-        return '<section class="gm-preparing"><p>' + text('plan.ready') + '</p><h2 role="status">' + text('scan.ai') + '</h2>' +
-          button('gm-secondary', text('plan.skip'), { skip: '' }) + '</section>';
-      }
       if (state.phase === 'brief') {
         const data = draft();
         const category = catalog.categoryById[data.category];
@@ -626,6 +622,31 @@
     const fill = (template, values) => escape(template.replace(/(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)[\uFE0F\u200D]*/gu, '')).replace(/\{([a-z0-9_.]+)\}/g, (all, key) => escape(values[key] ?? ''))
       .replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/\s{2,}/g, ' ');
 
+    function observation() {
+      const { signals, pains } = state.brief;
+      return signals?.[0] || (pains.includes('no_shows') ? 'missed_booking' : pains.includes('queues') ? 'counter_wait' : '');
+    }
+
+    function overviewHtml() {
+      const { variant, brief, comparison, aiPending, ai } = state;
+      const category = catalog.categoryById[brief.category];
+      const niche = category?.niches.find(item => item.id === brief.niche);
+      const signal = observation();
+      const risk = variant.edges.some(edge => edge.leak > 0) && comparison.economies.now.leads > 0;
+      const type = brief.filled.category ? label(niche || category) : '';
+      const name = variant.key !== 'now' ? text('v.' + variant.key) : text(signal ? 'route.' + signal : 'route.title');
+      const context = [state.example && text('fast.demo'), (signal || variant.key !== 'now') && text('route.title'), type]
+        .filter(Boolean).join(' · ') || text('intro.eyebrow');
+      const caption = aiPending ? '<div class="gm-route-wait"><span role="status">' + icon('sparkle') + text('route.wait') +
+          '</span>' + button('gm-text-button', text('plan.skip'), { skip: '' }) + '</div>' : (context ? '<p>' + context + '</p>' : '');
+      return '<div class="gm-route-copy">' + caption +
+        '<h2 tabindex="-1" id="gm-route-title">' + name + '</h2><span>' + text(risk ? 'route.hint' : 'route.switch') + '</span></div>' +
+        '<div class="gm-route-result"><div><span>' + text('eco.leaking') + ' · ' + text('verdict.unit') +
+        '</span><strong>' + amountText(comparison.economies.now.leaking) + '</strong></div>' +
+        '<button type="button" class="button" data-gm-action="plan" aria-controls="gm-steps-title">' +
+        text(ai ? 'plan.ai' : 'route.plan') + icon('arrow') + '</button></div>';
+    }
+
     function planSteps() {
       const profile = profileOf(state.brief) || 'online';
       const action = state.brief.pains.includes('no_repeat') ? 'retain' : profile;
@@ -635,6 +656,13 @@
         text(quiet || state.brief.pains.includes('no_numbers') ? 'fast.numbers' : 'plan.try.' + action),
         text('plan.test'),
       ];
+      const focus = observation();
+      if (!quiet) {
+        if (focus === 'quote_followup') fallback.splice(0, 3, text('route.logQuote'), text('route.ask'), text('route.replies'));
+        if (focus === 'cart_abandon') fallback.splice(0, 3, text('route.cartlog'), text('route.carttest'), text('route.cartmetric'));
+        if (focus === 'missed_booking') fallback.splice(0, 3, text('plan.appointments'), text('plan.try.appointments'), text('route.noshows'));
+        if (focus === 'counter_wait' && profile === 'food') fallback[2] = text('route.queue');
+      }
       const values = salesValues();
       return fallback.map((step, index) => fill(state.ai?.reasons?.[index] || '', values).trim() || step);
     }
@@ -674,16 +702,20 @@
         return '<button type="button" class="gm-path" data-gm-variant="' + key + '" ' + pressed(variant.key === key) + '>' +
           '<strong>' + name + icon('arrow') + '</strong><span>' + description + '</span><small>' + priceLabel(estimate) + '</small></button>';
       }).join('');
-      const sourceKey = example ? 'verdict.example' : aiFailed === 'limit' ? 'fast.limit' :
+      const sourceKey = state.aiPending ? 'route.wait' : example ? 'verdict.example' : aiFailed === 'limit' ? 'fast.limit' :
         aiFailed ? 'plan.failed' : ai ? 'plan.ai' : 'plan.local';
       const headline = ai?.headline && fill(ai.headline, salesValues()).trim();
+      const columns = observation() ? '<div class="gm-sheet"><button type="button" class="gm-text-button" data-gm-action="copy-columns" aria-live="polite">' +
+        text('sheet.copy') + '</button><textarea hidden readonly rows="2" aria-label="' + text('sheet.copy') + '">' +
+        text('sheet.' + observation()).replaceAll(' · ', '\t') + '</textarea></div>' : '';
       return '<div class="gm-verdict-main"><h2 id="gm-result-title" tabindex="-1">' + text('plan.loss') + '</h2>' +
         '<p class="gm-verdict-sum"><strong>' + amountText(row.leaking) + '</strong> ' + text('verdict.unit') + '</p>' +
         flowFigure(text, row, !!profile, n => numbers.format(n)) +
         '<div class="gm-evidence">' + (example ? text('pdf.demo') : text('fast.count', { n: known })) + '</div>' + calc + '</div>' +
         '<div class="gm-plan"><p class="gm-origin">' + (ai ? icon('sparkle') : '') + text(sourceKey) + '</p>' +
-        '<h2>' + (headline || text('plan.title')) + '</h2>' + (channel ? '<p class="gm-channel">' + channel + '</p>' : '') +
-        '<ol>' + planSteps().map(item => '<li>' + item + '</li>').join('') + '</ol>' + projection +
+        '<h2 tabindex="-1" id="gm-steps-title">' + (headline || text('plan.title')) + '</h2>' + (channel ? '<p class="gm-channel">' + channel + '</p>' : '') +
+        '<ol>' + planSteps().map((item, index) => '<li><div><strong>' +
+          text(['route.measure', 'route.change', 'route.compare'][index]) + '</strong>' + item + (index === 0 ? columns : '') + '</div></li>').join('') + '</ol>' + projection +
         '<div class="gm-plan-actions">' + (example ? button('button', text('mode.demo.back'), { mode: 'restart' }) :
           '<button class="button" type="button" data-gm-action="edit-inputs">' + text('fast.changed') + '</button>') +
         button('gm-text-button', text('plan.map') + icon('arrow'), { 'back-to-map': '' }) + '</div></div>' +
@@ -1043,11 +1075,9 @@
         pendingItem = '';
         formatPick = categoryFilter = '';
         allCategories = false;
-        if (next.phase !== 'scan') {
-          locationChoice = '';
-          openLocationRows.clear();
-          openLocationReport = false;
-        }
+        locationChoice = '';
+        openLocationRows.clear();
+        openLocationReport = false;
       }
       state = next;
       editing = !!next.briefDirty;
@@ -1337,7 +1367,7 @@
     }
 
     function goToMap() {
-      toolbar.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
+      toolbar.closest('.gm-workbench').scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
       toolbar.querySelector('[data-gm-variant][aria-pressed="true"]')?.focus({ preventScroll: true });
     }
 
@@ -1528,7 +1558,7 @@
     }, true);
     mobile.addEventListener('change', syncPanelToggle);
     syncPanelToggle();
-    return { render, reportCopy, showOnMobile, planHtml };
+    return { render, reportCopy, showOnMobile, planHtml, overviewHtml };
   }
 
   gm.renderChooser = renderChooser;

@@ -5,6 +5,34 @@
   const gm = (typeof window === 'object' ? window : globalThis).DevlarionGM ??= {};
   const copy = {
     "ru": {
+      "sheet.copy": "Скопировать столбцы для таблицы",
+      "sheet.done": "Скопировано. Вставьте в первую строку таблицы",
+      "sheet.counter_wait": "Смена · Встали в очередь · Ушли до заказа · Оформили заказ · Что изменили",
+      "sheet.quote_followup": "Номер сметы · Дата отправки · Дата следующего контакта · Ответ клиента · Итог",
+      "sheet.missed_booking": "Дата · Всего записей · Пришли · Перенесли · Отменили · Не пришли · Повторно занятые окна",
+      "sheet.cart_abandon": "Дата · Начали оформление · Выбрали доставку · Перешли к оплате · Оплатили",
+      "sheet.slow_first_reply": "Дата · Канал · Время обращения · Первый ответ · Ответственный · Итог",
+      "route.title": "Путь клиента",
+      "route.hint": "Нажмите на красную метку, чтобы открыть план действий. Выберите блок, чтобы узнать подробности.",
+      "route.switch": "Выберите сценарий и нажмите на любой блок, чтобы узнать, как он работает.",
+      "route.plan": "План действий",
+      "route.wait": "ИИ готовит план",
+      "route.quote_followup": "От сметы до ответа",
+      "route.missed_booking": "От записи до визита",
+      "route.counter_wait": "Очередь перед кассой",
+      "route.cart_abandon": "От корзины до оплаты",
+      "route.slow_first_reply": "Первый ответ клиенту",
+      "route.measure": "Что измерить",
+      "route.change": "Что изменить",
+      "route.compare": "Как проверить результат",
+      "route.logQuote": "Отметьте, кому и когда отправили смету, договорились ли о следующем контакте и получили ли ответ.",
+      "route.ask": "Вместе со сметой предложите время для обсуждения. Например, «Удобно завтра сверить размеры и материалы?»",
+      "route.replies": "Сравните долю смет с ответом клиента среди всех отправленных смет за две похожие недели.",
+      "route.noshows": "Сравните долю неявок среди всех записей за одинаковые дни недели до и после изменения.",
+      "route.queue": "Сравните долю ушедших до заказа среди всех, кто встал в очередь, в одинаковые часы до и после изменения.",
+      "route.cartlog": "Отметьте, где прерывается заказ. Отдельно посчитайте переходы к доставке, попытки оплаты и успешные платежи.",
+      "route.carttest": "Покажите стоимость доставки в корзине до того, как покупатель начнёт заполнять форму.",
+      "route.cartmetric": "Сравните долю оплат среди начавших оформление за два периода с похожим трафиком.",
       "fast.title": "Проверьте цифры",
       "fast.hint": "Замените оценки своими цифрами. Если точного значения нет, оставьте поле пустым.",
       "fast.more": "Подробная анкета",
@@ -606,6 +634,34 @@
       "telegram.map": "Карта: {shareUrl}"
     },
     "en": {
+      "sheet.copy": "Copy spreadsheet columns",
+      "sheet.done": "Copied. Paste into the first row of your sheet",
+      "sheet.counter_wait": "Shift · Joined the queue · Left before ordering · Ordered · Change tested",
+      "sheet.quote_followup": "Quote ID · Sent on · Next contact · Customer reply · Outcome",
+      "sheet.missed_booking": "Date · Total bookings · Attended · Rescheduled · Cancelled · No-shows · Refilled slots",
+      "sheet.cart_abandon": "Date · Checkout started · Delivery selected · Payment attempted · Paid",
+      "sheet.slow_first_reply": "Date · Channel · Enquiry time · First reply · Owner · Outcome",
+      "route.title": "Customer journey",
+      "route.hint": "Select the red marker for the action plan, or a step for more detail.",
+      "route.switch": "Choose a scenario and select a step to see how it works.",
+      "route.plan": "Action plan",
+      "route.wait": "AI is preparing your plan",
+      "route.quote_followup": "After the quote",
+      "route.missed_booking": "From booking to visit",
+      "route.counter_wait": "Waiting to order",
+      "route.cart_abandon": "From cart to payment",
+      "route.slow_first_reply": "First reply",
+      "route.measure": "What to measure",
+      "route.change": "What to change",
+      "route.compare": "How to check the result",
+      "route.logQuote": "Log when each quote went out, the agreed follow-up and whether the customer replied.",
+      "route.ask": "When sending the quote, suggest a time to review it together.",
+      "route.replies": "Compare the share of quotes that received a reply in two similar weeks.",
+      "route.noshows": "Compare no-shows as a share of all bookings for the same weekdays before and after the change.",
+      "route.queue": "Compare the share of people who left the line before ordering during equivalent hours before and after the change.",
+      "route.cartlog": "Track delivery selection, payment attempts and completed payments separately.",
+      "route.carttest": "Show the delivery cost in the cart before customers start filling out the form.",
+      "route.cartmetric": "Compare the share of checkouts that end in payment across periods with similar traffic.",
       "fast.title": "Review the numbers",
       "fast.hint": "Replace estimates with your figures. Leave unknown values blank.",
       "fast.more": "Full questionnaire",
@@ -2256,6 +2312,17 @@
     return onsite ? 'location' : '';
   }
 
+  // Keep the observed bottleneck as a fixed code. Never retain the customer's story.
+  const signals = {
+    counter_wait: /(?:у (?:стойки|кассы) очередь|(?:сто[яи]т|уходят|теряем|ждут|длинн[а-я]*|утром)[^.!?]{0,20}очеред|очеред[ьи] (?:у|перед|к|за) (?:касс|стойк)|queue (?:at|before)|wait in line)/u,
+    quote_followup: /(?:после (?:смет|расчет|кп|коммерческого предложени)[^.!?]{0,60}(?:молч|теря|пропад|забы|не отвеч|нет ответ|нет связ)|(?:забывают|не успева[ею]т) перезвонить|(?:go quiet|stop replying|no reply) after (?:the |a )?(?:quote|estimate))/u,
+    missed_booking: /(?:неявк[аиу]|не приходят (?:на|по|к)|запис[а-я]*[^.!?]{0,50}не приход|пропускают (?:визит|запис)|no[- ]shows?|missed appointments?)/u,
+    cart_abandon: /(?:(?:броса|оставля|забыва)[а-я]* (?:товар[ы]? в )?корзин|(?:уходят|бросают) (?:при оформлении|на этапе оплаты)|abandon(?:ed)? (?:the )?cart|cart abandonment)/u,
+    slow_first_reply: /(?:долго (?:отвеча|ждут ответа)|не успева[а-я]* ответить|slow (?:first )?(?:reply|response))/u,
+  };
+
+  const businessSignals = values => list(values, Object.keys(signals), 3);
+
   function normalizeBrief(raw = {}, catalog = api.catalog) {
     const input = record(raw) ? raw : {};
     const categories = categoriesById(catalog);
@@ -2316,6 +2383,7 @@
       intake,
       payment: list(input.payment, catalog.payment),
       pains: list(input.pains, catalog.pains, 3),
+      ...(input.signals?.length ? { signals: businessSignals(input.signals) } : {}),
       wishes: list(input.wishes, catalog.wishes),
       timing: ['asap', 'soon', 'browsing'].includes(input.timing) ? input.timing : null,
       currency: /^[A-Z]{3}$/.test(input.currency) ? input.currency : 'RUB',
@@ -2373,7 +2441,7 @@
     return { key, edited: false, nodes, edges: [] };
   }
 
-  function connect(variant, catalog, leak, profile = '') {
+  function connect(variant, catalog, leak, profile = '', risk = 'entry') {
     const blocks = blocksById(catalog);
     const lanes = Object.fromEntries([...flowStages, 'insight'].map(stage => [stage, []]));
     for (const node of variant.nodes) lanes[blocks[node.block].stage].push(node);
@@ -2386,7 +2454,7 @@
       if (seen.has(pair)) return;
       seen.add(pair);
       const edge = { id: 'e' + (edges.length + 1), from: from.id, to: to.id, kind };
-      if (variant.key === 'now' && blocks[from.block].stage === 'entry') edge.leak = leak;
+      if (variant.key === 'now' && blocks[from.block].stage === risk) edge.leak = leak;
       edges.push(edge);
     }
     for (const [index, stage] of flowStages.entries()) {
@@ -2460,7 +2528,8 @@
         appointment ? 'del_visit' : 'del_counter',
         ...intake,
       ];
-      return layout(connect(makeVariant('now', ids, catalog), catalog, Math.min(brief.leak0, 1 - (brief.locationFacts?.conversion ?? 0)), profile), catalog);
+      return layout(connect(makeVariant('now', ids, catalog), catalog, Math.min(brief.leak0, 1 - (brief.locationFacts?.conversion ?? 0)),
+        profile, appointment && brief.pains.includes('no_shows') ? 'capture' : 'entry'), catalog);
     }
     const ids = [
       ...(brief.sources.length ? brief.sources : ['src_word']),
@@ -2468,7 +2537,9 @@
       ...intake,
       ...(payment.length ? payment : [intersects(brief.models, ['digital', 'subscription']) ? 'pay_link' : 'pay_cash']),
     ];
-    return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0), catalog);
+    const afterContact = brief.signals?.some(id => id === 'quote_followup' || id === 'cart_abandon');
+    const risk = afterContact && ids.some(id => blocks[id]?.stage === 'process') ? 'process' : 'entry';
+    return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0, '', risk), catalog);
   }
 
   function applicable(block, brief) {
@@ -3068,6 +3139,12 @@
     if (/(?:^|\s)(?:из|через|с|via|from|through)\s+(?:телеграм(?:а)?|telegram|тг)(?![a-zа-я])/u.test(text)) {
       brief.sources = unique([...(brief.sources ?? []), 'src_tg']);
     }
+    const observed = Object.keys(signals).filter(id => signals[id].test(text));
+    if (observed.length) {
+      brief.signals = observed;
+      const issues = { counter_wait: 'queues', missed_booking: 'no_shows', slow_first_reply: 'slow_reply', quote_followup: 'lose_leads', cart_abandon: 'lose_leads' };
+      brief.pains = unique([...observed.map(id => issues[id]), ...(brief.pains || [])]).slice(0, 3);
+    }
     const profile = profileFor(brief);
     if (profile) {
       const defaults = profile === 'appointments' ? ['services', 'booking'] : profile === 'food' ? ['goods'] : [];
@@ -3225,7 +3302,7 @@
   });
 
   api.engine = Object.freeze({
-    profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
+    businessSignals, profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
     layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi, publicRecord,
     buildDemo: (catalog = api.catalog) => buildAll(demoBrief, catalog),
   });

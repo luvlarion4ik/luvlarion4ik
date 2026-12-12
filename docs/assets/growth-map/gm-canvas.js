@@ -5,6 +5,7 @@
   const SVG = 'http://www.w3.org/2000/svg';
   const nodeWidth = 216;
   const edgeInset = 400;
+  const lossOffset = 40;
   const laneX = order => 80 + order * 280;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const snap = value => Math.round(value / 8) * 8;
@@ -306,7 +307,8 @@
       link.endpoint = shape.b;
       if (selectedEdge === edge.id) placeEdgeControls(link);
       if (link.marker) {
-        const { x, y } = shape.center;
+        // A flow can skip empty stages. Keep the loss next to the stage it describes.
+        const { x, y } = shape.b.x - shape.a.x > lossOffset * 2 ? link.main.getPointAtLength(lossOffset) : shape.center;
         link.marker.setAttribute('transform', `translate(${x} ${y})`);
         link.lossPath.setAttribute('d', `M${x} ${y} C${x + 8} ${y + 8},${x + 12} ${y + 32},${x + 12} ${y + 49}`);
       }
@@ -391,13 +393,15 @@
         link.lossPath?.remove();
         link.marker = link.lossPath = null;
         if (leak > 0) {
-          link.marker = svg('g', { class: 'gm-leak' });
+          link.marker = svg('g', { class: 'gm-leak', 'data-gm-action': 'plan' });
           const percent = Math.round(leak * 100);
           const title = svg('title');
-          title.textContent = t('canvas.leak', { percent });
+          title.textContent = t('canvas.leak', { percent }) + ' · ' + t('route.plan');
           const label = svg('text', { x: 0, y: -14, 'text-anchor': 'middle' });
           label.textContent = `≈ ${percent}%`;
-          link.marker.append(title, svg('path', { d: 'M0 -8C2 -4 7 0 7 4A7 7 0 1 1 -7 4C-7 0 -2 -4 0 -8Z' }), label);
+          // The keyboard equivalent is the plan button in the overview.
+          const hit = svg('rect', { x: -27, y: -38, width: 54, height: 66, fill: 'transparent' });
+          link.marker.append(title, hit, svg('path', { d: 'M0 -8C2 -4 7 0 7 4A7 7 0 1 1 -7 4C-7 0 -2 -4 0 -8Z' }), label);
           link.lossPath = svg('path', { id: link.main.id + '-loss', fill: 'none', stroke: 'none' });
           effects.append(link.marker, link.lossPath);
         }
@@ -670,6 +674,19 @@
       cameraAnimation = requestAnimationFrame(tick);
     }
 
+    function lossFrame() {
+      if (graph?.key !== 'now') return;
+      const edge = edges.find(item => item.leak > 0);
+      if (!edge) return;
+      const { node: from, h } = views.get(edge.from);
+      const to = views.get(edge.to).node;
+      // On sparse maps frame the incoming channel and handoff instead of empty columns.
+      const skipsStage = to.x - from.x > nodeWidth + lossOffset * 2;
+      const left = skipsStage ? from.x - (laneX(1) - laneX(0)) : Math.min(from.x, to.x);
+      const right = skipsStage ? from.x + nodeWidth + lossOffset * 2 : Math.max(from.x, to.x) + nodeWidth;
+      return { x: (left + right) / 2, width: right - left, y: from.y + h / 2 };
+    }
+
     function fit(immediately = false, overview = false) {
       if (!bounds || !stage.clientWidth || !stage.clientHeight) return;
       const width = bounds.right - bounds.left;
@@ -688,12 +705,18 @@
         viewHeight = (height * Math.cos(angle) + width * Math.sin(angle)) * Math.cos(tilt) + 96;
       }
       const inset = volume && !mobile.matches ? .86 : 1;
-      const scale = clamp(inset * Math.min((stage.clientWidth - 24) / viewWidth, (availableHeight - 24) / viewHeight), minimum, 1.1);
+      const loss = narrow && !overview && !volume && !exportOnly && lossFrame();
+      const scale = loss
+        ? clamp((stage.clientWidth - 24) / loss.width, .4, .85)
+        : clamp(inset * Math.min((stage.clientWidth - 24) / viewWidth, (availableHeight - 24) / viewHeight), minimum, 1.1);
       const target = {
         x: (stage.clientWidth - width * scale) / 2 - bounds.left * scale,
         y: (availableHeight - height * scale) / 2 - bounds.top * scale, scale
       };
-      if (!volume && !overview && narrow && width * scale > stage.clientWidth) target.x = 16 - bounds.left * scale;
+      if (loss) {
+        target.x = stage.clientWidth / 2 - loss.x * scale;
+        if (height * scale > availableHeight) target.y = availableHeight / 2 - loss.y * scale;
+      } else if (!volume && !overview && narrow && width * scale > stage.clientWidth) target.x = 16 - bounds.left * scale;
       localFit = overview ? 'overview' : true;
       cancelAnimationFrame(cameraAnimation);
       if (immediately || motion.matches) {
@@ -930,7 +953,7 @@
 
     stage.addEventListener('selectstart', event => { if (!listing) event.preventDefault(); });
     stage.addEventListener('pointerdown', event => {
-      if (listing || event.button !== 0 && event.button !== 1 || event.target.closest('.gm-minimap, button')) return;
+      if (listing || event.button !== 0 && event.button !== 1 || event.target.closest('.gm-minimap, .gm-leak, button')) return;
       if (!event.isPrimary && !activePointers.size) return;
       cancelAnimationFrame(cameraAnimation);
       stage.classList.remove('gm-volume-transition');
@@ -1093,7 +1116,7 @@
     }
 
     stage.addEventListener('wheel', event => {
-      if (listing || !bounds || event.target.closest('.gm-minimap, button')) return;
+      if (listing || !bounds || event.target.closest('.gm-minimap, .gm-leak, button')) return;
       if (event.ctrlKey || event.metaKey) {
         event.preventDefault();
         const rect = stage.getBoundingClientRect();

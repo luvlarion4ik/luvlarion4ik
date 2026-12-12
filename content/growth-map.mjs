@@ -91,7 +91,7 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
       </ul>
     </div>
     <div class="wrap gm-app ym-hide-content" data-gm-app data-gm-logo="${esc(logo)}" data-telegram="${esc(tg)}" data-portal="${home}cabinet/" data-phase="choose" inert>
-      <section class="gm-verdict" data-gm-verdict hidden aria-labelledby="gm-result-title"></section>
+      <section class="gm-overview" data-gm-overview hidden aria-labelledby="gm-route-title"></section>
       <div class="gm-workbench">
         <div class="gm-main">
           <div class="gm-toolbar" data-gm-toolbar>
@@ -162,6 +162,7 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
           </div>
         </aside>
       </div>
+      <section class="gm-verdict" data-gm-verdict hidden aria-labelledby="gm-result-title"></section>
       <div class="gm-feedback" hidden data-gm-feedback>
         <p role="status" data-gm-status></p>
         <input type="url" data-gm-share-field aria-label="${t('act.share.link')}" readonly hidden>

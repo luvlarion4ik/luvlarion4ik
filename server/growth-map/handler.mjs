@@ -1,6 +1,6 @@
 // Growth Map AI endpoint. Platform-neutral: a Web-standard Request in, a Response out.
 // server.mjs runs it on plain Node 22, worker.mjs on Cloudflare Workers.
-import { catalog, sales } from './data.mjs';
+import { catalog } from './data.mjs';
 import { analyzeSystem, parseSystem } from './prompts.mjs';
 import { cleanAnalyze, cleanParse, extractJson } from './validate.mjs';
 import { CaptchaError } from './captcha.mjs';
@@ -41,31 +41,31 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
     return false;
   }
 
-  async function complete(env, messages, maxTokens) {
+  async function complete(env, messages, maxTokens, signal) {
     const base = String(env.CLODEX_BASE_URL || 'https://clodex.xyz/v1').replace(/\/+$/, '');
     const send = async body => {
       const response = await fetchImpl(base + '/chat/completions', {
         method: 'POST',
         headers: { authorization: 'Bearer ' + env.CLODEX_API_KEY, 'content-type': 'application/json' },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(Number(env.TIMEOUT_MS || 25000)),
+        body: JSON.stringify(body), signal,
       });
       const data = await response.json().catch(() => ({}));
       return { status: response.status, data };
     };
-    let first = await send({ model: env.GM_MODEL, messages, max_tokens: maxTokens, response_format: { type: 'json_object' } });
+    let first = await send({ model: env.GM_MODEL, messages, max_tokens: maxTokens, reasoning_effort: 'low', response_format: { type: 'json_object' } });
     if (first.status === 400) first = await send({ model: env.GM_MODEL, messages, max_completion_tokens: maxTokens });
     if (first.status !== 200) throw Object.assign(new Error('provider ' + first.status), { code: first.status });
     const content = first.data?.choices?.[0]?.message?.content;
     return { content, usage: first.data?.usage };
   }
 
-  async function analyze(env, input) {
+  async function analyze(env, input, signal) {
     const lang = ['en', 'de', 'fr', 'es'].includes(input.lang) ? input.lang : 'ru';
-    const user = `<brief>${JSON.stringify(input.brief ?? {})}</brief>\n<variants>${JSON.stringify(input.variants ?? {})}</variants>\n<economy>${JSON.stringify(input.economy ?? {})}</economy>`;
-    const messages = [{ role: 'system', content: analyzeSystem({ catalog, sales }, lang) }, { role: 'user', content: user }];
+    const user = `<brief>${JSON.stringify(input.brief ?? {})}</brief>\n<variants>${JSON.stringify({ now: input.variants?.now })}</variants>`;
+    const messages = [{ role: 'system', content: analyzeSystem({ catalog }, lang, { now: input.variants?.now }) }, { role: 'user', content: user }];
     let last;
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const { content, usage } = await complete(env, messages, 4000);
+      const { content, usage } = await complete(env, messages, 1100, signal);
       try {
         const { result, problems } = cleanAnalyze(extractJson(content), input, catalog, { drop: attempt === 1 });
         if (!problems.length || attempt === 1) return { result, usage, retried: attempt > 0 };
@@ -74,16 +74,16 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
         last = error.message;
       }
       messages.push({ role: 'assistant', content: String(content ?? '') },
-        { role: 'user', content: `Ответ не прошёл проверку: ${last}. Верни исправленный JSON целиком; все числа только метками в фигурных скобках.` });
+        { role: 'user', content: `Ответ не прошёл проверку: ${last}. Верни исправленный JSON целиком; не пиши числа или метки.` });
     }
     throw new Error('invalid answer: ' + last);
   }
 
-  async function parse(env, input) {
+  async function parse(env, input, signal) {
     const text = String(input.text ?? '').slice(0, 2000);
     if (!text.trim()) throw Object.assign(new Error('empty'), { code: 400 });
     const messages = [{ role: 'system', content: parseSystem({ catalog }) }, { role: 'user', content: `<brief>${text}</brief>` }];
-    const { content, usage } = await complete(env, messages, 1200);
+    const { content, usage } = await complete(env, messages, 1200, signal);
     return { result: cleanParse(extractJson(content), catalog), usage };
   }
 
@@ -136,7 +136,9 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
     try { input = JSON.parse(raw); } catch { return finish({ error: 'bad_json' }, 400); }
 
     try {
-      const { result, usage, retried } = path === '/analyze' ? await analyze(env, input) : await parse(env, input);
+      // Share the request deadline across provider and validation retries.
+      const signal = AbortSignal.timeout(Number(env.TIMEOUT_MS || 25000));
+      const { result, usage, retried } = path === '/analyze' ? await analyze(env, input, signal) : await parse(env, input, signal);
       return finish(result, 200, { usage, retried });
     } catch (error) {
       const status = error.code === 400 ? 400 : 502;

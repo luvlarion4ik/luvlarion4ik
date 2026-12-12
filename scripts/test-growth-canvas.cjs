@@ -97,9 +97,26 @@ async function run() {
     assert(await stage.evaluate(el => el.classList.contains('is-volume')));
     await page.keyboard.press('Escape');
     assert(await stage.evaluate(el => !el.classList.contains('is-volume')));
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open();
-    await variant('now').click();
+    for (const [width, sample] of [[320, 4], [390, 2], [390, 3], [390, 4]]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(new URL('growth-map/', base).href);
+      await page.locator(`[data-gm-p-example="${sample}"]`).first().click();
+      await example.click();
+      await variant('now').click();
+      await page.evaluate(() => document.fonts.ready);
+      assert(await stage.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        const inside = elem => {
+          const box = elem.getBoundingClientRect();
+          return box.width > 0 && box.left >= bounds.left - 1 && box.right <= bounds.right + 1 &&
+            box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1;
+        };
+        return [...el.querySelectorAll('.gm-leak')].some(inside) &&
+          [...el.querySelectorAll('.gm-node.is-leaking')].some(inside) &&
+          [...el.querySelectorAll('.gm-node')].filter(inside).length >= 2;
+      }), `Show the loss and two complete nodes on a ${width}px phone, example ${sample}`);
+    }
+    await action('list').click();
     assert(await stage.locator('.gm-list-node').first().isVisible());
     assert.match(await stage.innerText(), /\d+%/);
     await action('list').click();
