@@ -468,3 +468,43 @@ test('specific places where customers drop out survive normalization without sen
   assert.ok(!engine.parseText('Нет очереди, приходят по записи.', catalog, 'ru').brief.signals?.length);
   assert.ok(!engine.normalizeBrief({ signals: ['private user text'] }, catalog).signals?.length);
 });
+
+test('monthly accounts use paid sales once and only price missed enquiries at processed conversion', () => {
+  const actual = { leads: 100, lost: 20, paid: 40, revenue: 100000, costs: 60000 };
+  const brief = engine.normalizeBrief({ ...readBrief('course'), actual, repeatBand: 2 });
+  const result = compare(brief, engine.buildAll(brief)).economies;
+  assert.equal(brief.check, 2500);
+  assert.equal(brief.dropPct, 20);
+  assert.equal(brief.closePct, 50);
+  assert.equal(brief.marginPct, 40);
+  assert.equal(result.now.revenue, 100000);
+  assert.equal(result.now.profit, 40000);
+  assert.equal(result.now.lostLeads, 20);
+  assert.equal(result.now.leaking, 10000);
+  assert.ok(result.boost.revenue > result.now.revenue);
+  const doc = documentFor(brief, engine.buildAll(brief));
+  const shared = engine.publicRecord(doc);
+  assert.equal(shared.brief.actual, undefined);
+  assert.equal(compare(shared.brief, shared.variants).economies.now.revenue, 100000);
+  assert.deepEqual(normalizeRealm(engine.migrate(doc).brief.actual), actual);
+  const tampered = { ...doc, brief: { ...brief, actual: { ...actual, lost: 999 } } };
+  assert.throws(() => engine.migrate(tampered), /invalid/);
+});
+
+test('actual figures require one consistent period, preserve zero costs and fractional rates', () => {
+  const data = { leads: 31, lost: 1, paid: 7, revenue: 12345.61, costs: 0 };
+  for (const patch of [{ lost: 32 }, { paid: 31 }, { leads: 1.5 }, { paid: 0 }, { costs: null }, { costs: 14000 },
+    { leads: Infinity }, { costs: -1 }, { revenue: NaN }, { revenue: 0 }, { lost: '0' }]) {
+    assert.ok(engine.actualFigures({ ...data, ...patch }).error);
+  }
+  const normalized = engine.normalizeBrief({ actual: { ...data, hidden: 'discard' } });
+  assert.deepEqual(normalizeRealm(normalized.actual), data);
+  assert.equal(normalized.marginPct, 100);
+  const now = compare(normalized, engine.buildAll(normalized)).economies.now;
+  assert.equal(now.revenue, data.revenue);
+  assert.ok(Math.abs(now.leaking - data.revenue / 30) < .00001);
+  const zero = engine.normalizeBrief({ actual: { ...data, lost: 0, costs: data.revenue } });
+  assert.equal(compare(zero, engine.buildAll(zero)).economies.now.leaking, 0);
+  assert.equal(zero.margin, 0);
+  assert.equal(engine.normalizeBrief({ actual: data, locations: [{ id: 'a', visits: 8, sales: 3 }] }).actual, undefined);
+});

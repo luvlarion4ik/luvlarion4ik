@@ -77,6 +77,7 @@
     let volumeTransition;
     let appliedScale;
     let newBadgeTimeout;
+    let stopAssembly;
 
     const legend = stage.parentElement?.querySelector('.gm-legend');
     const background = html('div', 'gm-bg');
@@ -86,6 +87,7 @@
     const defs = svg('defs');
     const rails = svg('g');
     const effects = svg('g');
+    const particlesLayer = svg('g');
     const trace = svg('path', { class: 'gm-connection-trace', visibility: 'hidden' });
     connections.append(defs, rails, effects, trace);
     const guides = html('div', 'gm-guides');
@@ -320,7 +322,7 @@
       motionElement.append(svg('mpath', { href: '#' + path.id }));
       if (loss) circle.append(svg('animate', { attributeName: 'opacity', values: '0;1;0', dur: time + 's', repeatCount: 'indefinite' }));
       circle.append(motionElement);
-      effects.append(circle);
+      particlesLayer.append(circle);
     }
 
     function prepareLinks(animate) {
@@ -334,6 +336,7 @@
         links.delete(id);
       }
       effects.replaceChildren();
+      particlesLayer.replaceChildren();
       const backgroundLoop = svg('g', { class: 'gm-loop-guide' });
       const returnText = svg('text', { 'text-anchor': 'middle' });
       const loop = edges.find(edge => edge.kind === 'loop');
@@ -419,14 +422,72 @@
           if (leak > 0 && particles < 80) addParticle(link.lossPath, 2.4, particles++, true);
         }
       }
+      effects.append(particlesLayer);
       refreshMotion();
     }
 
     function refreshMotion() {
+      if (motion.matches || !visible || document.hidden || listing) stopAssembly?.();
       const paused = motion.matches || mobile.matches || !visible || document.hidden || listing;
       stage.classList.toggle('is-static', paused);
       if (paused) connections.pauseAnimations?.();
       else connections.unpauseAnimations?.();
+    }
+
+    // Reveal the graph already in its final camera frame. A narrow screen may
+    // start halfway along the route, so bring its first visible card in now.
+    function assemble(analyzing) {
+      const narrow = stage.clientWidth < 670;
+      const step = narrow ? 420 : analyzing ? 185 : 155;
+      const finish = narrow ? 1230 : analyzing ? 1680 : 1430;
+      const firstVisible = nodes.reduce((first, node) => {
+        const x = camera.x + node.x * camera.scale;
+        return x + nodeWidth * camera.scale > 0 ? Math.min(first, orderOf(node)) : first;
+      }, stages.length - 1);
+      const start = index => clamp((index - firstVisible) * step, 0, finish - 500);
+      const animations = [];
+      const play = (el, frames, delay, duration) => {
+        animations.push(el.animate(frames, {
+          id: 'gm-assembly', delay, duration, fill: 'backwards', easing: 'cubic-bezier(.22,.75,.22,1)'
+        }));
+      };
+      const fade = [{ opacity: 0 }, { opacity: 1 }];
+      for (const [key, lane] of laneElements) {
+        if (!lane.hidden) play(lane, [{ opacity: .24 }, { opacity: 1 }], start(stages.indexOf(key)), 370);
+      }
+      const rows = new Map();
+      for (const { node, face, badge, el } of views.values()) {
+        const order = orderOf(node);
+        const row = rows.get(order) || 0;
+        rows.set(order, row + 1);
+        play(face, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+          start(order) + Math.min(row, 3) * 55, 390);
+        if (el.classList.contains('is-leaking')) play(badge, fade, finish - 210, 300);
+      }
+      for (const edge of edges) {
+        const link = links.get(edge.id);
+        const delay = edge.kind === 'flow' ? start(orderOf(views.get(edge.from).node)) + (narrow ? 245 : 130) : finish - 440;
+        play(link.group, fade, delay, 310);
+        if (edge.kind === 'flow') {
+          const length = link.main.getTotalLength();
+          play(link.main, [{ strokeDasharray: length, strokeDashoffset: length },
+            { strokeDasharray: length, strokeDashoffset: 0 }], delay, 350);
+        }
+        if (link.marker) play(link.marker, [{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }], finish, 390);
+      }
+      play(effects.querySelector('.gm-loop-guide'), fade, finish - 280, 350);
+      play(particlesLayer, fade, finish, 390);
+
+      const listeners = new AbortController();
+      stopAssembly = () => {
+        listeners.abort();
+        for (const animation of animations) animation.cancel();
+        stopAssembly = null;
+      };
+      for (const type of ['pointerdown', 'keydown', 'wheel']) {
+        document.addEventListener(type, stopAssembly, { capture: true, passive: true, signal: listeners.signal });
+      }
+      animations.at(-1).onfinish = stopAssembly;
     }
 
     function selectNodes(ids, announce = true) {
@@ -494,6 +555,7 @@
     }
 
     function render(variant, options = {}) {
+      stopAssembly?.();
       hideTip();
       const prior = graph;
       const oldViews = [...views.values()];
@@ -510,7 +572,9 @@
       meta = { ...meta, ...effectSettings() };
       if (meta.locked && interaction) stopGesture();
       const first = !prior || !prior.nodes?.length;
-      const morph = options.animate !== false && !listing && !motion.matches && (first || options.animate || prior?.key !== variant.key);
+      const canAnimate = options.animate !== false && !listing && !motion.matches && !document.hidden;
+      const reveal = canAnimate && options.assemble && !volume && !exportOnly;
+      const morph = canAnimate && !reveal && (first || options.animate || prior?.key !== variant.key);
       const firstSeen = !seen.has(variant.key) && variant.key !== 'now';
       if (options.animate !== false || !meta.locked) seen.add(variant.key);
       nodes = (variant.nodes || []).filter(node => blocks[node.block]).map(node => ({ ...node }));
@@ -566,8 +630,9 @@
       selectNodes(prior?.key === variant.key ? selected : [], false);
       if (listing) makeList();
       empty.hidden = Boolean(nodes.length || meta.locked);
-      if (first || (localFit && prior?.key !== variant.key)) fit(true, localFit === 'overview');
+      if (options.assemble || first || (localFit && prior?.key !== variant.key)) fit(true, !options.assemble && localFit === 'overview');
       else updateMinimapWindow();
+      if (reveal && nodes.length) assemble(options.analyzing);
       if (morph) {
         const ease = 'cubic-bezier(.23,1,.32,1)';
         for (const view of views.values()) {
@@ -752,6 +817,7 @@
 
     function setVolume(enabled) {
       if (enabled === volume) return;
+      stopAssembly?.();
       stopGesture();
       if (enabled && listing) setList(false);
       if (enabled) selectEdge(null);
@@ -1283,6 +1349,7 @@
     document.addEventListener('visibilitychange', refreshMotion);
     const updateMotion = () => {
       if (!graph) return;
+      stopAssembly?.();
       if (motion.matches) for (const view of views.values()) view.motion?.cancel();
       prepareLinks(false);
     };

@@ -1,10 +1,19 @@
 # Growth Map AI server
 
-The browser draws the current journey and computes its estimates locally. If the visitor requests a plan,
-the server sends a structured brief and current block IDs to the configured model. It asks for one
-testable question and three short steps covering measurement, a change to try and a comparison.
-The browser labels those steps and supplies measurement templates from local, predefined labels.
-A separate opt-in allows the model to parse the original description. Do not include private details.
+The browser renders the journey and calculates the estimates before the plan arrives. For a known
+niche and issue it skips extraction. In other cases the visitor can opt into sending the description
+to fill gaps. Editing stops autofill. Keep personal information out of the description.
+
+Plan generation requires separate consent. The quick form sends the sales process, the current block
+IDs and qualitative flags for traffic, unanswered enquiries and paid orders. It keeps the month's
+revenue, direct costs and counts out of the request. Detailed location reports still include
+per-location measurements. An unchanged request on the same open map reuses the pending or completed
+plan. Changing the process or withdrawing consent invalidates reuse.
+
+For one supported observation in Russian with nonzero traffic and no location breakdown, the model
+writes the question and suggested action. The service supplies a matching measurement and comparison
+with a consistent denominator. Other plans request all three steps from the model. The same validation
+and response shape apply to both paths. The browser has local recommendations for unavailable replies.
 The service keeps the provider key on the server. Public hosts use the existing CAPTCHA configuration.
 
 No npm packages. Node.js 22 or Cloudflare Workers.
@@ -24,7 +33,7 @@ No npm packages. Node.js 22 or Cloudflare Workers.
 
 - `GET /health` → `{ ok, configured, model }`
 - `POST /parse` `{ lang, text }` → `{ brief }` (20 per IP per hour)
-- `POST /analyze` `{ lang, brief, variants, economy }` → `{ headline, reasons, variants, gaps, objections }` (6 per IP per hour)
+- `POST /analyze` `{ lang, brief, variants }` → `{ headline, reasons, variants, gaps, objections }` (6 per IP per hour)
 
 The response retains the original variant fields for compatibility. A plan with only a headline and steps leaves the editable scenarios intact.
 

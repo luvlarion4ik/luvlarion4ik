@@ -1,7 +1,7 @@
 // Growth Map AI endpoint. Platform-neutral: a Web-standard Request in, a Response out.
 // server.mjs runs it on plain Node 22, worker.mjs on Cloudflare Workers.
 import { catalog } from './data.mjs';
-import { analyzeSystem, parseSystem } from './prompts.mjs';
+import { analyzeSystem, parseSystem, guidedChecks } from './prompts.mjs';
 import { cleanAnalyze, cleanParse, extractJson } from './validate.mjs';
 import { CaptchaError } from './captcha.mjs';
 
@@ -61,13 +61,30 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
 
   async function analyze(env, input, signal) {
     const lang = ['en', 'de', 'fr', 'es'].includes(input.lang) ? input.lang : 'ru';
-    const user = `<brief>${JSON.stringify(input.brief ?? {})}</brief>\n<variants>${JSON.stringify({ now: input.variants?.now })}</variants>`;
-    const messages = [{ role: 'system', content: analyzeSystem({ catalog }, lang, { now: input.variants?.now }) }, { role: 'user', content: user }];
+    const { signals: observed, flow, locationMetrics } = input.brief ?? {};
+    const focus = lang === 'ru' && Array.isArray(observed) && observed.length === 1 && typeof observed[0] === 'string' &&
+      Object.hasOwn(guidedChecks, observed[0]) && !locationMetrics && flow?.traffic === 'some' ? observed[0] : null;
+    // A broad category id (e.g. "repair") is ambiguous. Use the actual trade,
+    // such as custom furniture, from the same catalogue as the review screen.
+    const category = catalog.categories.find(item => item.id === input.brief?.category);
+    const niche = category?.niches.find(item => item.id === input.brief.niche);
+    const context = { ...input.brief, category: niche?.title ?? category?.title ?? input.brief?.category };
+    const user = `<brief>${JSON.stringify(context)}</brief>`;
+    const messages = [{ role: 'system', content: analyzeSystem({ catalog }, lang, { now: input.variants?.now }, focus) }, { role: 'user', content: user }];
     let last;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const { content, usage } = await complete(env, messages, 1100, signal);
       try {
-        const { result, problems } = cleanAnalyze(extractJson(content), input, catalog, { drop: attempt === 1 });
+        let answer = extractJson(content);
+        if (focus) {
+          const { measure, compare } = guidedChecks[focus];
+          if (typeof answer.headline !== 'string' || typeof answer.action !== 'string' ||
+              answer.action.trim().length < 15 || !answer.headline.trim() || /[\d{}]/.test(answer.headline + answer.action)) {
+            throw new Error('нужны вопрос и конкретное действие без чисел');
+          }
+          answer = { headline: answer.headline, reasons: [measure, answer.action, compare] };
+        }
+        const { result, problems } = cleanAnalyze(answer, input, catalog, { drop: attempt === 1 });
         if (!problems.length || attempt === 1) return { result, usage, retried: attempt > 0 };
         last = problems.join('; ');
       } catch (error) {

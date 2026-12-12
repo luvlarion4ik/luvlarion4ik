@@ -135,8 +135,32 @@
 
   const businessSignals = values => list(values, Object.keys(signals), 3);
 
+  // One month, one paid outcome per processed enquiry. Never infer a ticket
+  // from an empty period or count all non-buyers as unanswered enquiries.
+  function actualFigures(values) {
+    const { leads, lost, paid, revenue, costs } = values ?? {};
+    const actual = { leads, lost, paid, revenue, costs };
+    if ([leads, lost, paid].some(n => n != null && (!Number.isSafeInteger(n) || n < 0 || n > 1e9)) ||
+        [revenue, costs].some(n => n != null && (!Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER))) {
+      return { error: 'invalid' };
+    }
+    if (leads != null && lost > leads) return { error: 'lostHigh' };
+    if (leads != null && lost != null && paid > leads - lost) return { error: 'paidHigh' };
+    if (paid === 0 || revenue === 0 || leads === 0) return { error: 'empty' };
+    if (revenue != null && costs > revenue) return { error: 'negative' };
+    if (Object.values(actual).some(n => n == null)) return { error: 'missing' };
+    const factors = {
+      leads, check: revenue / paid, dropPct: lost / leads * 100,
+      closePct: paid / (leads - lost) * 100, marginPct: (revenue - costs) / revenue * 100,
+    };
+    return { actual, factors };
+  }
+
   function normalizeBrief(raw = {}, catalog = api.catalog) {
-    const input = record(raw) ? raw : {};
+    const source = record(raw) ? raw : {};
+    const locations = normalizeLocations(source.locations);
+    const { actual, factors } = locations.length || !source.actual ? {} : actualFigures(source.actual);
+    const input = actual ? { ...source, ...factors } : source;
     const categories = categoriesById(catalog);
     const category = Object.hasOwn(categories, input.category) ? categories[input.category] : categories.other;
     const size = Object.hasOwn(sizeData, input.size) ? input.size : 'team';
@@ -162,7 +186,6 @@
     );
     const models = list(input.models, catalog.models);
     const sources = list(input.sources, catalog.sources);
-    const locations = normalizeLocations(input.locations);
     let locationFacts;
     if (locations.length) {
       const { locations: measured, totals, complete } = locationSummary(locations);
@@ -212,9 +235,12 @@
     filled.leads &&= Number.isFinite(input.leads) && input.leads >= 0;
     filled.revenueBand &&= revenueBand !== null;
     filled.repeatBand &&= repeatBand !== null;
+    if (actual) for (const key of Object.keys(factors)) filled[key] = true;
     const leak0 = dropPct !== null ? dropPct / 100 : intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
     return {
-      ...brief, filled, conv, margin: marginPct === null ? category.margin : marginPct / 100, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
+      ...brief, ...(actual ? { actual } : {}),
+      ...(!locations.length && (actual || input.includesRepeats === true) ? { includesRepeats: true } : {}),
+      filled, conv, margin: marginPct === null ? category.margin : marginPct / 100, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
       leak0, hourRate, hoursK, ...(locationFacts ? { locationFacts } : {}),
     };
   }
@@ -612,8 +638,10 @@
     // Apply relative scenario improvements to the observed or partly estimated turnover.
     const conversionGain = conversion === null ? (brief.conv ? conv / brief.conv : 1) * retention
       : conversion > 0 ? conv / conversion : 1;
-    const revenue = baseline === null ? leads * (1 - leak) * conv * check / (1 - rep)
-      : level === 0 ? baseline : baseline * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
+    const observed = baseline ?? brief.actual?.revenue ??
+      (brief.includesRepeats ? brief.leads * (1 - brief.leak0) * brief.conv * brief.check : null);
+    const revenue = observed === null ? leads * (1 - leak) * conv * check / (1 - rep)
+      : level === 0 ? observed : observed * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
     // Per-block time estimates describe processing real enquiries. A recorded zero
     // must not turn a non-existent flow into savings or a positive ROI.
     const hours = leads > 0 ? saved * brief.hoursK : 0;
@@ -691,11 +719,12 @@
     const salesGain = (revenue - now.revenue) * brief.margin;
     const payback = priced && salesGain > 0 && months <= 24 ? Math.max(1, Math.ceil(months * 2) / 2) : null;
     const weeks = [[], [2, 4], [4, 8], [8, 16]][level].map(week => week * (brief.size === 'large' ? 1.5 : 1));
-    const leaking = now.leads * now.leak * now.conv * now.check * brief.margin;
+    const lostLeads = brief.actual?.lost ?? now.leads * now.leak;
+    const leaking = lostLeads * now.conv * now.check * brief.margin;
     const losingNow = level === 0 ? leaking : ((ctx.auto?.revenue ?? revenue) - now.revenue) * brief.margin;
     return {
       key: variant.key, ...projected, revenue, profit, growth, yearProfit: extraProfit * 12, losingNow, leaking,
-      lostLeads: now.leads * now.leak, projectedLostLeads: projected.leads * projected.leak,
+      lostLeads, projectedLostLeads: projected.leads * projected.leak,
       price, weeks, payback, defaultsUsed: ['check', 'leads', 'repeatBand'].filter(field =>
         !brief.filled[field] && (field !== 'check' || brief.locationFacts?.averageCheck == null) &&
         (field !== 'leads' || brief.locationFacts?.visits == null)),
@@ -1001,6 +1030,11 @@
     }));
     const ai = sanitizeAi(doc.ai, catalog);
     const brief = Object.hasOwn(doc.brief, 'locations') ? { ...doc.brief, locations: normalizeLocations(doc.brief.locations) } : doc.brief;
+    if (brief.actual != null) {
+      const { actual } = actualFigures(brief.actual);
+      if (!actual || brief.locations?.length) throw new Error('invalid');
+      return { ...doc, version: 1, brief: normalizeBrief(brief, catalog), variants, ai };
+    }
     return { ...doc, ...(doc.version === undefined ? {} : { version: 1 }), brief, variants, ...(ai ? { ai } : { ai: undefined }) };
   }
 
@@ -1051,6 +1085,7 @@
   }
   function publicRecord(record, catalog = api.catalog) {
     const brief = normalizeBrief(record.brief, catalog);
+    delete brief.actual;
     brief.name = brief.nicheCustom = brief.sourcesOther = '';
     brief.items = [];
     for (const field of ['name', 'nicheCustom', 'sourcesOther', 'items']) brief.filled[field] = false;
@@ -1114,7 +1149,7 @@
   });
 
   api.engine = Object.freeze({
-    businessSignals, profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
+    businessSignals, profileFor, actualFigures, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
     layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi, publicRecord,
     buildDemo: (catalog = api.catalog) => buildAll(demoBrief, catalog),
   });

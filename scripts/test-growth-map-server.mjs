@@ -258,3 +258,35 @@ test('short plans preserve the existing scenarios and only send the current jour
   }
   assert.doesNotMatch(calls[0].body.messages[1].content, /999111|cap_form/);
 });
+
+test('a single recognised issue gets focused instructions while ambiguous briefs retain the full analysis', async () => {
+  for (const focused of [true, false]) {
+    const { handle, calls } = fake(focused ? { headline: 'Уходят до оплаты?', action: 'Покажите меню до кассы.' } : good);
+    const brief = { ...input.brief, signals: focused ? ['counter_wait'] : [], flow: { traffic: 'some' } };
+    await handle(post('/analyze', { ...input, brief }), env);
+    const { messages, reasoning_effort } = calls[0].body;
+    assert.equal(reasoning_effort, 'low');
+    assert.match(messages[0].content, /flow/);
+    assert.match(messages[1].content, /Барбершоп/iu);
+    if (focused) {
+      assert.match(messages[0].content, /очеред/);
+      assert.doesNotMatch(messages[0].content, /quote_followup/);
+    }
+  }
+});
+
+test('focused advice has a consistent metric, a personalised action and the existing plan contract', async () => {
+  const advice = { headline: 'Успевают ли гости выбрать напиток?', action: 'Поставьте меню перед входом в очередь.' };
+  const brief = { category: 'food', niche: 'coffee', signals: ['counter_wait'], flow: { traffic: 'some' } };
+  const { handle, calls } = fake(advice);
+  const response = await handle(post('/analyze', { ...input, brief }), env);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(result.reasons.length, 3);
+  assert.match(result.reasons[0], /очеред/);
+  assert.equal(result.reasons[1], advice.action);
+  assert.match(result.reasons[2], /долю.*среди/);
+  const invalid = fake({ ...advice, action: 'Увеличьте чек на 50%' });
+  assert.equal((await invalid.handle(post('/analyze', { ...input, brief }), env)).status, 502);
+});

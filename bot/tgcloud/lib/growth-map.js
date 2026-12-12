@@ -39,6 +39,26 @@
       "route.cartlog": "Отметьте, где прерывается заказ. Отдельно посчитайте переходы к доставке, попытки оплаты и успешные платежи.",
       "route.carttest": "Покажите стоимость доставки в корзине до того, как покупатель начнёт заполнять форму.",
       "route.cartmetric": "Сравните долю оплат среди начавших оформление за два периода с похожим трафиком.",
+      "actual.unit": "В среднем за обработанное обращение",
+      "actual.unitVisit": "В среднем за обслуженный визит",
+      "actual.return": "Если вернуть в работу {n} из {total}",
+      "actual.percent": "Проценты",
+      "actual.mode": "По факту",
+      "actual.hint": "Возьмите один месяц. Каждую заявку или визит считайте один раз, даже если покупатель платил частями.",
+      "actual.lost": "Остались без ответа",
+      "actual.left": "Ушли до обслуживания",
+      "actual.paid": "Оплатили заказ",
+      "actual.revenue": "Выручка за месяц",
+      "actual.costs": "Прямые затраты",
+      "actual.costHint": "Материалы, сдельная оплата, комиссии",
+      "actual.gross": "Остаток после затрат",
+      "actual.missing": "Заполните все пять полей для расчёта по факту.",
+      "actual.invalid": "Проверьте значения. Количество должно быть целым, суммы не могут быть отрицательными.",
+      "actual.lostHigh": "Пропущенных не может быть больше, чем поступило.",
+      "actual.paidHigh": "Оплат больше, чем обслуженных клиентов. Проверьте числа.",
+      "actual.empty": "Без продаж нельзя рассчитать средний чек. Выберите месяц с оплатами или перейдите к процентам.",
+      "actual.negative": "Затраты выше выручки. При отрицательной марже эта модель не оценивает рост.",
+      "actual.formula": "Обслужили {processed}, из них оплатили {paid}. Пропустили {lost}. Оцениваем, сколько могли бы заработать на них при той же конверсии и марже.",
       "fast.title": "Проверьте цифры",
       "fast.hint": "Замените оценки своими цифрами. Если точного значения нет, оставьте поле пустым.",
       "fast.more": "Подробная анкета",
@@ -62,7 +82,8 @@
       "fast.first": "Начните с учёта обращений. В течение недели записывайте источник, время ответа и результат каждого разговора.",
       "fast.numbers": "Отделите обращения без ответа от тех, где клиент получил предложение и отказался.",
       "fast.changed": "Уточнить цифры",
-      "fast.ai": "Получить рекомендации ИИ по ответам и расчёту. Название бизнеса и исходное описание не отправляются.",
+      "fast.parsing": "ИИ уточняет описание. Можно сразу вводить свои данные. Первая правка остановит автозаполнение.",
+      "fast.ai": "Получить план от ИИ по этапам продаж. Название, описание и суммы из этой формы не отправляются.",
       "fast.compare": "Эффект за год с учётом времени",
       "fast.predict": "Оценка за месяц",
       "fast.prior": "Доля указана в данных точек. Измените её в подробной анкете.",
@@ -513,7 +534,7 @@
       "nudge.next": "Расчётный прирост с вариантом «{variant}» — около {money} в месяц",
       "nudge.top": "«Автопилот» включает больше блоков, чем остальные варианты.",
       "ai.consent": "Составить план с ИИ. Сервис получит ответы и расчёты без названия бизнеса.",
-      "ai.consent.text": "Разрешаю ИИ заполнить форму по всему тексту. Уберите имена, контакты и закрытые данные.",
+      "ai.consent.text": "Если браузер не распознает ситуацию, разрешаю ИИ прочитать описание. Уберите имена, контакты и закрытые данные.",
       "scan.ai": "Пишем разбор под вашу нишу",
       "auto.parsing": "Разбираем…",
       "trust.free": "Бесплатно",
@@ -674,6 +695,26 @@
       "route.cartlog": "Track delivery selection, payment attempts and completed payments separately.",
       "route.carttest": "Show the delivery cost in the cart before customers start filling out the form.",
       "route.cartmetric": "Compare the share of checkouts that end in payment across periods with similar traffic.",
+      "actual.unit": "Average per handled enquiry",
+      "actual.unitVisit": "Average per visit served",
+      "actual.return": "If you recover {n} of {total}",
+      "actual.percent": "Percentages",
+      "actual.mode": "Actual figures",
+      "actual.hint": "Use one month. Count each enquiry or visit once, even if the buyer paid in instalments.",
+      "actual.lost": "Received no reply",
+      "actual.left": "Left before service",
+      "actual.paid": "Resulted in payment",
+      "actual.revenue": "Monthly sales revenue",
+      "actual.costs": "Direct costs",
+      "actual.costHint": "Materials, piecework and fees",
+      "actual.gross": "After direct costs",
+      "actual.missing": "Fill in all five fields to use actual figures.",
+      "actual.invalid": "Use whole numbers for counts and non-negative amounts.",
+      "actual.lostHigh": "Missed enquiries cannot exceed the total.",
+      "actual.paidHigh": "Payments exceed the number served. Check your counts.",
+      "actual.empty": "An average order needs sales. Pick a month with payments or use percentages.",
+      "actual.negative": "Costs exceed revenue. This model cannot estimate growth at a negative margin.",
+      "actual.formula": "Of {processed} served, {paid} paid. For {lost} missed, we assume the same conversion and margin. This is a potential loss.",
       "fast.title": "Review the numbers",
       "fast.hint": "Replace estimates with your figures. Leave unknown values blank.",
       "fast.more": "Full questionnaire",
@@ -697,7 +738,8 @@
       "fast.first": "Start with enquiries. For a week, record the source, reply time and outcome of each conversation.",
       "fast.numbers": "Separate unanswered enquiries from offers the customer declined.",
       "fast.changed": "Adjust figures",
-      "fast.ai": "Get AI advice based on answers and calculations. Your business name and original description are excluded.",
+      "fast.parsing": "AI is checking the details. Start typing at any time to stop autofill.",
+      "fast.ai": "Get an AI plan based on your sales process. Your name, description and amounts from this form stay here.",
       "fast.compare": "Annual benefit including time saved",
       "fast.predict": "Monthly estimate",
       "fast.prior": "Based on your locations. Edit these figures in the full questionnaire.",
@@ -1148,7 +1190,7 @@
       "nudge.next": "Estimated monthly increase with {variant}: {money}",
       "nudge.top": "Autopilot includes more blocks than the other options.",
       "ai.consent": "Share your brief answers and estimates with an AI service to refine the recommendations. The business name field stays in your browser.",
-      "ai.consent.text": "Send the entire text to an AI service to fill in the brief. Remove names, contact details and confidential information first.",
+      "ai.consent.text": "If the browser cannot identify the issue, let AI read the description. Remove names, contact details and confidential data.",
       "scan.ai": "Writing a review for your niche",
       "auto.parsing": "Reading…",
       "trust.free": "Free",
@@ -2335,8 +2377,32 @@
 
   const businessSignals = values => list(values, Object.keys(signals), 3);
 
+  // One month, one paid outcome per processed enquiry. Never infer a ticket
+  // from an empty period or count all non-buyers as unanswered enquiries.
+  function actualFigures(values) {
+    const { leads, lost, paid, revenue, costs } = values ?? {};
+    const actual = { leads, lost, paid, revenue, costs };
+    if ([leads, lost, paid].some(n => n != null && (!Number.isSafeInteger(n) || n < 0 || n > 1e9)) ||
+        [revenue, costs].some(n => n != null && (!Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER))) {
+      return { error: 'invalid' };
+    }
+    if (leads != null && lost > leads) return { error: 'lostHigh' };
+    if (leads != null && lost != null && paid > leads - lost) return { error: 'paidHigh' };
+    if (paid === 0 || revenue === 0 || leads === 0) return { error: 'empty' };
+    if (revenue != null && costs > revenue) return { error: 'negative' };
+    if (Object.values(actual).some(n => n == null)) return { error: 'missing' };
+    const factors = {
+      leads, check: revenue / paid, dropPct: lost / leads * 100,
+      closePct: paid / (leads - lost) * 100, marginPct: (revenue - costs) / revenue * 100,
+    };
+    return { actual, factors };
+  }
+
   function normalizeBrief(raw = {}, catalog = api.catalog) {
-    const input = record(raw) ? raw : {};
+    const source = record(raw) ? raw : {};
+    const locations = normalizeLocations(source.locations);
+    const { actual, factors } = locations.length || !source.actual ? {} : actualFigures(source.actual);
+    const input = actual ? { ...source, ...factors } : source;
     const categories = categoriesById(catalog);
     const category = Object.hasOwn(categories, input.category) ? categories[input.category] : categories.other;
     const size = Object.hasOwn(sizeData, input.size) ? input.size : 'team';
@@ -2362,7 +2428,6 @@
     );
     const models = list(input.models, catalog.models);
     const sources = list(input.sources, catalog.sources);
-    const locations = normalizeLocations(input.locations);
     let locationFacts;
     if (locations.length) {
       const { locations: measured, totals, complete } = locationSummary(locations);
@@ -2412,9 +2477,12 @@
     filled.leads &&= Number.isFinite(input.leads) && input.leads >= 0;
     filled.revenueBand &&= revenueBand !== null;
     filled.repeatBand &&= repeatBand !== null;
+    if (actual) for (const key of Object.keys(factors)) filled[key] = true;
     const leak0 = dropPct !== null ? dropPct / 100 : intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
     return {
-      ...brief, filled, conv, margin: marginPct === null ? category.margin : marginPct / 100, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
+      ...brief, ...(actual ? { actual } : {}),
+      ...(!locations.length && (actual || input.includesRepeats === true) ? { includesRepeats: true } : {}),
+      filled, conv, margin: marginPct === null ? category.margin : marginPct / 100, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
       leak0, hourRate, hoursK, ...(locationFacts ? { locationFacts } : {}),
     };
   }
@@ -2812,8 +2880,10 @@
     // Apply relative scenario improvements to the observed or partly estimated turnover.
     const conversionGain = conversion === null ? (brief.conv ? conv / brief.conv : 1) * retention
       : conversion > 0 ? conv / conversion : 1;
-    const revenue = baseline === null ? leads * (1 - leak) * conv * check / (1 - rep)
-      : level === 0 ? baseline : baseline * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
+    const observed = baseline ?? brief.actual?.revenue ??
+      (brief.includesRepeats ? brief.leads * (1 - brief.leak0) * brief.conv * brief.check : null);
+    const revenue = observed === null ? leads * (1 - leak) * conv * check / (1 - rep)
+      : level === 0 ? observed : observed * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
     // Per-block time estimates describe processing real enquiries. A recorded zero
     // must not turn a non-existent flow into savings or a positive ROI.
     const hours = leads > 0 ? saved * brief.hoursK : 0;
@@ -2891,11 +2961,12 @@
     const salesGain = (revenue - now.revenue) * brief.margin;
     const payback = priced && salesGain > 0 && months <= 24 ? Math.max(1, Math.ceil(months * 2) / 2) : null;
     const weeks = [[], [2, 4], [4, 8], [8, 16]][level].map(week => week * (brief.size === 'large' ? 1.5 : 1));
-    const leaking = now.leads * now.leak * now.conv * now.check * brief.margin;
+    const lostLeads = brief.actual?.lost ?? now.leads * now.leak;
+    const leaking = lostLeads * now.conv * now.check * brief.margin;
     const losingNow = level === 0 ? leaking : ((ctx.auto?.revenue ?? revenue) - now.revenue) * brief.margin;
     return {
       key: variant.key, ...projected, revenue, profit, growth, yearProfit: extraProfit * 12, losingNow, leaking,
-      lostLeads: now.leads * now.leak, projectedLostLeads: projected.leads * projected.leak,
+      lostLeads, projectedLostLeads: projected.leads * projected.leak,
       price, weeks, payback, defaultsUsed: ['check', 'leads', 'repeatBand'].filter(field =>
         !brief.filled[field] && (field !== 'check' || brief.locationFacts?.averageCheck == null) &&
         (field !== 'leads' || brief.locationFacts?.visits == null)),
@@ -3201,6 +3272,11 @@
     }));
     const ai = sanitizeAi(doc.ai, catalog);
     const brief = Object.hasOwn(doc.brief, 'locations') ? { ...doc.brief, locations: normalizeLocations(doc.brief.locations) } : doc.brief;
+    if (brief.actual != null) {
+      const { actual } = actualFigures(brief.actual);
+      if (!actual || brief.locations?.length) throw new Error('invalid');
+      return { ...doc, version: 1, brief: normalizeBrief(brief, catalog), variants, ai };
+    }
     return { ...doc, ...(doc.version === undefined ? {} : { version: 1 }), brief, variants, ...(ai ? { ai } : { ai: undefined }) };
   }
 
@@ -3251,6 +3327,7 @@
   }
   function publicRecord(record, catalog = api.catalog) {
     const brief = normalizeBrief(record.brief, catalog);
+    delete brief.actual;
     brief.name = brief.nicheCustom = brief.sourcesOther = '';
     brief.items = [];
     for (const field of ['name', 'nicheCustom', 'sourcesOther', 'items']) brief.filled[field] = false;
@@ -3314,7 +3391,7 @@
   });
 
   api.engine = Object.freeze({
-    businessSignals, profileFor, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
+    businessSignals, profileFor, actualFigures, normalizeBrief, normalizeLocations, locationSummary, locationLimits, buildNow, buildVariant, buildAll, economy, compare,
     layout, contribution, uplift, parseText, migrate, demoBrief, rebuild, sanitizeAi, publicRecord,
     buildDemo: (catalog = api.catalog) => buildAll(demoBrief, catalog),
   });

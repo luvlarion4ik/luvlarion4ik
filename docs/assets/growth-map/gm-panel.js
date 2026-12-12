@@ -126,14 +126,11 @@
     let furthestStep = 1;
     let economyOpen = false;
     let economyKey = '';
-    let lastRevenue = null;
-    let lastGrowth = null;
-    let lastLoss = null;
-    let frame = 0;
     let announce = 0;
     let lastAnnouncement = 0;
     let editing = false;
     let pendingItem = '';
+    const actualCache = new WeakMap();
     let locationChoice = '';
     let openLocationReport = false;
     const openLocationRows = new Map();
@@ -178,6 +175,10 @@
         const niche = category?.niches.find(item => item.id === data.niche) || category;
         const source = catalog.sources.find(item => item.id === data.mainSource);
         const { brief, row, count } = estimate(data);
+        if (data.actual) {
+          return '<aside class="gm-summary"><h2>' + text('plan.data') + '</h2>' +
+            actualSummary(brief, row) + '</aside>';
+        }
         const facts = brief.locationFacts;
         const check = facts?.averageCheck ?? data.check;
         const leads = facts?.visits ?? data.leads;
@@ -416,7 +417,7 @@
 
     function aiChoice() {
       return state.aiOn ? '<label class="gm-ai-consent"><input type="checkbox" data-gm-ai' + (state.aiConsent ? ' checked' : '') + '>' +
-        icon('sparkle') + '<span>' + text('fast.ai') + '</span></label>' : '';
+        icon('sparkle') + '<span>' + text(draft().locations?.length ? 'ai.consent' : 'fast.ai') + '</span></label>' : '';
     }
 
     // All three views use the same effective factors, including measured multi-location data.
@@ -451,16 +452,75 @@
     }
 
     function parseNote() {
+      if (state.phase === 'brief' && state.aiPending) {
+        return '<p class="gm-field-note gm-text-review" role="status" data-gm-parsing>' + text('fast.parsing') + '</p>';
+      }
       if (!state.parseFailed) return '';
       return '<p class="gm-field-note gm-text-review" role="status">' + text(state.parseFailed === 'limit' ? 'fast.limit' :
         state.parseFailed === 'currency' ? 'fast.noRate' : 'plan.parseFailed') + '</p>';
+    }
+
+    function actualFormula({ leads, lost, paid }) {
+      return text('actual.formula', { processed: numbers.format(leads - lost), lost: numbers.format(lost), paid: numbers.format(paid) });
+    }
+
+    function actualSummary(brief, row) {
+      const { leads, lost, paid, revenue, costs } = brief.actual ?? draft().actual;
+      const error = brief.actual ? '' : gm.engine.actualFigures(draft().actual).error;
+      const gross = revenue > 0 && costs != null && costs >= 0 && costs <= revenue ? revenue - costs : null;
+      const { rate, currency } = region();
+      const formatter = new Intl.NumberFormat(document.documentElement.lang, {
+        style: 'currency', currency, maximumFractionDigits: 2, minimumFractionDigits: 0,
+      });
+      const amount = value => escape(formatter.format(value * rate));
+      const ratio = value => numbers.format(value * 100) + '%';
+      const stats = [
+        ['actual.gross', gross == null ? '—' : amount(gross)],
+        ['brief.check', revenue > 0 && paid > 0 ? amount(revenue / paid) : '—'],
+        ['fast.close', lost != null && paid > 0 && paid <= leads - lost ? ratio(paid / (leads - lost)) : '—'],
+        ['fast.margin', gross == null ? '—' : ratio(gross / revenue)],
+      ];
+      return '<dl>' + stats.map(([id, value]) => '<div><dt>' + text(id) + '</dt><dd>' +
+        (error && error !== 'missing' ? '—' : value) + '</dd></div>').join('') +
+        '</dl><div class="gm-preview-total"><small>' + text('plan.loss') + ' · ' + text('verdict.unit') +
+        '</small><strong>' + (error ? '—' : amountText(row.leaking)) + '</strong>' +
+        (error ? '' : '<span class="gm-unit-cost">' + text(profileOf(brief) ? 'actual.unitVisit' : 'actual.unit') +
+          ' · <b>' + amount(gross / (leads - lost)) + '</b></span>') + '</div><p>' +
+        (error ? text('actual.' + error) : actualFormula(brief.actual)) + '</p>';
+    }
+
+    function actualFields(values, visits) {
+      return [
+        ['leads', visits ? 'plan.visits' : 'plan.leads'],
+        ['lost', visits ? 'actual.left' : 'actual.lost'],
+        ['paid', 'actual.paid'],
+        ['revenue', 'actual.revenue', true],
+        ['costs', 'actual.costs', true],
+      ].map(([id, title, cash]) => {
+        const value = values[id] == null ? '' : cash ? Number((values[id] * region().rate).toFixed(2)) : values[id];
+        return '<label class="gm-number-row"><span>' + text(title) +
+          (cash ? ', ' + escape(region().currency) : '') +
+          (id === 'costs' ? '<small>' + text('actual.costHint') + '</small>' : '') +
+          '</span><span class="gm-value"><input type="number" data-gm-actual="' + id + '" required min="0" value="' +
+          escape(value) + '" placeholder="—" ' + (cash ? 'step="any" inputmode="decimal"' : 'step="1" max="1000000000" inputmode="numeric"') +
+          '></span></label>';
+      }).join('');
+    }
+
+    function actualStatus(brief, row) {
+      if (!brief.actual) return '<p class="gm-field-note">' + text('actual.' + gm.engine.actualFigures(draft().actual).error) + '</p>';
+      return '<div class="gm-actual-inline">' + actualSummary(brief, row) + '</div>';
     }
 
     function quickReview() {
       const { brief, inputs, count, row } = estimate(draft());
       const category = catalog.categoryById[brief.category];
       const niche = category?.niches.find(item => item.id === brief.niche);
-      const fields = inputs.map(({ id, title, value, entered, measured }) => {
+      const actual = draft().actual;
+      const mode = brief.locations?.length ? '' : '<div class="gm-figure-switch">' +
+        button('gm-text-button', text('actual.percent'), { figures: 'percent' }, pressed(!actual)) +
+        button('gm-text-button', text('actual.mode'), { figures: 'actual' }, pressed(!!actual)) + '</div>';
+      const fields = actual ? actualFields(actual, profileOf(brief)) : inputs.map(({ id, title, value, entered, measured }) => {
         const unit = id === 'leads' ? '' : id === 'check' ? region().currency : '%';
         const limits = id === 'check' ? 'min="0.01" max="1000000000" step="any"' :
           id === 'leads' ? 'min="0" max="1000000000" step="1"' : 'min="0" max="100" step="any"';
@@ -473,19 +533,26 @@
       return '<form class="gm-brief gm-fast" data-gm-p-form="quick"><div class="gm-pane gm-brief-body" data-step="7">' +
         '<div class="gm-quick-cap"><span>' + (brief.filled.category ? label(niche || category) : text('brief.category')) + '</span>' +
         button('gm-text-button', text('fast.more'), { step: 1 }) + '</div><h2 tabindex="-1">' + text('fast.title') + '</h2>' +
-        parseNote() + '<p>' + text('fast.hint') + '</p>' + fields +
+        parseNote() + mode + '<p>' + text(actual ? 'actual.hint' : 'fast.hint') + '</p>' + fields +
+        (actual ? '<div class="gm-actual-status" aria-live="polite">' + actualStatus(brief, row) + '</div>' :
         (inputs.some(f => f.measured) ? '<p class="gm-field-note">' + text('fast.prior') + '</p>' : '') +
         '<div class="gm-fast-total" aria-live="polite"><span>' + text('fast.predict') +
-        '<small>' + text('fast.count', { n: count }) + '</small></span><strong>' + amountText(row.leaking) + '</strong></div>' +
+        '<small>' + text('fast.count', { n: count }) + '</small></span><strong>' + amountText(row.leaking) + '</strong></div>') +
         aiChoice() + '</div><div class="gm-form-actions">' +
         button('gm-text-button', text('brief.back'), { mode: 'back' }) +
-        '<button type="submit" class="button">' + text('fast.run') + '</button></div></form>';
+        '<button type="submit" class="button"' + (actual && !brief.actual ? ' disabled' : '') + '>' + text('fast.run') + '</button></div></form>';
     }
 
     function updateReview() {
       const form = content.querySelector('.gm-fast');
       if (!form) return;
-      const { inputs, row, count } = estimate(draft());
+      const { brief, inputs, row, count } = estimate(draft());
+      const status = form.querySelector('.gm-actual-status');
+      if (status) {
+        status.innerHTML = actualStatus(brief, row);
+        form.querySelector('[type=submit]').disabled = !brief.actual;
+        return;
+      }
       for (const field of inputs) {
         const control = form.querySelector('[data-gm-p-input="' + field.id + '"]');
         control.placeholder = field.value;
@@ -680,12 +747,19 @@
         inputs.map(({ title, display, entered, measured }) => '<div><dt>' + text(title) + '<small>' +
           text(example ? 'pdf.demo' : measured ? 'fast.locations' : entered ? 'fast.known' : 'fast.assumed') +
           '</small></dt><dd>' + display + '</dd></div>').join('') +
-        '</dl><p>' + text('plan.formula') + '</p><p class="gm-equation">' +
-        [inputs[0], inputs[2], inputs[3], inputs[1], inputs[4]].map(field => field.display).join(' × ') +
+        '</dl><p>' + (brief.actual ? actualFormula(brief.actual) : text('plan.formula')) + '</p><p class="gm-equation">' +
+        (brief.actual ? numbers.format(brief.actual.lost) + ' × ' + amountText((brief.actual.revenue - brief.actual.costs) /
+          (brief.actual.leads - brief.actual.lost)) :
+          [inputs[0], inputs[2], inputs[3], inputs[1], inputs[4]].map(field => field.display).join(' × ')) +
         ' ≈ ' + amountText(row.leaking) + '</p></details>';
+      const total = brief.actual?.lost ?? 100;
+      const n = Math.max(1, Math.round(total / 4));
+      const recovered = brief.actual ? text('actual.return', { n: numbers.format(n), total: numbers.format(total) }) : text('fast.saved', { n });
       const projection = row.leaking > 0 ? '<div class="gm-sensitivity"><div><label for="gm-retained">' +
-        text('fast.saved', { n: 25 }) + '</label><output for="gm-retained">' + amountText(row.leaking * .25) +
-        '</output></div><input id="gm-retained" data-gm-retained type="range" min="0" max="100" step="5" value="25" aria-valuetext="25%" aria-describedby="gm-effect">' +
+        recovered + '</label><output for="gm-retained">' + amountText(row.leaking * n / total) +
+        '</output></div><input id="gm-retained" data-gm-retained type="range" min="0" max="' + total +
+        '" step="' + (brief.actual ? 1 : 5) + '" value="' + n + '" style="--share:' + n / total * 100 +
+        '%" aria-valuetext="' + (brief.actual ? recovered : n + '%') + '" aria-describedby="gm-effect">' +
         '<small id="gm-effect">' + text('fast.effect') + '</small></div>' :
         '<p class="gm-zero">' + text('fast.zero') + '</p>';
       function comparisonAdditions(key) {
@@ -716,7 +790,8 @@
       return '<div class="gm-verdict-main"><h2 id="gm-result-title" tabindex="-1">' + text('plan.loss') + '</h2>' +
         '<p class="gm-verdict-sum"><strong>' + amountText(row.leaking) + '</strong> ' + text('verdict.unit') + '</p>' +
         flowFigure(text, row, !!profile, n => numbers.format(n)) +
-        '<div class="gm-evidence">' + (example ? text('pdf.demo') : text('fast.count', { n: known })) + '</div>' + calc + '</div>' +
+        '<div class="gm-evidence">' + (brief.actual ? text('actual.gross') + ' · ' + amountText(row.profit) +
+          ' · ' + numbers.format(brief.marginPct) + '%' : example ? text('pdf.demo') : text('fast.count', { n: known })) + '</div>' + calc + '</div>' +
         '<div class="gm-plan"><p class="gm-origin">' + (ai ? icon('sparkle') : '') + text(sourceKey) + '</p>' +
         '<h2 tabindex="-1" id="gm-steps-title">' + (headline || text('plan.title')) + '</h2>' + (channel ? '<p class="gm-channel">' + channel + '</p>' : '') +
         '<ol>' + steps.map((item, index) => '<li><div><strong>' +
@@ -965,20 +1040,13 @@
       if (!row || state.phase !== 'map') {
         economy.replaceChildren();
         economyKey = '';
-        lastRevenue = lastGrowth = lastLoss = null;
         clearTimeout(announce);
-        cancelAnimationFrame(frame);
         return;
       }
       const current = state.comparison.economies.now;
       const identity = JSON.stringify([row.key, row.revenue, row.growth, current.leaking, row.price, row.payback,
         region().currency, region().rate, economyOpen]);
       if (identity === economyKey) return;
-      const old = [lastRevenue, lastGrowth, lastLoss];
-      const latest = [row.revenue, row.growth, current.leaking];
-      lastRevenue = row.revenue;
-      lastGrowth = row.growth;
-      lastLoss = current.leaking;
       economyKey = identity;
       const canGrow = current.key !== row.key;
       const summary = text(row.payback && !row.price.quote ? 'eco.preview' : 'eco.preview.noPayback', {
@@ -987,10 +1055,10 @@
         months: row.payback ? t('cmp.months', { n: numbers.format(row.payback) }).replace(/^≈\s*/, '') : '',
       });
       const was = canGrow ? '<small>' + text('eco.was', { money: money(current.revenue) }) + '</small>' : '';
-      const stats = '<dl class="gm-economy-stats"><div><dt>' + text('eco.revenue') + '</dt><dd><span data-gm-p-count="0">' +
+      const stats = '<dl class="gm-economy-stats"><div><dt>' + text('eco.revenue') + '</dt><dd><span>' +
         amountText(row.revenue) + '</span>' + was + '</dd></div><div class="gm-growth"><dt>' + text('eco.growth') +
-        '</dt><dd data-gm-p-count="1">' + formatPct(row.growth) + '</dd></div><div class="gm-loss"><dt>' +
-        text('eco.leaking') + '</dt><dd data-gm-p-count="2">' +
+        '</dt><dd>' + formatPct(row.growth) + '</dd></div><div class="gm-loss"><dt>' +
+        text('eco.leaking') + '</dt><dd>' +
         amountText(current.leaking) + '</dd></div><div><dt>' + text('eco.payback') + '</dt><dd>' +
         (canGrow ? paybackLabel(row) : text('cmp.noValue')) + '</dd></div><div><dt>' + text('eco.build') +
         '</dt><dd>' + (canGrow ? priceLabel(row) : text('cmp.noValue')) + '</dd></div></dl>';
@@ -1011,22 +1079,6 @@
         });
         lastAnnouncement = Date.now();
       }, Math.max(120, 2000 - (Date.now() - lastAnnouncement)));
-      cancelAnimationFrame(frame);
-      if (!reduced.matches && latest.some((value, i) => old[i] !== value)) {
-        const outputs = [...economy.querySelectorAll('[data-gm-p-count]')];
-        const formats = [money, formatPct, money];
-        const start = performance.now();
-        const tick = now => {
-          const progress = Math.min(1, (now - start) / 400);
-          const weight = 1 - Math.pow(1 - progress, 3);
-          outputs.forEach((output, index) => {
-            const from = old[index] ?? 0;
-            output.textContent = formats[index](from + weight * (latest[index] - from));
-          });
-          if (progress < 1) frame = requestAnimationFrame(tick);
-        };
-        frame = requestAnimationFrame(tick);
-      }
     }
 
     function snapshotFocus(mount) {
@@ -1051,7 +1103,7 @@
       const openQuestions = new Set([...content.querySelectorAll('.gm-objections details[open] summary')].map(summary => summary.textContent));
       const needStep = state.phase === 'brief' || (state.phase === 'map' && tab === 'brief');
       if (needStep && !force) {
-        const key = [state.phase, state.step, region().currency, region().rate].join();
+        const key = [state.phase, state.step, state.phase === 'brief' && state.aiPending, region().currency, region().rate].join();
         if (key === briefMountKey && content.querySelector('.gm-brief')) return;
         briefMountKey = key;
       }
@@ -1113,6 +1165,10 @@
 
     function changed(values, rerender = false) {
       const edited = draft();
+      if (!Object.hasOwn(values, 'actual') && ['check', 'leads', 'dropPct', 'closePct', 'marginPct', 'locations'].some(k => k in values)) {
+        delete edited.actual;
+        actualCache.delete(edited);
+      }
       Object.assign(edited, values);
       edited.filled ??= {};
       Object.entries(values).forEach(([field, value]) => {
@@ -1339,6 +1395,7 @@
         return;
       }
       if (type === 'quick') {
+        if (draft().actual && gm.engine.actualFigures(draft().actual).error) return;
         emit('analyze', { draft: draft() });
         return;
       }
@@ -1398,8 +1455,25 @@
       if (!control || !root.contains(control) || control.disabled) return;
       const data = control.dataset;
       const node = selected();
+      if (data.gmPFigures) {
+        if (control.getAttribute('aria-pressed') === 'true') return;
+        const edited = draft();
+        if (edited.actual) {
+          actualCache.set(edited, edited.actual);
+          changed({ actual: null }, true);
+        } else {
+          const actual = actualCache.get(edited) ?? { leads: edited.filled?.leads === false ? null : edited.leads };
+          changed({ actual }, true);
+        }
+        content.querySelector('[data-gm-p-figures][aria-pressed="true"]')?.focus({ preventScroll: true });
+        return;
+      }
       if ('gmPBackToMap' in data) {
         goToMap();
+        return;
+      }
+      if (data.gmPStep && draft().actual && gm.engine.actualFigures(draft().actual).error) {
+        if (content.querySelector('.gm-brief')?.reportValidity()) content.querySelector('.gm-actual-status')?.scrollIntoView({ block: 'nearest' });
         return;
       }
       if ((data.gmPStep || 'gmPRecalc' in data) && !content.querySelector('.gm-brief')?.reportValidity()) return;
@@ -1477,7 +1551,13 @@
     function inputChanged(event) {
       const { target } = event;
       const { dataset, value } = target;
-      if (target.id === 'gm-business-text') {
+      if (dataset.gmActual) {
+        const id = dataset.gmActual;
+        const rate = ['revenue', 'costs'].includes(id) ? region().rate : 1;
+        const actual = { ...draft().actual, [id]: value === '' ? null : target.valueAsNumber / rate };
+        const { factors } = gm.engine.actualFigures(actual);
+        changed({ actual, ...(factors ? { ...factors, currency: region().currency, includesRepeats: true } : {}) });
+      } else if (target.id === 'gm-business-text') {
         emit('description', { text: value });
         updateTextCounter(target);
       } else if (dataset.gmPLocationField || dataset.gmPCampaignField) {

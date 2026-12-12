@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const playwright = require(process.env.PLAYWRIGHT_DIR || 'playwright');
 const base = new URL(process.env.BASE_URL || 'http://127.0.0.1:4821/');
 const engine = process.env.BROWSER || 'chromium';
-const brief = 'Кофейня, 4 сотрудника. В месяц 100 заявок через Telegram. Средний чек 2500 ₽. У стойки очередь.';
+const brief = 'Кофейня, 4 сотрудника. В месяц 100 заявок через Telegram. Средний чек 2500 ₽.';
 const headline = 'Проверьте, где прерывается разговор с клиентом';
 const mock = { headline, reasons: ['Сверьте сообщения и обращения.', 'Проверьте, кому ответили.', 'Измерьте конверсию.'],
   variants: { base: {}, boost: {}, auto: {} } };
@@ -38,6 +38,7 @@ async function journey(browser, width) {
   await el('[data-gm-ai-text]').check();
   await click('.gm-text-form button[type=submit]');
   await el('.gm-fast').waitFor();
+  await el('[data-gm-parsing]').waitFor({ state: 'detached' });
   await click('.gm-fast [data-gm-p-step="1"]');
   await click('.gm-form-actions [data-gm-p-step="7"]');
   assert.equal(await field('leads').inputValue(), '100');
@@ -51,9 +52,9 @@ async function journey(browser, width) {
   assert.equal(await amount(), '10000');
   assert.ok((await el('.gm-plan').innerText()).includes(headline));
   assert.equal(calls.length, 2);
-  assert.equal(calls[1].body.brief.leads, 100);
-  assert.equal(calls[1].body.brief.check, 2500);
-  assert.equal(calls[1].body.brief.dropPct, 20);
+  assert.deepEqual(calls.map(c => c.path.split('/').pop()), ['parse', 'analyze']);
+  assert.deepEqual(calls[1].body.brief.flow, { traffic: 'some', lost: 'some', paid: 'some' });
+  assert(!('check' in calls[1].body.brief));
   assert(!('name' in calls[1].body.brief));
   assert(!('text' in calls[1].body));
   const slider = el('[data-gm-retained]');

@@ -357,7 +357,7 @@
   background: color-mix(in oklab, var(--night, #192027) 83%, white);
   box-shadow: 0 1px 0 #ffffff14 inset, 0 10px 30px -10px #0009, 0 2px 6px #0005;
   transform-style: preserve-3d;
-  transition: transform var(--gm-fast, 160ms) var(--gm-ease, ease-out), opacity var(--gm-fast, 160ms);
+  transition: transform var(--gm-fast, 160ms) var(--gm-ease, ease-out);
 }
 .gm-node-face::after {
   content: '';
@@ -1407,3 +1407,23 @@ button.gm-nudge:hover > span:last-child { transform: translateX(2px); }
 .gm-sheet textarea {display:block;width:100%;font-size:1rem}
 .gm-action-example {margin-top:.8rem;border-inline-start:2px solid var(--accent);padding-inline-start:.85rem;font-size:.95rem;color:var(--ink)}
 .gm-action-example b {display:block;margin-bottom:.22rem;color:var(--accent);font-size:.82rem;font-weight:600}
+
+/* One reporting month, with the same controls on phones and desktop. */
+.gm-figure-switch {display:flex;gap:.22rem;padding:.22rem;border-radius:.85rem;background:var(--surface);border:1px solid var(--rule);margin:.7rem 0}
+.gm-app .gm-figure-switch button {flex:1;justify-content:center;text-align:center;text-decoration:none;padding:.5rem .3rem;min-height:40px;font-size:.94rem;line-height:1.15;letter-spacing:-.01em;color:var(--sub);border-radius:.65rem;transition:background .18s,color .18s}
+.gm-app .gm-figure-switch [aria-pressed=true] {color:var(--paper);background:var(--accent)}
+.gm-app .gm-value input[data-gm-actual] {padding-right:.7rem}
+.gm-actual-status .gm-field-note {font-size:.875rem;line-height:1.35;color:var(--sub);margin:.5rem 0 0}
+.gm-actual-inline {border-top:1px solid var(--rule);padding:.8rem 0 0}
+.gm-actual-inline dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:0}
+.gm-actual-inline :is(p,dt) {font-size:.81rem;line-height:1.35;color:var(--sub)}
+.gm-actual-inline dl>div {display:flex;flex-direction:column;justify-content:space-between}
+.gm-actual-inline dd {margin:0;font-size:1.06rem;font-weight:550;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gm-actual-inline .gm-preview-total {margin:.75rem 0 0;padding-top:.7rem}
+.gm-actual-inline p {margin:.6rem 0}
+@media(min-width:900px) and (pointer:fine), (min-width:1025px) {
+  .gm-app[data-phase=brief] .gm-actual-inline {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  .gm-app .gm-figure-switch button {transition:none}
+}

@@ -89,6 +89,8 @@
   let aiConsent = aiPref('devlarion-gm-ai', false);
   let aiTextConsent = aiPref('devlarion-gm-ai-text', false);
   let aiPending = false;
+  let lastAdvice = null;
+  let pendingPlanKey = null;
   let aiAbort = null;
   let captchaScript;
   function loadCaptcha() {
@@ -189,8 +191,9 @@
       if (aiAbort === controller) aiAbort = null;
     }
   }
-  const briefFields = ['signals', 'category', 'niche', 'nicheCustom', 'models', 'items', 'check', 'cycle', 'size', 'revenueBand', 'leads',
-    'repeatBand', 'dropPct', 'closePct', 'marginPct', 'sources', 'mainSource', 'intake', 'payment', 'pains', 'wishes', 'timing'];
+  // The model advises on the journey. Keep amounts, margins and order counts in the calculator.
+  const briefFields = ['signals', 'category', 'niche', 'nicheCustom', 'models', 'items', 'cycle', 'size',
+    'sources', 'mainSource', 'intake', 'payment', 'pains', 'wishes', 'timing'];
   const publicBrief = brief => Object.fromEntries(briefFields.filter(key => brief[key] !== undefined && brief[key] !== null && brief[key] !== '')
     .map(key => [key, brief[key]]));
   function cleanAiBrief(raw) {
@@ -237,12 +240,15 @@
   }
 
   function analyzePayload(generated, previous) {
-    const { economies } = engine.compare(generated.brief, generated.variants, catalog, { lang, money, pricing });
-    const brief = publicBrief(generated.brief);
-    brief.estimatedFields = [...economies.now.defaultsUsed];
-    if (brief.dropPct == null) brief.estimatedFields.push('dropPct');
-    if (brief.closePct == null && generated.brief.locationFacts?.conversion == null) brief.estimatedFields.push('closePct');
-    if (brief.marginPct == null) brief.estimatedFields.push('marginPct');
+    const data = generated.brief;
+    const brief = publicBrief(data);
+    const outcome = value => value == null ? 'unknown' : value <= 0 ? 'none' : value >= 100 ? 'all' : 'some';
+    brief.flow = {
+      traffic: !data.filled.leads && !data.locationFacts ? 'unknown' : data.leads ? 'some' : 'none',
+      lost: outcome(data.dropPct),
+      paid: outcome(data.closePct ?? (data.locationFacts?.conversion != null ? data.locationFacts.conversion * 100 : null)),
+    };
+    brief.estimatedFields = Object.keys(brief.flow).filter(field => brief.flow[field] === 'unknown');
     brief.locationMetrics = publicLocationMetrics(generated.brief.locations);
     if (previous && brief.locationMetrics &&
         JSON.stringify(previous.brief.locations) !== JSON.stringify(generated.brief.locations)) {
@@ -252,16 +258,9 @@
         previousAnalysis: previous.ai ? { headline: previous.ai.headline, reasons: previous.ai.reasons } : undefined,
       };
     }
-    const pick = row => ({
-      revenue: Math.round(row.revenue), profit: Math.round(row.profit), growth: Math.round(row.growth * 100) / 100,
-      yearProfit: Math.round(row.yearProfit || 0), payback: row.payback, weeks: row.weeks,
-      price: row.price.quote ? 'quote' : [Math.round(row.price.min), Math.round(row.price.max)],
-      lostLeads: Math.round(row.projectedLostLeads), hours: Math.round(row.hours || 0),
-    });
     const payload = {
-      lang: locale, currency: 'RUB', brief,
-      variants: Object.fromEntries(variants.map(key => [key, [...new Set(generated.variants[key].nodes.map(node => node.block))]])),
-      economy: { ...Object.fromEntries(variants.map(key => [key, pick(economies[key])])), leaking: Math.round(economies.now.leaking) },
+      lang: locale, brief,
+      variants: { now: [...new Set(generated.variants.now.nodes.map(node => node.block))] },
     };
     if (brief.locationMetrics && new TextEncoder().encode(JSON.stringify(payload)).byteLength > 19000) {
       brief.locationMetrics.points = brief.locationMetrics.points.map(({ campaigns, ...point }) => point);
@@ -299,11 +298,9 @@
     const region = window.devlarionRegion;
     const currency = region?.currency ?? 'RUB';
     const amount = Number(rubles) * (region?.rate ?? 1);
-    const nearest = Math.round(amount);
-    const integer = Math.abs(amount - nearest) <= Math.abs(amount) * Number.EPSILON * 2 ? nearest : Math.ceil(amount);
     const formatted = new Intl.NumberFormat(locale, {
       currency, style: 'currency', maximumFractionDigits: 0,
-    }).format(integer);
+    }).format(amount);
     return (currency === 'RUB' ? '' : '≈ ') + formatted;
   }
 
@@ -426,12 +423,15 @@
 
   verdictBox.addEventListener('input', event => {
     if (!event.target.matches('[data-gm-retained]') || !comparison) return;
-    const percent = event.target.valueAsNumber;
+    const n = event.target.valueAsNumber;
+    const total = Number(event.target.max);
     const box = event.target.closest('.gm-sensitivity');
-    box.querySelector('label').textContent = t('fast.saved', { n: percent });
-    box.querySelector('output').textContent = money(comparison.economies.now.leaking * percent / 100);
-    event.target.style.setProperty('--share', percent + '%');
-    event.target.setAttribute('aria-valuetext', percent + '%');
+    const label = doc.brief.actual ? t('actual.return', { n: n.toLocaleString(locale), total: total.toLocaleString(locale) }) :
+      t('fast.saved', { n });
+    box.querySelector('label').textContent = label;
+    box.querySelector('output').textContent = money(comparison.economies.now.leaking * n / total);
+    event.target.style.setProperty('--share', n / total * 100 + '%');
+    event.target.setAttribute('aria-valuetext', doc.brief.actual ? label : n + '%');
   });
 
   function refreshPanel() {
@@ -441,12 +441,12 @@
       variant, variants: doc?.variants, comparison, selected, readOnly: readOnly(),
       briefDirty: Boolean(doc && JSON.stringify(draft) !== JSON.stringify(editableBrief(doc.brief))),
       example, shared, resumeName: displayName(pending), description, sample: demo.economy, sampleId: demo.id, sampleVisits: !!engine.profileFor(demo.brief), parseFailed, aiFailed, ai: phase === 'map' ? doc?.ai : undefined,
-      aiOn, aiConsent, aiTextConsent, aiPending,
+      aiOn, aiConsent, aiTextConsent, aiPending: aiPending && (phase === 'map' || !pendingPlanKey),
     });
     renderVerdict();
   }
 
-  function render({ animate = false, fit = false, canvasOnly = false } = {}) {
+  function render({ animate = false, fit = false, canvasOnly = false, assemble = false } = {}) {
     root.dataset.phase = phase;
     const isMap = phase === 'map' && !!doc;
     stage.inert = !isMap;
@@ -472,10 +472,10 @@
     if (isMap) {
       const existing = doc.variants.now.nodes.map(node => node.block);
       canvas.render(doc.variants[active], {
-        brief: doc.brief, existing, animate, locked: readOnly(), economy: comparison?.economies[active],
+        brief: doc.brief, existing, animate, assemble, analyzing: aiPending, locked: readOnly(), economy: comparison?.economies[active],
       });
       canvas.setSelected(selected);
-      if (fit) requestAnimationFrame(() => canvas.fit());
+      if (fit && !assemble) requestAnimationFrame(() => canvas.fit());
     }
     if (!canvasOnly) refreshPanel();
   }
@@ -500,6 +500,7 @@
   function cancelAnalysis() {
     if (!aiPending) return;
     parseRequest++;
+    pendingPlanKey = null;
     aiPending = false;
     aiAbort?.abort();
   }
@@ -521,7 +522,7 @@
     root.toggleAttribute('data-arrive', !!options.reveal && !reduced.matches);
     if (root.hasAttribute('data-arrive')) setTimeout(() => root.removeAttribute('data-arrive'), 1800);
     step = 1;
-    cancelAnalysis();
+    if (!options.keepPlan) cancelAnalysis();
     tab = 'compare';
     draft = editableBrief(record.brief);
     detected = [];
@@ -534,7 +535,7 @@
     guide.hidden = true;
     aiPending = !!options.analyzing;
     revise();
-    render({ fit: true, animate: true });
+    render({ fit: true, animate: true, assemble: !!options.reveal });
     if (options.reveal) showOverview();
     if (!options.example && !options.shared) scheduleSave();
   }
@@ -543,7 +544,7 @@
 
   function chooseMode(mode) {
     if (saveTimer) saveNow();
-    cancelAnalysis();
+    if (mode !== 'back' || !doc || !pendingPlanKey) cancelAnalysis();
     parseFailed = false;
     if (mode === 'back' && doc) {
       phase = 'map';
@@ -567,6 +568,7 @@
       openMap(createDoc(demo.brief), { example: true, reveal: true });
       return;
     }
+    lastAdvice = null;
     pending = doc = null;
     comparison = undefined;
     example = shared = false;
@@ -606,27 +608,38 @@
       }
     }
     const payload = aiOn && aiConsent ? analyzePayload(generated, doc) : null;
+    // Only reuse a validated answer from this open map. Money changes update every
+    // scenario locally. A different journey, consent or zero traffic invalidates it.
+    const key = payload && JSON.stringify(payload);
+    if (key && doc?.ai && lastAdvice?.key === key && lastAdvice.ai === doc.ai) {
+      generated.ai = doc.ai;
+      generated.source = 'ai';
+    } else lastAdvice = null;
     pending = null;
-    openMap(generated, { reveal: true, analyzing: !!payload });
-    if (!payload) return;
+    const keepPlan = key && key === pendingPlanKey;
+    openMap(generated, { reveal: true, analyzing: !!payload && !generated.ai, keepPlan });
+    if (!payload || generated.ai || keepPlan) return;
+    pendingPlanKey = key;
     const request = ++parseRequest;
     goal('ai_analyze', true);
     // The local map is already interactive. A late reply must never reopen it or discard edits.
-    const active = () => aiPending && request === parseRequest && phase === 'map' && doc === generated;
+    const active = () => request === parseRequest && pendingPlanKey === key && doc?.id === generated.id;
     aiCall('/analyze', payload)
       .then(result => {
         if (!active()) return;
-        applyAi(generated, result);
-        aiFailed = !generated.ai;
+        applyAi(doc, result);
+        aiFailed = !doc.ai;
+        if (doc.ai && aiConsent) lastAdvice = { key, ai: doc.ai };
       })
       .catch(error => {
         if (active()) aiFailed = error.status === 429 ? 'limit' : error.message !== 'Verification cancelled';
       })
       .finally(() => {
         if (!active()) return;
+        pendingPlanKey = null;
         aiPending = false;
         revise();
-        refreshPanel();
+        if (phase === 'map') refreshPanel();
         scheduleSave();
       });
   }
@@ -1107,7 +1120,6 @@
       find('#gm-steps-title')?.focus({ preventScroll: true });
     },
     'edit-inputs': () => {
-      cancelAnalysis();
       if (volume) toggleVolume(false);
       setPanelCollapsed(false);
       phase = 'brief';
@@ -1164,6 +1176,13 @@
   root.addEventListener('change', event => {
     if (event.target.matches('[data-gm-ai]')) {
       aiConsent = event.target.checked;
+      if (!aiConsent) {
+        lastAdvice = null;
+        if (pendingPlanKey) {
+          cancelAnalysis();
+          if (phase === 'map') refreshPanel();
+        }
+      }
       aiSave('devlarion-gm-ai', aiConsent);
       const recalc = find('[data-gm-p-recalc]');
       if (recalc) recalc.disabled = false;
@@ -1194,6 +1213,33 @@
       find('[data-gm-p-example="' + demo.id + '"]')?.focus({ preventScroll: true });
     }
   });
+  function reviewParsed(parsed) {
+    const selectedRegion = window.devlarionRegion;
+    const currency = parsed.brief.currency ?? selectedRegion?.currency ?? 'RUB';
+    const rate = currency === 'RUB' ? 1 : selectedRegion?.currency === currency
+      ? selectedRegion.rate : exchangeRates[currency]?.rate;
+    draft = { ...parsed.brief, currency };
+    if (Number.isFinite(draft.check) && rate > 0) draft.check = draft.check / rate;
+    else if (Number.isFinite(draft.check)) {
+      delete draft.check;
+      draft.currency = selectedRegion?.currency ?? 'RUB';
+      parseFailed = 'currency';
+    }
+    if (Number.isFinite(draft.leads)) draft.leads = Math.round(draft.leads);
+    detected = [...parsed.detected];
+    // A customer with a recognised business can check the numbers immediately.
+    step = (draft.category && draft.category !== 'other') || (draft.leads != null && draft.check > 0) ? 7 : 1;
+    tab = 'brief';
+    phase = 'brief';
+    render();
+  }
+
+  function stopParsing() {
+    if (phase !== 'brief' || !aiPending || pendingPlanKey) return;
+    cancelAnalysis();
+    find('[data-gm-parsing]')?.remove();
+  }
+
   on('parse', async ({ text }) => {
     if (phase !== 'choose' || aiPending) return;
     const request = ++parseRequest;
@@ -1207,69 +1253,44 @@
     const parsed = sample
       ? { brief: { ...sample.brief }, detected: Object.keys(sample.brief) }
       : engine.parseText(text, catalog, lang);
-    if (!exampleId && aiOn && aiTextConsent) {
-      const submit = find('.gm-text-form button[type="submit"]');
-      aiPending = true;
-      submit.disabled = true;
-      submit.textContent = t('auto.parsing');
-      const form = submit.closest('form');
-      form.setAttribute('aria-busy', 'true');
-      const skip = document.createElement('button');
-      skip.type = 'button';
-      skip.className = 'gm-text-button';
-      skip.textContent = t('fast.cancel');
-      skip.addEventListener('click', () => { skip.disabled = true; aiAbort?.abort(); });
-      submit.after(skip);
-      for (const control of form.querySelectorAll('textarea,input,[data-gm-p-example]')) control.disabled = true;
-      try {
-        const result = await aiCall('/parse', { lang: locale, text: text.slice(0, 2000) });
-        if (request !== parseRequest) return;
-        const extra = cleanAiBrief(result?.brief);
-        if (!Object.keys(extra).length) parseFailed = true;
-        // The model can add context, but cannot overwrite explicit figures, including zero.
-        for (const key of ['check', 'leads', 'currency', 'marginPct', 'dropPct', 'closePct']) {
-          if (parsed.brief[key] != null) delete extra[key];
-        }
-        if (extra.category && extra.category !== parsed.brief.category && !extra.niche) delete parsed.brief.niche;
-        for (const key of ['signals', 'pains']) {
-          if (extra[key]) extra[key] = [...new Set([...(parsed.brief[key] || []), ...extra[key]])].slice(0, 3);
-        }
-        parsed.brief = { ...parsed.brief, ...extra };
-        parsed.detected = [...new Set([...parsed.detected, ...Object.keys(extra).filter(key => key !== 'currency')])];
-        goal('ai_parse', true);
-      } catch (error) {
-        if (request === parseRequest) parseFailed = error.status === 429 ? 'limit' :
-          !skip.disabled && error.message !== 'Verification cancelled';
-      } finally {
-        if (request === parseRequest) aiPending = false;
-      }
-      if (request !== parseRequest || phase !== 'choose') return;
-    }
-    const selectedRegion = window.devlarionRegion;
-    const currency = parsed.brief.currency ?? selectedRegion?.currency ?? 'RUB';
-    const rate = currency === 'RUB' ? 1 : selectedRegion?.currency === currency
-      ? selectedRegion.rate : exchangeRates[currency]?.rate;
-    draft = { ...parsed.brief, currency };
-    if (Number.isFinite(draft.check) && rate > 0) draft.check = draft.check / rate;
-    else if (Number.isFinite(draft.check)) {
-      delete draft.check;
-      draft.currency = selectedRegion?.currency ?? 'RUB';
-      parseFailed = 'currency';
-    }
-    if (Number.isFinite(draft.leads)) draft.leads = Math.round(draft.leads);
-    detected = parsed.detected;
-    // A customer with a recognised business can check the numbers immediately.
-    step = (draft.category && draft.category !== 'other') || (draft.leads != null && draft.check > 0) ? 7 : 1;
-    tab = 'brief';
-    phase = 'brief';
+    // A concrete recognised problem already gives the planner its context.
+    // The optional extractor only fills gaps and never gates the review screen.
+    const recognised = parsed.brief.niche && parsed.brief.signals?.length;
+    aiPending = !!(!exampleId && !recognised && aiOn && aiTextConsent);
+    reviewParsed(parsed);
     goal('parse');
-    render();
     bringIntoView();
+    if (!aiPending) return;
+    try {
+      const result = await aiCall('/parse', { lang: locale, text: text.slice(0, 2000) });
+      if (request !== parseRequest || phase !== 'brief') return;
+      const extra = cleanAiBrief(result?.brief);
+      if (!Object.keys(extra).length) parseFailed = true;
+      // The model can add context, but cannot overwrite explicit figures, including zero.
+      for (const key of ['check', 'leads', 'currency', 'marginPct', 'dropPct', 'closePct']) {
+        if (parsed.brief[key] != null) delete extra[key];
+      }
+      if (extra.category && extra.category !== parsed.brief.category && !extra.niche) delete parsed.brief.niche;
+      for (const key of ['signals', 'pains']) {
+        if (extra[key]) extra[key] = [...new Set([...(parsed.brief[key] || []), ...extra[key]])].slice(0, 3);
+      }
+      parsed.brief = { ...parsed.brief, ...extra };
+      parsed.detected = [...new Set([...parsed.detected, ...Object.keys(extra).filter(key => key !== 'currency')])];
+      goal('ai_parse', true);
+    } catch (error) {
+      if (request !== parseRequest) return;
+      parseFailed = error.status === 429 ? 'limit' : error.message !== 'Verification cancelled';
+    }
+    if (request !== parseRequest || phase !== 'brief') return;
+    aiPending = false;
+    reviewParsed(parsed);
   });
   on('brief', ({ draft: next }) => {
+    stopParsing();
     draft = next;
   });
   on('step', ({ step: next }) => {
+    stopParsing();
     step = Math.min(7, Math.max(1, next));
     refreshPanel();
     if (phase === 'brief') find('.gm-workbench').scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -1278,6 +1299,7 @@
   on('analyze', ({ draft: next }) => analyze(next));
   on('skip', () => {
     aiConsent = false;
+    lastAdvice = null;
     aiSave('devlarion-gm-ai', false);
     cancelAnalysis();
     refreshPanel();
