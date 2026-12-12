@@ -462,7 +462,7 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 }
 @media (prefers-reduced-motion:reduce) {
   html {scroll-behavior:auto}
-  * {transition-duration:.01ms!important;animation-duration:.01ms!important}
+  * {transition:none!important;animation-duration:.01ms!important}
 }
 .pt-hero{display:block;padding-top:clamp(2.4rem,5vw,4.5rem)}.pt-hero-copy{max-width:52rem}
 /* legacy labels: drop the mono/caps "tech" look, keep the information */
