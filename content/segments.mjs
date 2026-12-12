@@ -1,3 +1,4 @@
+import { renderStudioFilm } from './studio-film.mjs';
 import { esc, formatStartingPrice } from './site.mjs';
 import { pageArt } from './page-art.mjs';
 import { sell, shared, bundle } from './persuasion.mjs';
@@ -436,7 +437,7 @@ function hero(lang, page, ctx) {
       ${secondAction}
     </div>
     </div>
-    ${directory ? '' : pageArt(lang, page.route, ctx)}
+    ${directory ? '' : renderStudioFilm(lang, page.route, ctx.asset) || pageArt(lang, page.route, ctx)}
   </div></section>`;
 }
 

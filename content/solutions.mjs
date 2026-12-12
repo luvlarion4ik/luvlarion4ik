@@ -1,3 +1,4 @@
+import { renderStudioFilm } from './studio-film.mjs';
 import { startingPrice } from './pricing.mjs';
 import { formatStartingPrice } from './site.mjs';
 import { quote } from './start.mjs';
@@ -600,7 +601,7 @@ export const offerPages = {
     },
   },
   'ai-assistant/': {
-    service: 'assistant', tier: 'medium', option: 'crm', example: ['Orient Logic', '#orient-logic'],
+    service: 'assistant', tier: 'medium', option: 'crm', example: ['Orient Logic', 'work/orient-logic/'],
     ru: {
       title: 'ИИ-ассистент для сайта и заявок',
       description: 'Ассистент отвечает по вашей базе знаний, уточняет запрос и передаёт заявку с контекстом в CRM.',
@@ -642,10 +643,10 @@ export const offerPages = {
     },
   },
   'website/': {
-    service: 'landing', tier: 'small', example: ['Orient Logic', '#orient-logic'],
+    service: 'landing', tier: 'small', example: ['Orient Logic', 'work/orient-logic/'],
     ru: {
       title: 'Разработка и редизайн сайтов',
-      description: 'Запускаем сайты под ключ и обновляем существующие сайты с формами заявок, аналитикой и управлением контентом.',
+      description: 'Разрабатываем лендинги, каталоги и сайты компаний. Подключаем формы заявок, аналитику и редактор контента.',
       process: 'Выбираем структуру, готовим прототип и согласуем дизайн. Настраиваем формы, подключаем домен и передаём инструкцию. При редизайне планируем перенос контента и адресов страниц.',
       faq: [
         ['Что входит в стартовую цену?', 'Одна адаптивная страница до пяти блоков, одна форма заявки и передача обращения в один канал.'],
@@ -664,7 +665,7 @@ export const offerPages = {
   },
 };
 
-export function renderOfferPage(lang, route, home, pricingOverrides = {}) {
+export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset = '/assets/') {
   const { service, tier, option, example } = offerPages[route];
   const { title, description, features, process, faq } = offerPages[route][lang];
   const price = startingPrice(service, tier, pricingOverrides);
@@ -677,17 +678,19 @@ export function renderOfferPage(lang, route, home, pricingOverrides = {}) {
   const contactLabel = service === 'custom'
     ? pick(lang, 'Запросить индивидуальную смету', 'Request a tailored quote')
     : pick(lang, 'Рассчитать проект', 'Estimate a project');
-  return `<div class="wrap sub offer-page">
-    <a class="link" href="${home}#${features ? 'companies' : 'services'}">${features ? pick(lang, 'Решения для компаний', 'Company solutions') : pick(lang, 'Все услуги', 'All services')}</a>
+  const film = renderStudioFilm(lang, route, asset);
+  const intro = `<a class="link" href="${home}${features ? '#companies' : 'services/'}">${features ? pick(lang, 'Решения для компаний', 'Company solutions') : pick(lang, 'Все услуги', 'All services')}</a>
     <h1>${title}</h1>
     <p class="intro">${description}</p>
     ${startingPriceLine(lang, price)}
     ${price == null ? '' : '<p data-region-note hidden></p>'}
     <div class="actions">
       <a class="button" href="${markup(estimate)}">${contactLabel}</a>
-      ${example ? `<a class="link" href="${markup(new URL(example[1], home))}">${example[0]}</a>` : ''}
       ${service === 'landing' ? `<a class="link" href="${markup(home)}?service=design&amp;tier=medium#quiz">${pick(lang, 'Рассчитать редизайн', 'Estimate a redesign')}</a>` : ''}
-    </div>
+      ${example ? `<a class="link offer-example" href="${markup(new URL(example[1], home))}">${pick(lang, 'Пример', 'Example')} · ${example[0]}</a>` : ''}
+    </div>`;
+  return `<div class="wrap sub offer-page">
+    ${film ? `<div class="offer-intro"><div>${intro}</div>${film}</div>` : intro}
     ${features ? `<h2>${pick(lang, 'Что разрабатываем', 'What we build')}</h2>
       <dl>${features.map(([name, detail]) => `<dt>${name}</dt><dd>${detail}</dd>`).join('')}</dl>` : ''}
     <h2>${pick(lang, 'Как проходит работа', 'How we work')}</h2>

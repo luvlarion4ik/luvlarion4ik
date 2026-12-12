@@ -33,20 +33,28 @@ async function frameSources(art, layout) {
 const isScene = path => path.endsWith('/ribbon/copper-scene.bin');
 const isRenderer = path => path.endsWith('/ribbon/ribbon-renderer.js');
 
-async function openHome(context, quality = 'logo') {
-  await context.route('**/*', route => {
+async function openHome(context, quality = 'logo', deferOrbit = false) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(7500);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     // The WebGL mark is the default. Exercise the older ribbon separately.
     if (url.origin !== base.origin || quality !== 'logo' && url.pathname.endsWith('/home-logo3d.js') ||
         !['logo', 'geometry'].includes(quality) && isScene(url.pathname) ||
         quality === 'overview' && isDetailSheet(url.pathname)) return route.abort();
+    if (deferOrbit && url.pathname.endsWith('/home-orbit.js')) {
+      // The logo can receive a frame before the orbit measures the layout.
+      await page.locator(cover + '[data-studio-scroll-ready]').waitFor({ state: 'attached' });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    }
     return route.continue();
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(7500);
   await page.goto(base.href);
   await page.locator(cover + '[data-studio-scroll-ready][data-orbit-ready]').waitFor();
   await page.evaluate(() => document.fonts.ready);
+  assert.deepEqual(errors, [], 'The opening should initialize without script errors');
   return page;
 }
 
@@ -270,7 +278,7 @@ async function testOpening(browser, size) {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'no-preference' });
   try {
     const requests = requestedPaths(context);
-    const page = await openHome(context);
+    const page = await openHome(context, 'logo', size === compactViewport);
     await page.locator('[data-orbit-ready]').waitFor();
     const logo = page.locator('.studio-orbit-logo');
     const { start, travel } = await page.locator(cover).evaluate(section => ({

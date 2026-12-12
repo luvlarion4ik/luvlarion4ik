@@ -101,12 +101,12 @@ const industry = (slug, ru, en) => page('industries/' + slug + '/', 'ai', ['priv
 
 export const enterprisePages = [
   page('private-ai/', 'server', ['private-ai', 'assistant'], {
-    eyebrow: 'Корпоративный ИИ в российском контуре',
+    eyebrow: 'Размещение в России',
     label: 'Корпоративный ИИ',
     card: 'LLM, RAG, распознавание документов и речи на серверах в России.',
-    title: 'Корпоративный ИИ. Данные под вашим контролем',
-    description: 'Запускайте языковые модели, распознавание речи и обработку документов в российских дата-центрах: изолированная инфраструктура, контролируемые потоки данных и проверяемая история обработки.',
-    tags: ['Размещение в РФ', 'Private inference', 'Аудит обработки', 'OpenAI-совместимый API'],
+    title: 'Корпоративный ИИ',
+    description: 'Настроим поиск по документам и расшифровку встреч в выделенном контуре. Вы решаете, кто получит доступ к данным, и можете проверить историю запросов.',
+    tags: ['Серверы в России', 'Изоляция данных', 'Журнал запросов', 'OpenAI-совместимый API'],
     whyTitle: 'Что проверить при выборе ИИ-сервиса',
     why: [
       ['Кто получает данные из запросов', 'Текст и документы из запросов обрабатывает внешний провайдер. Уточните, в какой стране он это делает.'],
@@ -145,11 +145,11 @@ export const enterprisePages = [
       ['Какие модели используете?', 'Открытые модели, которые можно запускать локально, например семейство Qwen. Выбор зависит от задачи, языка и железа.'],
     ],
   }, {
-    eyebrow: 'Private AI in Russia',
+    eyebrow: 'Hosted in Russia',
     label: 'Private AI',
     card: 'Language models, document processing and speech recognition on servers in Russia.',
-    title: 'Corporate AI on infrastructure in Russia',
-    description: 'Run language models, speech recognition and document processing in Russian data centres, with isolated infrastructure, controlled data flows and a verifiable processing history.',
+    title: 'Private AI for your company',
+    description: 'We set up document search and meeting transcription on dedicated infrastructure. You control access to your data and can review the request history.',
     tags: ['Hosted in Russia', 'Private inference', 'Processing audit', 'OpenAI-compatible API'],
     whyTitle: 'What to check when choosing an AI service',
     why: [
@@ -643,26 +643,36 @@ function cloudCompare(lang) {
 
 
 const TREE = [
+  ['web', ['Сайты и боты', 'Websites and bots'], ['Сайты с каталогом, запись и заявки в мессенджерах', 'Catalogue websites, bookings and enquiries in chat apps'], [
+    ['website/', ['Разработка сайта', 'Website development'], ['Лендинг, интернет-магазин или сайт компании', 'Landing page, online store or company website']],
+    ['telegram-bot/', ['Бот и мини-приложение', 'Bot and mini app'], ['Telegram, MAX, VK', 'Telegram, MAX, VK']],
+    ['solutions/', ['Готовые модули', 'Ready modules'], ['Что входит в модуль и готов ли он к запуску', 'What each module includes and whether it is ready to launch']],
+    ['bundle/', ['Сайт и продвижение в пакете', 'Website and promotion bundle'], ['Сайт, бот, продвижение и поддержка', 'Site + SEO + GEO + bot + support']],
+  ]],
+  ['ai', ['ИИ для бизнеса', 'AI for business'], ['Помощники, обработка документов и локальные модели', 'Assistants, document processing and local models'], [
+    ['ai-assistant/', ['ИИ-ассистент', 'AI assistant'], ['Отвечает и передаёт заявки в CRM', 'Answers and passes enquiries to CRM']],
+    ['documents/', ['Документы, OCR и 1С', 'Documents, OCR and 1C'], ['Сканы в учёт, сверка, интеграции', 'Scans into accounting, reconciliation']],
+    ['vision/', ['Компьютерное зрение', 'Computer vision'], ['Контроль качества и подсчёт объектов', 'Defects, PPE, counting']],
+    ['ml/', ['Дообучение и точность', 'Fine-tuning and accuracy'], ['Проверка ответов на ваших примерах', 'Evaluate answers using your own examples']],
+    ['private-ai/', ['Корпоративный ИИ', 'Private AI'], ['LLM, RAG, документы и речь в вашем контуре', 'LLMs, RAG, documents and speech in your perimeter']],
+  ]],
+  ['grow', ['Продвижение и поддержка', 'Growth and support'], ['Поиск, аналитика и техническая поддержка', 'Search, analytics and technical support'], [
+    ['why-website/', ['Зачем бизнесу сайт', 'Why a website'], ['Когда сайт помогает получать заявки', 'When a site helps bring enquiries']],
+    ['seo/', ['Продвижение в поиске', 'Search optimisation'], ['SEO для Яндекса, Google и карт', 'SEO for search engines and local listings']],
+    ['geo/', ['Продвижение в ответах ИИ', 'Visibility in AI answers'], ['GEO и упоминания компании в ответах моделей', 'GEO and brand mentions in AI answers']],
+    ['support/', ['Сопровождение', 'Support'], ['Правки, мониторинг, обновления', 'Edits, monitoring, updates']],
+    ['outsourcing/', ['ИТ-аутсорсинг', 'IT outsourcing'], ['Серверы, 1С, сайты и ИИ по подписке', 'Servers, 1C, sites and AI by subscription']],
+  ]],
+  ['hw', ['Оборудование', 'Hardware'], ['Поставка, аренда и настройка', 'Purchasing, rental and setup'], [
+    ['shop/', ['Магазин', 'Shop'], ['Цены и комплектации', 'Prices and configurations']],
+    ['compute/', ['Покупка или аренда GPU', 'Buy or rent GPUs'], ['3D-модели, калькулятор, сравнение', '3D models, calculator, comparison']],
+    ['hardware/', ['GPU-серверы и DGX', 'GPU servers and DGX'], ['Модели, цены, фото', 'Models, prices, photos']],
+    ['import/', ['Техника под заказ', 'Equipment to order'], ['Поставка оборудования, в том числе из Китая', 'Equipment sourcing, including from China']],
+  ]],
   ['who', ['По типу бизнеса', 'By business type'], ['Услуги для самозанятых, малого бизнеса и крупных компаний', 'Services for freelancers, small businesses and large companies'], [
     ['self-employed/', ['Самозанятым и ИП', 'Self-employed'], ['Сайт или бот, чтобы клиенты писали напрямую', 'A site or bot so customers write to you']],
     ['business/', ['Малому и среднему бизнесу', 'Small and medium business'], ['Сайт, CRM, бот и кабинет', 'Website, CRM, bot and portal']],
     ['enterprise/', ['Крупным компаниям', 'Large companies'], ['Пилот, интеграции, NDA', 'Pilot, integrations, NDA']],
-  ]],
-  ['web', ['Сайты и боты', 'Websites and bots'], ['Сайты с каталогом, запись и заявки в мессенджерах', 'Catalogue websites, bookings and enquiries in chat apps'], [
-    ['website/', ['Разработка сайта', 'Website development'], ['От лендинга до сайта с каталогом', 'From a landing page to a catalogue site']],
-    ['telegram-bot/', ['Бот и мини-приложение', 'Bot and mini app'], ['Telegram, MAX, VK', 'Telegram, MAX, VK']],
-    ['solutions/', ['Каталог модулей', 'Module catalogue'], ['Что входит в модуль и готов ли он к запуску', 'What each module includes and whether it is ready to launch']],
-    ['bundle/', ['Сайт и продвижение в пакете', 'Website and promotion bundle'], ['Сайт + SEO + GEO + бот + поддержка', 'Site + SEO + GEO + bot + support']],
-  ]],
-  ['ai', ['ИИ для бизнеса', 'AI for business'], ['От ассистента до закрытого контура', 'From an assistant to a private perimeter'], [
-    ['ai-assistant/', ['ИИ-ассистент', 'AI assistant'], ['Отвечает и передаёт заявки в CRM', 'Answers and passes enquiries to CRM']],
-    ['documents/', ['Документы, OCR и 1С', 'Documents, OCR and 1C'], ['Сканы в учёт, сверка, интеграции', 'Scans into accounting, reconciliation']],
-    ['vision/', ['Компьютерное зрение', 'Computer vision'], ['Брак, СИЗ, подсчёт по камерам', 'Defects, PPE, counting']],
-    ['ml/', ['Дообучение и точность', 'Fine-tuning and accuracy'], ['До 96% верных ответов на проверочном наборе', 'Up to 96% correct answers on a test set']],
-    ['scenarios/', ['Кейсы и типовые сценарии', 'Cases and scenarios'], ['С фильтрами по отрасли и технологии', 'Filter by industry and technology']],
-    ['private-ai/', ['Корпоративный ИИ в РФ', 'Private AI in Russia'], ['LLM, RAG, документы и речь в вашем контуре', 'LLMs, RAG, documents and speech in your perimeter']],
-    ['fintech/', ['FinTech-продукты', 'FinTech products'], ['Сервисы для финансовых компаний', 'Services for financial firms']],
-    ['edtech/', ['EdTech-продукты', 'EdTech products'], ['Платформы и ИИ для обучения', 'Learning platforms and AI']],
   ]],
   ['cases', ['Примеры по отраслям', 'Industry examples'], ['Задачи клиник, банков, складов и контакт-центров', 'Tasks in clinics, banks, warehouses and contact centres'], [
     ['industries/clinics/', ['Клиники', 'Clinics'], ['Медицинские записи и документы', 'Medical records and documents']],
@@ -670,21 +680,38 @@ const TREE = [
     ['industries/finance/', ['Банки и страхование', 'Banking and insurance'], ['Заявления и поддержка', 'Claims and support']],
     ['industries/operations/', ['Производство и логистика', 'Manufacturing and logistics'], ['Документы, закупки, склад', 'Documents, procurement, warehouse']],
     ['industries/contact-centers/', ['Контакт-центры', 'Contact centres'], ['Расшифровка и качество', 'Transcription and quality']],
-  ]],
-  ['hw', ['Оборудование для бизнеса', 'Business hardware'], ['Поставка, аренда и настройка', 'Purchasing, rental and setup'], [
-    ['shop/', ['Услуги и оборудование', 'Services and equipment'], ['Цены и комплектации', 'Prices and configurations']],
-    ['compute/', ['Купить или арендовать', 'Buy or rent'], ['3D-модели, калькулятор, сравнение', '3D models, calculator, comparison']],
-    ['hardware/', ['GPU-серверы и DGX', 'GPU servers and DGX'], ['Модели, цены, фото', 'Models, prices, photos']],
-    ['import/', ['Техника под заказ', 'Equipment to order'], ['Поставка оборудования, в том числе из Китая', 'Equipment sourcing, including from China']],
-  ]],
-  ['grow', ['Рост и сопровождение', 'Growth and support'], ['Чтобы проект приносил заявки и дальше', 'So the project keeps bringing enquiries'], [
-    ['why-website/', ['Зачем бизнесу сайт', 'Why a website'], ['Когда сайт помогает получать заявки', 'When a site helps bring enquiries']],
-    ['seo/', ['SEO', 'SEO'], ['Яндекс, Google, карты', 'Search Console and local listings']],
-    ['geo/', ['GEO', 'GEO'], ['Видимость в ответах ИИ', 'Visibility in AI answers']],
-    ['support/', ['Сопровождение', 'Support'], ['Правки, мониторинг, обновления', 'Edits, monitoring, updates']],
-    ['outsourcing/', ['ИТ-аутсорсинг и аутстаффинг', 'IT outsourcing'], ['Серверы, 1С, сайты и ИИ по подписке', 'Servers, 1C, sites and AI by subscription']],
+    ['scenarios/', ['Кейсы и типовые сценарии', 'Cases and scenarios'], ['С фильтрами по отрасли и технологии', 'Filter by industry and technology']],
+    ['fintech/', ['FinTech-продукты', 'FinTech products'], ['Сервисы для финансовых компаний', 'Services for financial firms']],
+    ['edtech/', ['EdTech-продукты', 'EdTech products'], ['Платформы и ИИ для обучения', 'Learning platforms and AI']],
   ]],
 ];
+
+const menuIcons = { web: 'web', ai: 'ai', grow: 'support', hw: 'server' };
+
+export function renderServiceMenu(lang, home, label, icons, currentRoute) {
+  const i = lang === 'ru' ? 0 : 1;
+  const groups = TREE.filter(([id]) => menuIcons[id]);
+  const guides = TREE.filter(([id]) => !menuIcons[id]);
+  const selected = groups.find(([,,, links]) => links.some(([route]) => route === currentRoute)) ?? groups[0];
+  return `<details class="services-nav">
+    <summary>${esc(label)}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 6 5 5 5-5"/></svg></summary>
+    <div class="services-nav-links">
+      <div class="services-tabs" role="tablist" aria-orientation="vertical" aria-label="${esc(label)}" hidden>
+        ${groups.map(([id, title]) => `<button type="button" role="tab" id="nav-${id}" aria-controls="group-${id}" aria-selected="${id === selected[0]}" tabindex="${id === selected[0] ? 0 : -1}"><span aria-hidden="true">${icons[menuIcons[id]]}</span>${esc(title[i])}</button>`).join('')}
+      </div>
+      <div class="services-lists">
+        ${groups.map(([id, title,, links]) => `<div id="group-${id}" role="tabpanel" aria-labelledby="nav-${id}">
+          <strong>${esc(title[i])}</strong>
+          ${links.map(([route, name]) => `<a href="${home}${route}"${currentRoute === route ? ' aria-current="page"' : ''}>${esc(name[i])}</a>`).join('')}
+        </div>`).join('')}
+      </div>
+      <div class="services-guides">
+        <a href="${home}services/">${pick(lang, 'Все услуги', 'All services')} <span aria-hidden="true">→</span></a>
+        ${guides.map(([id, title]) => `<a href="${home}services/#svc-${id}">${esc(title[i])}</a>`).join('')}
+      </div>
+    </div>
+  </details>`;
+}
 
 function serviceMetadata(lang, overrides) {
   const landing = startingPrice('landing', 'small', overrides);
@@ -697,8 +724,6 @@ function serviceMetadata(lang, overrides) {
     'enterprise/': pick(lang, 'пилот ', 'pilot ') + priceMarkup(lang, 220000),
     'website/': withTerm(landing, 'от 1 недели', '1+ week'),
     'telegram-bot/': withTerm(20000, '5–7 дней', '5–7 days'),
-    'solutions/': pick(lang, 'быстрее и дешевле', 'faster and cheaper'),
-    'bundle/': pick(lang, 'скидка за объём', 'volume discount'),
     'ai-assistant/': withTerm(55000, '2–4 недели', '2–4 weeks'),
     'private-ai/': priceMarkup(lang, 30000),
     'documents/': withTerm(50000, '1–6 недель', '1–6 weeks'),
@@ -722,9 +747,9 @@ function serviceTree(lang, ctx) {
   return `<div class="svc" data-svc>
     <label class="shop-search svc-search" hidden><span class="sr-only">${pick(lang, 'Поиск по услугам', 'Search services')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-svc-search placeholder="${pick(lang, 'Бот, сайт, SEO, оборудование', 'Bot, website, SEO, equipment')}"></label>
 
-    <ul class="svc-tree">${TREE.map(([, name, sub, leaves]) => `<li class="svc-branch"><details><summary><span class="svc-num" aria-hidden="true">›</span><span class="svc-name">${esc(name[i])}</span><small>${esc(sub[i])}</small><em>${leaves.length}</em></summary>
+    <ul class="svc-tree">${TREE.map(([id, name, sub, leaves]) => `<li class="svc-branch" id="svc-${id}"><details><summary><span class="svc-num" aria-hidden="true">›</span><span class="svc-name">${esc(name[i])}</span><small>${esc(sub[i])}</small><em>${leaves.length}</em></summary>
       <ul class="svc-leaves">${leaves.map(([route, t, d]) => `<li><a href="${ctx.home}${route}"><strong>${esc(t[i])}</strong><span>${esc(d[i])}</span>${meta[route] ? `<em class="svc-meta" data-region-price-row>${meta[route]}</em>` : ''}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>
-    <p class="shop-none" data-svc-none role="status" hidden>${pick(lang, 'Услуги не найдены. Попробуйте другое слово.', 'No services found. Try a different search term.')}</p>
+    <p class="svc-empty" data-svc-none role="status" hidden>${pick(lang, 'Услуги не найдены. Попробуйте другое слово.', 'No services found. Try a different search term.')}</p>
   </div>`;
 }
 

@@ -19,8 +19,9 @@
   const filterState = shop.querySelector('[data-shop-filter-state]');
   const resultCount = shop.querySelector('[data-shop-results]');
   const search = shop.querySelector('[data-search]'), sort = shop.querySelector('[data-sort]');
-  const serviceFilter = shop.querySelector('[data-service-filter]');
-  const serviceControl = shop.querySelector('[data-service-control]');
+  const clearSearch = shop.querySelector('[data-clear-search]');
+  const categoryButton = shop.querySelector('[data-categories]');
+  const directory = shop.querySelector('#shop-categories');
   const displayFilter = shop.querySelector('[data-display-filter]');
   const displayControl = shop.querySelector('[data-display-control]');
   const priceFilter = shop.querySelector('[data-price-filter]');
@@ -34,33 +35,6 @@
     new ResizeObserver(() => shop.style.setProperty('--shop-offset', header.offsetHeight + 'px')).observe(header);
   }
 
-  const film = $('.shop-film'), play = $('.shop-play');
-  if (film && play && film.canPlayType('video/mp4')) {
-    let visible = false;
-    let enabled = !motion.matches && !navigator.connection?.saveData;
-    const syncFilm = () => {
-      if (!visible || !enabled || document.hidden) return film.pause();
-      if (!film.getAttribute('src')) film.src = film.dataset.src;
-      film.play().catch(() => play.setAttribute('aria-pressed', 'false'));
-    };
-    film.addEventListener('playing', () => play.setAttribute('aria-pressed', 'true'));
-    film.addEventListener('pause', () => play.setAttribute('aria-pressed', 'false'));
-    film.addEventListener('error', () => { play.hidden = true; });
-    play.hidden = false;
-    play.addEventListener('click', () => {
-      enabled = film.paused;
-      syncFilm();
-    });
-    motion.addEventListener('change', () => {
-      enabled = !motion.matches && !navigator.connection?.saveData;
-      syncFilm();
-    });
-    document.addEventListener('visibilitychange', syncFilm);
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      syncFilm();
-    }).observe(film);
-  }
   const locale = document.documentElement.lang || 'en-GB';
   const fmt = rub => {
     const region = window.devlarionRegion;
@@ -70,7 +44,11 @@
     }).format(rub * (convert ? region.rate : 1));
   };
   const priceOnRequest = () => window.devlarionRegion?.code === 'other';
-  const normalize = text => text.normalize('NFKC').toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const normalize = text => text.normalize('NFKC').toLowerCase().replaceAll('ё', 'е')
+    .replace(/э?нвиди[ая]/g, 'nvidia').replace(/эпп?л/g, 'apple')
+    .replace(/рт(?:х|кс)|эрт[ие]кс/g, 'rtx').replace(/джипиу|гпу/g, 'gpu')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/м(?=\d)/g, 'm')
+    .replace(/(rtx|dgx|gb)(?=\d)/g, '$1 ').trim();
   const searchIndex = new Map(items.map(el => {
     const title = el.closest('[data-group]').querySelector('h3').textContent;
     const fields = [...el.querySelectorAll('h3, .shop-vendor, .shop-text, .shop-specs, .shop-config, .shop-more dl')].map(field => field.textContent);
@@ -351,10 +329,9 @@
     let shown = 0;
     for (const el of items) {
       const group = el.closest('[data-grid]').dataset.grid;
-      let okCat = filter === 'all' || el.dataset.cat === filter;
+      let okCat = filter === 'all' || el.dataset.cat === filter || group === filter;
       if (filter === 'hw') okCat = el.dataset.cat.startsWith('hw-') && el.dataset.cat !== 'hw-rent';
       if (filter === 'order') okCat = group === 'svc-order';
-      if (filter === 'svc' && serviceFilter?.value) okCat = group === serviceFilter.value;
       const okText = terms.every(term => searchIndex.get(el).includes(term));
       const okPrice = !priceFilter?.value || el.dataset.pricing.split(' ').includes(priceFilter.value);
       const okDisplay = !displayFilter.value || el.dataset.touch === displayFilter.value;
@@ -382,15 +359,18 @@
     }
     none.hidden = shown > 0;
     none.querySelector('p').textContent = shown ? '' : t.none;
-    const family = options.querySelector('[data-filter][aria-pressed=true]');
-    const refined = Boolean(family || sort.value !== 'default' || priceFilter.value || serviceFilter.value || displayFilter.value);
+    const family = directory.querySelector('[aria-pressed=true]');
+    shop.querySelector('.shop-section-head').hidden = Boolean(family);
+    clearSearch.hidden = !search.value;
+    categoryButton.toggleAttribute('data-selected', Boolean(family));
+    const refined = sort.value !== 'default' || priceFilter.value || displayFilter.value;
     refine.toggleAttribute('data-selected', refined);
     const active = filter !== 'all' || search.value || refined;
     filterState.hidden = !active || !shown;
-    resultCount.textContent = filterState.hidden ? '' : [family?.textContent, t.found + ': ' + shown].filter(Boolean).join(' · ');
+    resultCount.textContent = filterState.hidden ? '' : t.found + ': ' + shown;
     try {
       sessionStorage.setItem(browseKey, JSON.stringify({
-        filter, search: search.value, sort: sort.value, price: priceFilter?.value, service: serviceFilter?.value, display: displayFilter.value,
+        filter, search: search.value, sort: sort.value, price: priceFilter?.value, display: displayFilter.value,
       }));
     } catch {}
   }
@@ -398,48 +378,60 @@
   const filters = [...shop.querySelectorAll('[data-filter]')];
   function setFilter(next) {
     filter = filters.some(button => button.dataset.filter === next) ? next : 'all';
-    if (serviceControl) serviceControl.hidden = filter !== 'svc';
-    if (serviceFilter && filter !== 'svc') serviceFilter.value = '';
     displayControl.hidden = filter !== 'hw-apple';
     if (displayControl.hidden) displayFilter.value = '';
-    const parent = filter.startsWith('hw-') && filter !== 'hw-rent' ? 'hw' : filter;
+    const parent = filter.startsWith('hw-rent-') ? 'hw-rent'
+      : filter.startsWith('svc-') ? 'svc'
+      : filter.startsWith('hw-') && filter !== 'hw-rent' ? 'hw' : filter;
     for (const button of filters) {
       const current = categories.contains(button) ? parent : filter;
       button.setAttribute('aria-pressed', String(button.dataset.filter === current));
     }
   }
 
-  function setOptions(open) {
-    options.hidden = !open;
-    refine.setAttribute('aria-expanded', String(open));
-  }
-
-  refine.addEventListener('click', () => setOptions(options.hidden));
-  toolbar.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !options.hidden) {
-      setOptions(false);
-      refine.focus();
+  const panels = [[categoryButton, directory], [refine, options]];
+  function showPanel(active) {
+    for (const [button, panel] of panels) {
+      panel.hidden = panel !== active;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
     }
+  }
+  for (const [button, panel] of panels) {
+    button.addEventListener('click', () => {
+      button.focus({ preventScroll: true });
+      showPanel(panel.hidden ? panel : null);
+    });
+  }
+  toolbar.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const open = panels.find(([, panel]) => !panel.hidden);
+    if (!open) return;
+    showPanel(null);
+    open[0].focus();
   });
-  document.addEventListener('click', event => {
-    if (!options.hidden && !toolbar.contains(event.target)) setOptions(false);
-  });
+  function dismissPanels(event) {
+    for (const [button, panel] of panels) {
+      if (!panel.hidden && !panel.contains(event.target) && !button.contains(event.target)) showPanel(null);
+    }
+  }
+  document.addEventListener('click', dismissPanels);
+  document.addEventListener('focusin', dismissPanels);
 
   function browse() {
     apply();
     if (!options.hidden && getComputedStyle(options).position === 'static') return;
     // A filter changed halfway down the page should start at its first result.
     const top = shop.getBoundingClientRect().top;
-    const inset = document.querySelector('.sheet > header').offsetHeight;
+    const inset = header.offsetHeight;
     if (top < inset - 1) window.scrollBy({top: top - inset, behavior: 'instant'});
   }
 
   function restoreBrowse() {
     try {
       const saved = JSON.parse(sessionStorage.getItem(browseKey) || '{}') || {};
-      setFilter(saved.filter);
+      setFilter(saved.filter === 'svc' && saved.service ? saved.service : saved.filter);
       search.value = typeof saved.search === 'string' ? saved.search.slice(0, search.maxLength) : '';
-      for (const [input, value] of [[sort, saved.sort], [priceFilter, saved.price], [serviceFilter, filter === 'svc' ? saved.service : ''], [displayFilter, filter === 'hw-apple' ? saved.display : '']]) {
+      for (const [input, value] of [[sort, saved.sort], [priceFilter, saved.price], [displayFilter, filter === 'hw-apple' ? saved.display : '']]) {
         if (input && [...input.options].some(option => option.value === value)) input.value = value;
       }
     } catch {}
@@ -450,7 +442,7 @@
     sort.value = 'default';
     if (priceFilter) priceFilter.value = '';
     setFilter('all');
-    setOptions(false);
+    showPanel(null);
     browse();
   }
 
@@ -478,14 +470,13 @@
     }
     const f = event.target.closest('[data-filter]');
     if (f) {
-      const family = options.contains(f);
-      setFilter(family && filter === f.dataset.filter ? 'hw' : f.dataset.filter);
-      if (!family) setOptions(false);
+      setFilter(f.dataset.filter);
+      showPanel(null);
+      if (directory.contains(f)) categoryButton.focus({ preventScroll: true });
       browse();
-      if (categories.contains(f)) {
-        const left = f.offsetLeft - (categories.clientWidth - f.offsetWidth) / 2;
-        categories.scrollTo({ left, behavior: 'instant' });
-      }
+      const active = categories.querySelector('[aria-pressed=true]');
+      const left = active.offsetLeft - (categories.clientWidth - active.offsetWidth) / 2;
+      categories.scrollTo({ left, behavior: 'instant' });
     }
     if (event.target.closest('[data-reset-filters], [data-reset-catalog]')) {
       resetBrowse();
@@ -494,7 +485,11 @@
   });
   search.addEventListener('input', browse);
   sort.addEventListener('change', browse);
-  serviceFilter?.addEventListener('change', browse);
+  clearSearch.addEventListener('click', () => {
+    search.value = '';
+    search.focus({ preventScroll: true });
+    browse();
+  });
   displayFilter.addEventListener('change', browse);
   priceFilter?.addEventListener('change', browse);
   document.addEventListener('devlarion:regionchange', () => {
@@ -811,12 +806,14 @@
         <h2 class="pd-title" id="shop-product-title"></h2>
         <p class="pd-text"></p>
         <div class="pd-config"></div>
-        <div class="pd-price" aria-live="polite"></div>
-        <div class="pd-actions"></div>
-        <p class="pd-status" role="status" hidden></p>
         <details class="shop-more pd-detail"><summary>${labels.specs}</summary>
           <ul class="shop-specs pd-specs"></ul><dl class="pd-more"></dl>
         </details>
+        <div class="pd-order">
+          <div class="pd-price" aria-live="polite"></div>
+          <div class="pd-actions"></div>
+          <p class="pd-status" role="status" hidden></p>
+        </div>
       </div></div>`;
     document.body.append(dlg);
     dlg.querySelector('.pd-close').onclick = () => dlg.close();

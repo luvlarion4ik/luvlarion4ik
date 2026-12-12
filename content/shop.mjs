@@ -1,3 +1,4 @@
+import { filmControl } from './studio-film.mjs';
 // Магазин Devlarion: услуги + железо NVIDIA и Apple, хранение и сеть (покупка под заказ и аренда).
 // Цены железа — чуть выше средних по рынку РФ (ноябрь 2026), потому что включают нашу настройку.
 import { esc, site } from './site.mjs';
@@ -331,8 +332,10 @@ export function renderShop(lang, ctx) {
     'macbook-air': 'макбук эйр мак бук air macbookair',
     'macbook-pro': 'макбук про мак бук pro macbookpro',
     'macbook-pro-touch': 'макбук про мак бук pro macbookpro тачскрин касания touchscreen touch screen',
-    'dgx-spark': 'нвидиа спарк dgxspark',
-    'nas-ds925': 'нас схд дискстейшн хранилище synology',
+    'dgx-spark': 'спарк dgxspark',
+    'rtx5090-ws': 'джифорс джефорс geforce',
+    'amd-mi300x': 'амд инстинкт',
+    'nas-ds925': 'нас схд дискстейшн хранилище синолоджи synology',
     'switch-crs312': 'свитч коммутатор микротик switch mikrotik',
     bot: 'телеграм telegram макс max чатбот chatbot',
     mini: 'мини апп miniapp mini app',
@@ -394,7 +397,7 @@ export function renderShop(lang, ctx) {
   const FAM = { apple: ['mac-mini', 'macbook-air', 'macbook-pro', 'macbook-pro-touch', 'mac-studio'], nvidia: ['dgx-spark', 'gb10-oem', 'spark-cluster', 'park-s', 'park-m', 'park-l', 'hgx-h200', 'dgx-b200'], servers: ['rtx-pro-ws', 'rtx5090-ws', 'rtx-pro-server', 'oem-servers', 'amd-mi300x'], net: ['nas-ds925', 'switch-crs312'] };
   const famOf = h => h.mode === 'rent' ? 'rent' : Object.keys(FAM).find(f => FAM[f].includes(h.id)) || 'servers';
   const VENDOR = { apple: 'Apple', nvidia: 'NVIDIA', 'nas-ds925': 'Synology', 'switch-crs312': 'MikroTik', 'amd-mi300x': 'AMD', 'oem-servers': 'Dell · Supermicro · Lenovo · HPE' };
-  const gridOf = h => h.mode === 'rent' && h.unit ? 'rent-' + h.unit : famOf(h);
+  const gridOf = h => h.mode === 'rent' ? 'rent-' + (h.unit || 'cloud') : famOf(h);
   const byFam = f => hardware.filter(h => gridOf(h) === f).sort((a, b) => (FAM[f]?.indexOf(a.id) ?? 0) - (FAM[f]?.indexOf(b.id) ?? 0));
   const hwCard = h => {
     const image = shopProductImage(h, lang, ctx.asset);
@@ -417,7 +420,7 @@ export function renderShop(lang, ctx) {
     ['net', pick(lang, 'Хранение и сеть', 'Storage and networking'), pick(lang, 'Хранилища данных и сетевое оборудование на 10 Гбит/с.', 'Data storage and 10 Gb network equipment.')],
     ['rent-hour', pick(lang, 'Почасовая аренда GPU', 'Hourly GPU rental'), pick(lang, 'Для тестов и периодической нагрузки.', 'For tests and intermittent workloads.')],
     ['rent-month', pick(lang, 'GPU на месяц', 'Monthly GPU rental'), pick(lang, 'Для регулярной нагрузки.', 'For recurring workloads.')],
-    ['rent', pick(lang, 'Подбор облака', 'Cloud sourcing'), pick(lang, 'Сравним предложения провайдеров по вашей задаче.', 'Compare providers for your workload.')]];
+    ['rent-cloud', pick(lang, 'Подбор облака', 'Cloud options'), pick(lang, 'Сравним предложения провайдеров по вашей задаче.', 'Compare providers for your workload.')]];
   const hwGroups = HW_GROUPS.map(([f, title, lead]) => `<div class="shop-group" data-group="hw-${f}"><div class="shop-group-head"><h3>${esc(title)}</h3>${lead ? `<p>${esc(lead)}</p>` : ''}</div>
       <div class="shop-grid shop-grid-hw" data-grid="hw-${f}">${byFam(f).map(hwCard).join('')}</div></div>`).join('');
   const svcGroups = services.map(([cat, names], n) => `<div class="shop-group" data-group="svc-${cat}"><div class="shop-group-head"><h3>${esc(names[i])}</h3></div>
@@ -429,13 +432,10 @@ export function renderShop(lang, ctx) {
     ['hw-rent', pick(lang, 'Аренда GPU', 'GPU rental')],
     ['order', pick(lang, 'Под заказ', 'Sourcing')],
   ];
-  const families = [
-    ['hw-apple', 'Apple'], ['hw-nvidia', 'NVIDIA'],
-    ['hw-servers', pick(lang, 'Серверы', 'Servers')],
-    ['hw-net', pick(lang, 'Хранение и сеть', 'Storage & network')],
-  ];
-  const filters = entries => entries.map(([id, name]) =>
-    `<button type="button" aria-pressed="${id === 'all'}" data-filter="${id}">${esc(name)}</button>`).join('');
+  const filters = entries => entries.map(([id, name, count]) =>
+    `<button type="button" aria-pressed="${id === 'all'}" data-filter="${id}">${esc(name)}${count ? `<small>${count}</small>` : ''}</button>`).join('');
+  const hardwareCategories = HW_GROUPS.map(([id, title]) => ['hw-' + id, title, byFam(id).length]);
+  const serviceCategories = services.map(([id, names, items]) => ['svc-' + id, names[i], items.length]);
   const labels = JSON.stringify({
     basket: pick(lang, 'Открыть корзину', 'View basket'), close: pick(lang, 'Закрыть', 'Close'),
     prev: pick(lang, 'Предыдущее фото', 'Previous image'), next: pick(lang, 'Следующее фото', 'Next image'),
@@ -456,7 +456,7 @@ export function renderShop(lang, ctx) {
     savedChanged: pick(lang, 'Заявка отправлена. Текущая подборка осталась в корзине.', 'Enquiry sent. Your current list is still in the basket.'),
     hour: pick(lang, '/ час', '/ hour'), month: pick(lang, '/ мес.', '/ month'), none: pick(lang, 'Ничего не нашлось. Попробуйте другое слово.', 'Nothing found. Try another word.'), lang,
   });
-  const intro = `<div class="shop-intro">
+  const intro = `<div class="shop-intro" data-studio-film>
     <video class="shop-film" preload="none" data-src="${ctx.asset}shop/copper.mp4" poster="${ctx.asset}shop/copper.webp" width="1280" height="540" muted playsinline loop aria-hidden="true"></video>
     <div class="wrap shop-intro-inner">
       <div class="shop-intro-copy">
@@ -464,29 +464,38 @@ export function renderShop(lang, ctx) {
         <p>${pick(lang, 'Техника, аренда GPU и разработка в одной заявке. Цену и сроки подтвердим перед заказом.', 'Combine hardware, GPU rental and development in one enquiry. We’ll confirm prices and lead times before you order.')}</p>
         <a href="${ctx.home}compute/">${pick(lang, 'Подобрать оборудование для ИИ', 'Choose hardware for AI')} <span aria-hidden="true">↗</span></a>
       </div>
-      <button type="button" class="shop-play" hidden aria-pressed="false" aria-label="${pick(lang, 'Анимация вентилятора', 'Fan animation')}">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="play" d="M7 4L20 12L7 20Z"/><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
-      </button>
+      ${filmControl(pick(lang, 'Анимация вентилятора', 'Fan animation'), 'shop-play')}
     </div>
   </div>`;
   return `${intro}<section class="wrap shop" data-shop data-tg="${esc(ctx.tg)}" data-account="${esc(account.href)}" data-labels="${esc(labels)}">
     <div class="shop-toolbar">
+      <button type="button" class="shop-categories" data-categories aria-expanded="false" aria-controls="shop-categories">
+        <span>${pick(lang, 'Категории', 'Categories')}</span>
+        <svg class="category-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+        <svg class="category-grid" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+      </button>
+      <div class="shop-options shop-directory" id="shop-categories" hidden>
+        <div><strong>${pick(lang, 'Оборудование', 'Hardware')}</strong>${filters(hardwareCategories)}</div>
+        <div><strong>${pick(lang, 'Услуги', 'Services')}</strong>${filters(serviceCategories)}</div>
+      </div>
       <div class="shop-filters" role="group" aria-label="${pick(lang, 'Разделы каталога', 'Catalogue sections')}">${filters(sections)}</div>
-      <label class="shop-search"><span class="sr-only">${pick(lang, 'Поиск по каталогу', 'Search the catalogue')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search maxlength="120" placeholder="${pick(lang, 'Поиск по магазину', 'Search shop')}"></label>
+      <div class="shop-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="search" data-search maxlength="120" aria-label="${pick(lang, 'Поиск по каталогу', 'Search the catalogue')}" placeholder="${pick(lang, 'Поиск', 'Search')}">
+        <button type="button" data-clear-search hidden aria-label="${pick(lang, 'Очистить поиск', 'Clear search')}">×</button>
+      </div>
       <button type="button" class="shop-refine" data-refine aria-expanded="false" aria-controls="shop-options">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
         <span>${pick(lang, 'Фильтры', 'Filters')}</span>
       </button>
-      <div class="shop-basket-row"><button type="button" class="shop-fab" data-shop-open aria-controls="shop-cart" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10.2L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>${pick(lang, 'Корзина', 'Basket')}</span><b data-shop-count>0</b></button></div>
       <div class="shop-options" id="shop-options" hidden>
-        <div class="shop-brands" role="group" aria-label="${pick(lang, 'Категория оборудования', 'Hardware category')}">${filters(families)}</div>
         <div class="shop-tools">
-        <label class="shop-sort shop-category-select" data-service-control hidden><span class="shop-field-label">${pick(lang, 'Категория услуг', 'Service category')}</span><select data-service-filter><option value="">${pick(lang, 'Все категории услуг', 'All service categories')}</option>${services.map(([cat, names]) => `<option value="svc-${cat}">${esc(names[i])}</option>`).join('')}</select></label>
         <label class="shop-sort shop-category-select" data-display-control hidden><span class="shop-field-label">${pick(lang, 'Экран MacBook', 'MacBook display')}</span><select data-display-filter><option value="">${pick(lang, 'Любой экран MacBook', 'Any MacBook display')}</option><option value="yes">${pick(lang, 'MacBook с сенсорным экраном', 'Touchscreen MacBook')}</option><option value="no">${pick(lang, 'MacBook без сенсорного экрана', 'Non-touch MacBook')}</option></select></label>
         <label class="shop-sort"><span class="shop-field-label">${pick(lang, 'Условия цены', 'Price type')}</span><select data-price-filter><option value="">${pick(lang, 'Все условия цены', 'All price types')}</option><option value="estimate">${pick(lang, 'Есть ориентир', 'Estimate available')}</option><option value="quote">${pick(lang, 'Есть варианты по запросу', 'Options on request')}</option></select></label>
         <label class="shop-sort"><span class="shop-field-label">${pick(lang, 'Сортировка внутри разделов', 'Sort within each section')}</span><select data-sort><option value="default">${pick(lang, 'Порядок каталога', 'Catalogue order')}</option><option value="asc">${pick(lang, 'Сначала дешевле', 'Price: low to high')}</option><option value="desc">${pick(lang, 'Сначала дороже', 'Price: high to low')}</option></select></label>
         </div>
       </div>
+      <div class="shop-basket-row"><button type="button" class="shop-fab" data-shop-open aria-controls="shop-cart" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10.2L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>${pick(lang, 'Корзина', 'Basket')}</span><b data-shop-count>0</b></button></div>
     </div>
       <div class="shop-filter-state" data-shop-filter-state hidden>
         <p data-shop-results role="status"></p>

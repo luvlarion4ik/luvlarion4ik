@@ -420,7 +420,7 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
 #progress{background:var(--accent)!important;height:2px}
 
 /* responsive */
-@media(max-width:1100px){header .bar nav a:nth-child(n+5){display:none}.sys-grid{grid-template-columns:1fr}.foot-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:1100px){header .bar nav > a[href$="/start/"]{display:none}.sys-grid{grid-template-columns:1fr}.foot-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:950px){header .bar nav{display:none}
   .svc-row{grid-template-columns:2rem 1fr;grid-template-areas:"n t" "n p" "n a";row-gap:.6rem}
   .svc-row>.svc-n{grid-area:n}.svc-row>div:nth-child(2){grid-area:t}.svc-row>.svc-price{grid-area:p}.svc-row>a{grid-area:a;justify-self:start}

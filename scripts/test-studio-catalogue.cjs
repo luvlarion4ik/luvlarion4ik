@@ -31,8 +31,44 @@ async function exercise(browser, width, height, reducedMotion) {
       await page.locator('.shop-play[aria-pressed=false]').waitFor();
       assert(await video.evaluate(element => element.paused));
     }
-    await first('[data-search]').fill('мак мини');
+    const query = first('[data-search]');
+    const catalogueGroups = await page.locator('[data-grid]').evaluateAll(grids =>
+      grids.map(grid => [grid.dataset.grid, grid.children.length]));
+    assert.equal(catalogueGroups.length, 14);
+    await click('[data-categories]');
+    for (const [id, size] of catalogueGroups) {
+      assert.equal(await first(`#shop-categories [data-filter="${id}"] small`).innerText(), String(size));
+    }
+    await page.keyboard.press('Escape');
+    assert(await first('[data-categories]').evaluate(button => document.activeElement === button));
+    await page.locator('[data-group="svc-care"]').scrollIntoViewIfNeeded();
+    for (const id of ['hw-net', 'hw-rent-month', 'svc-bots', 'hw-apple']) {
+      await click('[data-categories]');
+      await click(`#shop-categories [data-filter="${id}"]`);
+      assert.deepEqual(await page.locator('[data-grid]:visible').evaluateAll(grids => grids.map(g => g.dataset.grid)), [id]);
+      const top = await first('.shop-toolbar').boundingBox();
+      const group = await first(`[data-group="${id}"]`).boundingBox();
+      assert(group.y >= top.y + top.height - 1 && group.y < height);
+    }
+    await click('[data-refine]');
+    await page.keyboard.press('Tab');
+    assert(await first('[data-display-filter]').evaluate(select => document.activeElement === select));
+    await first('[data-display-filter]').selectOption('yes');
+    assert.equal(await page.locator('.shop-item:visible').count(), 1);
+    await first('[data-display-filter]').selectOption('');
+    await page.keyboard.press('Escape');
+    await query.fill('эппл макбук');
+    assert.equal(await page.locator('.shop-item:visible').count(), 3);
+    await click('[data-clear-search]');
+    assert.equal(await query.inputValue(), '');
+    assert.equal(await page.locator('.shop-item:visible').count(), 5);
+    await click('[data-filter=all]');
+    await query.fill('нвидиа ртх5090');
+    assert(await first('#rtx5090-ws').isVisible());
+    await query.fill('мак мини');
     await click('#mac-mini [data-open-product]');
+    const add = await first('[data-pd-add]').boundingBox();
+    assert(add.y > 0 && add.y + add.height <= height);
     await click('.pd [data-chip="M6"]');
     await click('.pd [data-pick-cfg]:visible');
     await click('[data-pd-add]');

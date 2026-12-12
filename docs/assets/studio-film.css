@@ -1,0 +1,63 @@
+.studio-film {
+  position:relative;
+  border-radius:clamp(1rem, 1.5vw, 1.5rem);
+  background:#10141a;
+  overflow:hidden;
+}
+.studio-film video {
+  display:block;
+  width:100%;
+  height:auto;
+}
+[data-studio-film] button {
+  position:absolute;
+  right:0;
+  bottom:1rem;
+  display:grid;
+  place-items:center;
+  height:44px;
+  width:44px;
+  background:rgb(17 21 24 / .76);
+  color:white;
+  border:1px solid rgb(255 255 255 / .48);
+  border-radius:50%;
+  cursor:pointer;
+}
+.studio-film .film-toggle {right:1rem}
+[data-studio-film] button:hover {background:#12161b}
+[data-studio-film] button:focus-visible {outline:2px solid white;outline-offset:3px}
+[data-studio-film] button svg {width:1.2rem;height:1.2rem}
+[data-studio-film] button[hidden],
+[data-studio-film] [aria-pressed=true] .play,
+[data-studio-film] [aria-pressed=false] .pause {display:none}
+
+.sub.offer-page:has(.offer-intro) {padding-top:clamp(2rem,5vw,5rem)}
+.offer-intro, .audience-hero-grid:has(> .studio-film) {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(1.75rem,4vw,4rem);
+  align-items:center;
+}
+.offer-intro {
+  padding-bottom:clamp(2rem,5vw,5rem);
+  border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent);
+}
+.offer-intro h1, .audience-hero-grid:has(> .studio-film) h1 {
+  font-size:clamp(2.15rem,4.35vw,4.5rem);
+  line-height:1.04;
+  margin:.9rem 0 1.2rem;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.offer-intro .actions {margin-top:1.4rem;gap:.8rem 1.25rem}
+.offer-intro .offer-example {flex-basis:100%}
+@media (max-width:560px) {
+  .offer-intro .actions .button {width:100%;justify-content:center}
+  .offer-intro .offer-example {flex-basis:auto}
+  .offer-intro .actions {font-size:.92rem;gap:.7rem 1rem}
+}
+@media (max-width:900px) {
+  .offer-intro, .audience-hero-grid:has(> .studio-film) {grid-template-columns:minmax(0,1fr)}
+  .studio-film {width:100%;max-width:38rem}
+  .offer-intro h1, .audience-hero-grid:has(> .studio-film) h1 {font-size:clamp(2rem,8vw,3.8rem)}
+}

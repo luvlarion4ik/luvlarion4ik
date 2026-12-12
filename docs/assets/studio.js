@@ -8,7 +8,9 @@ function openMenu(trigger, pointer = false) {
   menuOpener = trigger;
   menuDestination = null;
   dialog.toggleAttribute('data-pointer', pointer);
+  dialog.querySelector('.commands-more')?.removeAttribute('open');
   dialog.showModal();
+  dialog.querySelector('.commands-scroll').scrollTop = 0;
   menu?.setAttribute('aria-expanded', 'true');
 }
 dialog.addEventListener('close', () => {

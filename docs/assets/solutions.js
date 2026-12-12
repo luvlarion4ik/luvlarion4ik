@@ -213,6 +213,56 @@ window.addEventListener('hashchange', redirectLegacySegment);
 
 const servicesMenu = document.querySelector('.bar .services-nav');
 if (servicesMenu) {
+  const tabs = [...servicesMenu.querySelectorAll('[role=tab]')];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const toggle = servicesMenu.querySelector('summary');
+  const current = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
+  let preview;
+  function show(index) {
+    clearTimeout(preview);
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+  }
+  show(current);
+  servicesMenu.querySelector('[role=tablist]').hidden = false;
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => show(index));
+    tab.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse' || servicesMenu.querySelector('[role=tabpanel] :focus')) return;
+      preview = setTimeout(() => show(index), 100);
+    });
+    tab.addEventListener('pointerleave', () => clearTimeout(preview));
+    tab.addEventListener('keydown', event => {
+      const next = {
+        ArrowDown: (index + 1) % tabs.length, ArrowUp: (index + tabs.length - 1) % tabs.length,
+        Home: 0, End: tabs.length - 1,
+      }[event.key];
+      if (next !== undefined) {
+        event.preventDefault();
+        show(next);
+        tabs[next].focus();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(index);
+        panels[index].querySelector('a').focus();
+      }
+    });
+    panels[index].addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        tabs[index].focus();
+      }
+    });
+  });
+  servicesMenu.addEventListener('toggle', () => {
+    if (!servicesMenu.open) show(current);
+  });
+  servicesMenu.addEventListener('click', event => {
+    if (event.target.closest('a')) servicesMenu.open = false;
+  });
   document.addEventListener('pointerdown', event => {
     if (!servicesMenu.contains(event.target)) servicesMenu.open = false;
   });
@@ -222,7 +272,7 @@ if (servicesMenu) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && servicesMenu.open) {
       servicesMenu.open = false;
-      servicesMenu.querySelector('summary').focus();
+      toggle.focus();
     }
   });
 }
@@ -231,14 +281,15 @@ const serviceDirectory = document.querySelector('[data-svc]');
 if (serviceDirectory) {
   const input = serviceDirectory.querySelector('[data-svc-search]');
   const empty = serviceDirectory.querySelector('[data-svc-none]');
-  const normalize = value => value.toLowerCase().replaceAll('ё', 'е').trim();
+  const normalize = value => value.normalize('NFKC').toLowerCase().replaceAll('ё', 'е')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const groups = [...serviceDirectory.querySelectorAll('.svc-branch')].map(branch => ({
     branch,
     details: branch.querySelector('details'),
     count: branch.querySelector('summary em'),
     name: normalize(branch.querySelector('.svc-name').textContent),
     items: [...branch.querySelectorAll('.svc-leaves li')].map(item => ({
-      item, text: normalize(item.textContent),
+      item, text: normalize([...item.querySelector('a').children].map(el => el.textContent).join(' ')),
     })),
   }));
 
@@ -264,4 +315,23 @@ if (serviceDirectory) {
   input.addEventListener('input', filterDirectory);
   input.closest('label').hidden = false;
   if (input.value) filterDirectory();
+
+  function revealGroup() {
+    const group = groups.find(({ branch }) => '#' + branch.id === location.hash);
+    if (!group) return;
+    if (input.value) {
+      input.value = '';
+      filterDirectory();
+    }
+    for (const other of groups) other.details.open = other === group;
+    group.details.querySelector('summary').focus({ preventScroll: true });
+    group.branch.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  window.addEventListener('hashchange', revealGroup);
+  document.querySelectorAll('.services-guides a').forEach(link => {
+    link.addEventListener('click', () => {
+      if (link.hash && link.hash === location.hash) revealGroup();
+    });
+  });
+  revealGroup();
 }

@@ -1,6 +1,5 @@
-/* The Devlarion mark as a copper object. At the top of the page it is the solid "D" with its carved "L";
-   while the visitor scrolls it unfolds into a twisted ribbon. Everything is generated here, so the scene needs
-   no model file and starts drawing as soon as the script runs. home-orbit.js owns the layout and the cards. */
+/* The same folded metal band forms the Devlarion D and the open loop.
+   Scroll drives the morph. home-orbit.js owns the layout and project screens. */
 (() => {
   const cover = document.querySelector('[data-studio-cover]');
   const orbit = cover?.querySelector('[data-studio-orbit]');
@@ -23,165 +22,91 @@
   const DIST = 6;       // camera distance in model units
   const clamp = value => Math.min(1, Math.max(0, value));
   const smooth = value => value * value * (3 - 2 * value);
-  const band = { rings: 360, around: 12 };
-  const DEPTH = .46;    // how thick the solid mark is
-  const WALL = .12;     // rim of the solid mark
+  // Each cross section has a satin face, narrow polished bevels and a cut edge.
+  const quadrant = [
+    // half width, half thickness, surface normal angle, polished fraction
+    [1, 0, 0, .7], [1, .53, 0, .7], [.99, .75, .75, 1],
+    [.95, .95, 1.38, 1], [.935, .967, 1.46, 0], [.76, .98, 1.5, 0],
+    [0, 1, Math.PI / 2, 0],
+  ];
+  const around = (quadrant.length - 1) * 4;
 
-  /* ---------- shaders ---------- */
-  const common = `
+  const shaders = [`#version 300 es
+layout(location=0) in vec3 aPosA;
+layout(location=1) in vec3 aNrmA;
+layout(location=2) in vec3 aPosB;
+layout(location=3) in vec3 aNrmB;
+layout(location=4) in vec3 aSurface;
+uniform float uE;
+uniform float uWave;
+uniform float uTime;
 uniform mat3 uRot;
 uniform float uDist;
 uniform float uScale;
-uniform vec2 uCenter;
-uniform vec2 uSize;
-vec4 toClip(vec3 w) {
-  // Keep clip-space W so the mask and the side walls share the same perspective.
-  float depth = uDist - w.z;
-  vec2 offset = (uCenter * 2.0 / uSize - 1.0) * vec2(1.0, -1.0);
-  return vec4(offset * depth + w.xy * (2.0 * uScale * uDist) / uSize, -w.z, depth);
-}`;
-  const light = `
+out vec3 vN;
+out vec3 vP;
+out vec2 vSurface;
+void main() {
+  float phi = aSurface.x * 6.2831853;
+  vec3 p = mix(aPosA, aPosB, uE);
+  p.z += uWave * sin(3.0 * phi - uTime * 1.7);
+  p.y += uWave * .5 * sin(2.0 * phi + uTime * 1.1);
+  vP = uRot * p;
+  // Leave the foreground project screens enough room to pass under the band.
+  vP.xy += vec2(-.11 * (1.0 - uE), .15);
+  vN = uRot * mix(aNrmA, aNrmB, uE);
+  vSurface = aSurface.yz;
+  gl_Position = vec4(vP.xy * uScale * uDist, -vP.z, uDist - vP.z);
+}`, `#version 300 es
 precision highp float;
 uniform float uDist;
-uniform float uTime;
 uniform vec3 uMetal;
 uniform vec3 uKey;
 uniform vec3 uFill;
 uniform vec3 uRim;
 uniform vec3 uHorizon;
-vec3 environment(vec3 d) {
-  vec3 c = mix(vec3(.012, .017, .027), vec3(.095, .135, .185), smoothstep(-.2, 1.0, d.y * .5 + .5));
-  vec3 key = normalize(vec3(-.55, .62, .56));
-  float k = dot(d, key);
-  c += uKey * 1.55 * smoothstep(.84, .975, k);
-  c += mix(uKey, uFill, .55) * .38 * smoothstep(.3, .9, k);
-  vec3 fill = normalize(vec3(.8, .12, .45));
-  c += uFill * .71 * smoothstep(.78, .97, dot(d, fill));
-  vec3 rim = normalize(vec3(.4, .5, -.75));
-  c += uRim * 1.08 * smoothstep(.72, .96, dot(d, rim));
-  // Tall strip lights, as in a product studio, give the metal crisp bright edges.
-  c += mix(uKey, vec3(1.0), .25) * .8 * (1.0 - smoothstep(.0, .1, abs(d.x + .8))) * (1.0 - smoothstep(.55, .95, abs(d.y - .1))) * step(0.0, d.z + .2);
-  c += uFill * .6 * (1.0 - smoothstep(.0, .07, abs(d.x - .9))) * (1.0 - smoothstep(.5, .9, abs(d.y))) * step(-.3, d.z);
-  c += mix(uKey, vec3(1.0), .4) * .45 * (1.0 - smoothstep(.0, .09, abs(d.y - .72))) * step(0.0, d.z);
-  c += uHorizon * .32 * exp(-pow(abs(d.y + .25) * 7.0, 2.0)) * smoothstep(-.2, .6, d.z);
-  return c;
+in vec3 vN;
+in vec3 vP;
+in vec2 vSurface;
+out vec4 outColor;
+
+// Reflections of the studio softboxes, with narrower highlights on the bevels.
+float strip(float d, float width) {
+  return 1.0 - smoothstep(.0, width, abs(d));
 }
-vec3 copper(vec3 n, vec3 v, float rough) {
-  vec3 f0 = uMetal;
-  float nv = clamp(dot(n, v), 0.0, 1.0);
-  vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0);
+void main() {
+  vec3 v = normalize(vec3(0.0, 0.0, uDist) - vP);
+  vec3 n = normalize(vN);
+  float edge = vSurface.y;
   vec3 r = reflect(-v, n);
-  vec3 spec = mix(environment(r), environment(normalize(r * .55 + n)), rough);
-  vec3 body = f0 * (environment(n) * .3 + uMetal * .05);
-  // A thin clear coat on top and a faint film of colour at grazing angles.
-  vec3 coat = environment(r) * (.04 + .96 * pow(1.0 - nv, 5.0)) * .38;
-  vec3 film = .5 + .5 * cos(6.2831 * (nv * 1.1 + vec3(.0, .33, .67)));
-  vec3 tint = mix(uRim, uFill, film.r) * pow(1.0 - nv, 3.0) * .22;
-  return fresnel * spec + body + coat + tint;
-}
-vec3 finish(vec3 c) {
-  c *= .88;
+  vec3 champagne = mix(uKey, vec3(1), .47);
+  vec3 bronze = mix(uMetal, uKey, .3);
+  float grazing = 1.0 - clamp(abs(dot(n, v)), 0.0, 1.0);
+  float sweep = vP.y + .32 * vP.x - .28 * r.y;
+  float bar = dot(r, normalize(vec3(-.72, .35, .78)));
+  float rim = dot(r, normalize(vec3(.58, .25, -.78)));
+  vec3 light = vec3(.022, .027, .039) + bronze * (.04 + .045 * (n.y + 1.0));
+  light += uFill * .42 * smoothstep(.1, .84, bar);
+  light += uKey * 1.45 * smoothstep(.88, 1.0, bar);
+  light += uRim * .28 * smoothstep(.5, .99, rim);
+  light += champagne * 2.4 * strip(sweep - .44, .145 - .07 * edge);
+  light += uHorizon * .95 * strip(sweep - .59, .54);
+  light += uKey * .68 * strip(sweep + .74, .26);
+  vec3 c = light * mix(bronze, champagne, edge) * (.49 + edge * .86);
+  float rimBar = strip(vP.x - .3 * vP.y - .38, .52);
+  c += champagne * ((.075 + .69 * rimBar) * edge + .19 * pow(grazing, 4.0));
+  // Fine brushing and a milled groove run along both sides of the strip.
+  float brush = sin(vSurface.x * 214.0) * sin(vSurface.x * 89.2);
+  float footprint = min(fwidth(vSurface.x), .06);
+  c *= 1.0 + .14 * brush * (1.0 - smoothstep(.008, .033, footprint));
+  float line = strip(abs(vSurface.x) - .82, .016 + footprint);
+  c *= 1.0 - .78 * line;
+  c += champagne * strip(abs(vSurface.x) - .862, .011 + footprint) * .34;
+  float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837))));
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
-  return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
-}`;
-  const sources = {
-    band: [`#version 300 es
-layout(location=0) in vec3 aPosA;
-layout(location=1) in vec3 aNrmA;
-layout(location=2) in vec3 aPosB;
-layout(location=3) in vec3 aNrmB;
-layout(location=4) in float aS;
-uniform float uE;
-uniform float uWave;
-uniform float uTime;
-uniform float uBandScale;
-uniform float uTilt;
-${common}
-out vec3 vN;
-out vec3 vP;
-out float vS;
-void main() {
-  float phi = aS * 6.2831853;
-  vec3 b = aPosB;
-  b.z += uWave * sin(3.0 * phi - uTime * 1.7) * uE;
-  b.y += uWave * .5 * sin(2.0 * phi + uTime * 1.1) * uE;
-  vec3 p = mix(aPosA, b, uE);
-  p.z += sin(3.14159 * uE) * .3 * sin(2.0 * phi + .6);
-  float ct = cos(uTilt), st = sin(uTilt);
-  mat3 tilt = mat3(1.0, 0.0, 0.0, 0.0, ct, st, 0.0, -st, ct);
-  p = tilt * (p * uBandScale);
-  vec3 w = uRot * p;
-  vN = uRot * (tilt * normalize(mix(aNrmA, aNrmB, uE)));
-  vP = w;
-  vS = aS;
-  gl_Position = toClip(w);
-}`, `#version 300 es
-${light}
-uniform float uE;
-in vec3 vN;
-in vec3 vP;
-in float vS;
-out vec4 outColor;
-void main() {
-  vec3 v = normalize(vec3(0.0, 0.0, uDist) - vP);
-  vec3 n = normalize(vN);
-  if (dot(n, v) < 0.0) n = -n;
-  vec3 c = copper(n, v, .22);
-  float t = fract(vS - uTime * .06);
-  c += mix(uKey, vec3(1.0), .35) * exp(-pow(abs(t - .5) * 13.0, 2.0)) * .5 * uE;
-  outColor = vec4(finish(c), 1.0);
-}`],
-    solid: [`#version 300 es
-layout(location=0) in vec3 aPos;
-layout(location=1) in vec3 aNrm;
-layout(location=2) in vec2 aUv;
-layout(location=3) in float aKind;
-uniform float uShrink;
-${common}
-out vec3 vN;
-out vec3 vP;
-out vec2 vUv;
-out float vKind;
-void main() {
-  vec3 p = aPos;
-  p.xy *= uShrink;
-  vec3 w = uRot * p;
-  vN = uRot * aNrm;
-  vP = w;
-  vUv = aUv;
-  vKind = aKind;
-  gl_Position = toClip(w);
-}`, `#version 300 es
-${light}
-uniform sampler2D uMask;
-uniform float uAlpha;
-uniform mat3 uRot;
-in vec3 vN;
-in vec3 vP;
-in vec2 vUv;
-in float vKind;
-out vec4 outColor;
-void main() {
-  vec3 v = normalize(vec3(0.0, 0.0, uDist) - vP);
-  vec3 n = normalize(vN);
-  float cover = 1.0;
-  if (vKind > .5) {
-    vec2 m = texture(uMask, vUv).rg;
-    if (m.r < .3) discard;
-    cover = smoothstep(.3, .7, m.r);
-    float e = 1.0 / 512.0;
-    vec2 g = vec2(texture(uMask, vUv + vec2(e, 0.0)).g - texture(uMask, vUv - vec2(e, 0.0)).g,
-                  texture(uMask, vUv + vec2(0.0, e)).g - texture(uMask, vUv - vec2(0.0, e)).g);
-    // The blurred mask slopes down towards the edge, which gives the rim a rounded bevel.
-    vec3 tilt = normalize(vec3(-g.x * 16.0, g.y * 16.0, vKind > 1.5 ? -1.0 : 1.0));
-    n = normalize(uRot * tilt);
-  }
-  if (dot(n, v) < 0.0) n = -n;
-  vec3 c = copper(n, v, .18);
-  float a = cover * uAlpha;
-  outColor = vec4(finish(c) * a, a);
-}`],
-  };
+  c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+  outColor = vec4(c + (grain - .5) * .034, 1.0);
+}`];
 
   function program(pair) {
     const make = (type, text) => {
@@ -205,207 +130,85 @@ void main() {
   }
 
   /* ---------- geometry ---------- */
-  // The mark as drawn in brand/mark.svg, in its own units (y grows downwards).
-  const cubic = (a, b, c, d, steps) => Array.from({ length: steps }, (_, i) => {
-    const t = i / steps, u = 1 - t;
-    return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
-  });
-  const line = (a, b) => {
-    const steps = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 4));
-    return Array.from({ length: steps }, (_, i) => [a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps]);
-  };
-  const HOLE = [[20, 16], [29, 16], [29, 39], [42, 39], [42, 48], [20, 48]];
-  const MARK_PATH = 'M8 6h20c18 0 30 10 30 26S46 58 28 58H8V6ZM20 16h9v23h13v9H20V16Z';
-
+  // Follow the D counterclockwise from its bow to the two tight bends in its stem.
   function outline() {
-    // Counter-clockwise from the right-most point, so the loop starts where the ribbon does.
-    let points = [
-      ...cubic([58, 32], [58, 16], [46, 6], [28, 6], 120),
-      ...line([28, 6], [8, 6]), ...line([8, 6], [8, 58]), ...line([8, 58], [28, 58]),
-      ...cubic([28, 58], [46, 58], [58, 48], [58, 32], 120),
-    ];
-    // Round the corners a little, as a machined part would be.
-    for (let pass = 0; pass < 3; pass++) {
-      const count = points.length, window = 9;
-      points = points.map((_, i) => {
-        let x = 0, y = 0;
-        for (let k = -window; k <= window; k++) {
-          const p = points[(i + k + count) % count];
-          x += p[0]; y += p[1];
-        }
-        return [x / (window * 2 + 1), y / (window * 2 + 1)];
-      });
+    const points = [];
+    function cubic(a, b, c, d, steps) {
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps, u = 1 - t;
+        points.push([0, 1].map(k => u ** 3 * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t ** 3 * d[k]));
+      }
     }
-    // Resample by arc length.
-    const total = [0];
-    points.forEach((p, i) => {
-      const q = points[(i + 1) % points.length];
-      total.push(total[i] + Math.hypot(q[0] - p[0], q[1] - p[1]));
-    });
-    const length = total[total.length - 1];
-    const result = [];
-    let cursor = 0;
-    for (let i = 0; i < band.rings; i++) {
-      const want = length * i / band.rings;
-      while (total[cursor + 1] < want) cursor++;
-      const span = total[cursor + 1] - total[cursor] || 1;
-      const t = (want - total[cursor]) / span;
-      const a = points[cursor], b = points[(cursor + 1) % points.length];
-      result.push([(a[0] + (b[0] - a[0]) * t - 33) / 26, -((a[1] + (b[1] - a[1]) * t) - 32) / 26]);
-    }
-    return result;
+    cubic([.93, 0], [.93, .54], [.52, .87], [-.02, .87], 82);
+    cubic([-.02, .87], [-.62, .87], [-.76, .87], [-.76, .49], 50);
+    cubic([-.76, .49], [-.76, .16], [-.76, -.16], [-.76, -.49], 56);
+    cubic([-.76, -.49], [-.76, -.87], [-.62, -.87], [-.02, -.87], 50);
+    cubic([-.02, -.87], [.52, -.87], [.93, -.54], [.93, 0], 82);
+    return points;
   }
 
-  const sign = value => value < 0 ? -1 : 1;
-  const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const silhouette = outline();
+  const rings = silhouette.length;
+  const norm = v => { const length = Math.hypot(...v); return v.map(x => x / length); };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-  // A rounded rectangle: the same section serves the thick rim and the thin ribbon.
-  function section(index, width, thickness, power) {
-    const angle = TAU * index / band.around;
-    const a = Math.cos(angle), b = Math.sin(angle);
-    const x = sign(a) * Math.pow(Math.abs(a), 2 / power);
-    const y = sign(b) * Math.pow(Math.abs(b), 2 / power);
-    return {
-      x: x * width / 2, y: y * thickness / 2,
-      nx: sign(x) * Math.pow(Math.abs(x), power - 1) / (width / 2),
-      ny: sign(y) * Math.pow(Math.abs(y), power - 1) / (thickness / 2),
-    };
+  // A periodic twist in both poses keeps the polished edges continuous through the morph.
+  function frames(path, twist, width) {
+    return path.map((center, i) => {
+      const next = path[(i + 1) % rings], prev = path[(i + rings - 1) % rings];
+      const tangent = norm(next.map((v, k) => v - prev[k]));
+      const out = norm([tangent[1], -tangent[0], 0]);
+      const front = cross(out, tangent);
+      const angle = twist(i * TAU / rings);
+      const wide = front.map((v, k) => v * Math.cos(angle) + out[k] * Math.sin(angle));
+      const thin = cross(tangent, wide);
+      return { center, wide, thin, width };
+    });
   }
 
   function buildBand() {
-    const rim = outline();
-    const rings = band.rings + 1, around = band.around;
-    const data = new Float32Array(rings * around * 13);
-    const ribbonWidth = .58, ribbonThickness = .11;
-    let k = 0;
-    for (let i = 0; i < rings; i++) {
-      const j0 = i % band.rings;
-      const prev = rim[(j0 - 1 + band.rings) % band.rings], next = rim[(j0 + 1) % band.rings], here = rim[j0];
-      let tx = next[0] - prev[0], ty = next[1] - prev[1];
-      const tl = Math.hypot(tx, ty) || 1;
-      tx /= tl; ty /= tl;
-      const out = [ty, -tx, 0];
-      const centre = [here[0] - out[0] * WALL / 2, here[1] - out[1] * WALL / 2, 0];
-
-      const s = i / band.rings;
-      const phi = TAU * s;
-      const loop = f => [1.28 * Math.cos(f), .82 * Math.sin(f), .2 * Math.sin(2 * f)];
-      const eps = 1e-3;
-      const p0 = loop(phi - eps), p1 = loop(phi + eps), pc = loop(phi);
-      const tangent = norm([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]);
-      const zr = [0, 0, 1];
-      const zr2 = norm([zr[0] - tangent[0] * tangent[2], zr[1] - tangent[1] * tangent[2], zr[2] - tangent[2] * tangent[2]]);
-      const rr = cross(tangent, zr2);
-      // A periodic twist avoids flipping the cross section halfway through
-      // the morph, which would collapse the band to a point on the left.
-      const theta = 1.28 * Math.sin(phi) + .23 * Math.cos(2 * phi);
-      const wide = [0, 1, 2].map(m => Math.cos(theta) * zr2[m] + Math.sin(theta) * rr[m]);
-      const thin = [0, 1, 2].map(m => -Math.sin(theta) * zr2[m] + Math.cos(theta) * rr[m]);
-
-      for (let j = 0; j < around; j++) {
-        const a = section(j, DEPTH, WALL, 5);
-        const b = section(j, ribbonWidth, ribbonThickness, 5);
-        const nA = norm([out[0] * a.ny, out[1] * a.ny, a.nx]);
-        const posA = [centre[0] + out[0] * a.y, centre[1] + out[1] * a.y, a.x];
-        const posB = [0, 1, 2].map(m => pc[m] + wide[m] * b.x + thin[m] * b.y);
-        const nB = norm([0, 1, 2].map(m => wide[m] * b.nx + thin[m] * b.ny));
-        data.set([...posA, ...nA, ...posB, ...nB, s], k);
-        k += 13;
+    const mark = [], loop = [];
+    silhouette.forEach(([x, y], i) => {
+      const a = i * TAU / rings;
+      mark.push([x, y, 0]);
+      loop.push([1.13 * Math.cos(a), .73 * Math.sin(a), .28 * Math.sin(2 * a + .44)]);
+    });
+    const start = frames(mark, a => -.83 * Math.cos(a) - .14 * Math.sin(a) - .29, .48);
+    const end = frames(loop, a => -1.11 * Math.sin(a) - .19 * Math.cos(2 * a), .55);
+    const data = new Float32Array(rings * around * 15);
+    const indices = new Uint16Array(rings * around * 6);
+    for (let j = 0; j < around; j++) {
+      const q = around / 4;
+      const [x, y, angle, polish] = quadrant[q - Math.abs(j % (2 * q) - q)];
+      const sx = j > q && j < 3 * q ? -1 : 1, sy = j > 2 * q ? -1 : 1;
+      const point = ({ center, wide, thin, width }) =>
+        center.map((v, k) => v + wide[k] * sx * x * width * .5 + thin[k] * sy * y * .039);
+      for (const pose of [start, end]) {
+        const edge = pose.map(point);
+        pose.forEach(({ wide, thin }, i) => {
+          const prev = edge[(i + rings - 1) % rings], next = edge[(i + 1) % rings];
+          const tangent = next.map((v, k) => v - prev[k]);
+          const across = wide.map((v, k) => thin[k] * sx * Math.cos(angle) - v * sy * Math.sin(angle));
+          const normal = norm(cross(across, tangent));
+          const offset = (i * around + j) * 15 + (pose === start ? 0 : 6);
+          data.set(edge[i], offset);
+          data.set(normal, offset + 3);
+        });
       }
-    }
-    const indices = new Uint16Array(band.rings * around * 6);
-    let n = 0;
-    for (let i = 0; i < band.rings; i++) {
-      for (let j = 0; j < around; j++) {
+      for (let i = 0; i < rings; i++) {
         const a = i * around + j, b = i * around + (j + 1) % around;
-        const c = (i + 1) * around + j, d = (i + 1) * around + (j + 1) % around;
-        indices.set([a, b, c, b, d, c], n);
-        n += 6;
+        const c = (i + 1) % rings * around + j, d = (i + 1) % rings * around + (j + 1) % around;
+        data.set([i / rings, sx * x, polish], a * 15 + 12);
+        indices.set([a, b, c, b, d, c], a * 6);
       }
     }
     return { data, indices };
   }
 
-  function inside(point, polygon) {
-    let result = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      const a = polygon[i], b = polygon[j];
-      if ((a[1] > point[1]) !== (b[1] > point[1]) && point[0] < (b[0] - a[0]) * (point[1] - a[1]) / (b[1] - a[1]) + a[0]) result = !result;
-    }
-    return result;
-  }
-
-  // The faces of the solid mark: two flat caps and the walls of the carved "L".
-  const CAP = 256 / (9.5 * 26); // half the size of the cap square, in model units
-  function buildSolid() {
-    const out = [];
-    const quad = (z, kind) => {
-      const nz = z > 0 ? 1 : -1;
-      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
-        out.push(x * CAP, y * CAP, z, 0, 0, nz, .5 + x * .5, .5 - y * .5, kind);
-      }
-    };
-    // Offset the caps just behind the rounded rim to prevent z-fighting.
-    const z = DEPTH / 2 - .003;
-    quad(z, 1);
-    quad(-z, 2);
-    const hole = HOLE.map(([x, y]) => [(x - 33) / 26, -(y - 32) / 26]);
-    for (let i = 0; i < hole.length; i++) {
-      const a = hole[i], b = hole[(i + 1) % hole.length];
-      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-      let nx = dy / l, ny = -dx / l;
-      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      if (!inside([mid[0] + nx * .01, mid[1] + ny * .01], hole)) { nx = -nx; ny = -ny; }
-      for (const [p, q] of [[a, -z], [b, -z], [b, z], [a, -z], [b, z], [a, z]]) out.push(p[0], p[1], q, nx, ny, 0, 0, 0, 0);
-    }
-    return new Float32Array(out);
-  }
-
-  function buildMask() {
-    const size = 512;
-    const paint = document.createElement('canvas');
-    paint.width = paint.height = size;
-    const ctx = paint.getContext('2d', { willReadFrequently: true });
-    ctx.translate(size / 2, size / 2);
-    ctx.scale(9.5, 9.5);
-    ctx.translate(-33, -32);
-    ctx.fillStyle = '#fff';
-    ctx.fill(new Path2D(MARK_PATH), 'evenodd');
-    const pixels = ctx.getImageData(0, 0, size, size).data;
-    const sharp = new Float32Array(size * size);
-    for (let i = 0; i < sharp.length; i++) sharp[i] = pixels[i * 4 + 3] / 255;
-    // Three box blurs approximate a Gaussian, enough for a soft bevel.
-    let soft = sharp, scratch = new Float32Array(sharp.length);
-    const radius = 11;
-    for (let pass = 0; pass < 3; pass++) {
-      for (const horizontal of [true, false]) {
-        for (let line = 0; line < size; line++) {
-          let sum = 0;
-          const at = i => horizontal ? line * size + Math.min(size - 1, Math.max(0, i)) : Math.min(size - 1, Math.max(0, i)) * size + line;
-          for (let i = -radius; i <= radius; i++) sum += soft[at(i)];
-          for (let i = 0; i < size; i++) {
-            scratch[horizontal ? line * size + i : i * size + line] = sum / (radius * 2 + 1);
-            sum += soft[at(i + radius + 1)] - soft[at(i - radius)];
-          }
-        }
-        [soft, scratch] = [scratch, soft];
-      }
-    }
-    const texels = new Uint8Array(size * size * 2);
-    for (let i = 0; i < sharp.length; i++) {
-      texels[i * 2] = Math.round(sharp[i] * 255);
-      texels[i * 2 + 1] = Math.round(soft[i] * 255);
-    }
-    return { size, texels };
-  }
-
   /* ---------- GPU objects ---------- */
-  let bandProgram, solidProgram, bandVao, solidVao, solidCount, indexCount, maskTexture;
+  let bandProgram, bandVao, indexCount;
   try {
-    bandProgram = program(sources.band);
-    solidProgram = program(sources.solid);
-
+    bandProgram = program(shaders);
     const geometry = buildBand();
     indexCount = geometry.indices.length;
     bandVao = gl.createVertexArray();
@@ -413,36 +216,15 @@ void main() {
     const bandBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, bandBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, geometry.data, gl.STATIC_DRAW);
-    [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 3, 9], [4, 1, 12]].forEach(([slot, size, offset]) => {
+    for (let slot = 0; slot < 5; slot++) {
       gl.enableVertexAttribArray(slot);
-      gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 13 * 4, offset * 4);
-    });
+      gl.vertexAttribPointer(slot, 3, gl.FLOAT, false, 15 * 4, slot * 3 * 4);
+    }
     const indexBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.indices, gl.STATIC_DRAW);
 
-    const solid = buildSolid();
-    solidCount = solid.length / 9;
-    solidVao = gl.createVertexArray();
-    gl.bindVertexArray(solidVao);
-    const solidBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, solid, gl.STATIC_DRAW);
-    [[0, 3, 0], [1, 3, 3], [2, 2, 6], [3, 1, 8]].forEach(([slot, size, offset]) => {
-      gl.enableVertexAttribArray(slot);
-      gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 9 * 4, offset * 4);
-    });
     gl.bindVertexArray(null);
-
-    const mask = buildMask();
-    maskTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, maskTexture);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, mask.size, mask.size, 0, gl.RG, gl.UNSIGNED_BYTE, mask.texels);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   } catch {
     return; // The poster stays visible.
   }
@@ -501,9 +283,9 @@ void main() {
   function aim() {
     const turn = target;
     // One full turn that comes to rest at a three-quarter view, so the ribbon never stops edge-on.
-    yaw.to = -.39 + smooth(turn) * (TAU + .82) + pointer.x * .2;
-    pitch.to = .08 + Math.sin(turn * Math.PI * 1.4) * .22 + pointer.y * .14;
-    roll.to = Math.sin(turn * TAU) * .12;
+    yaw.to = -.3 + smooth(turn) * (TAU + .73) + pointer.x * .2;
+    pitch.to = .18 + Math.sin(turn * Math.PI * 1.4) * .22 + pointer.y * .14;
+    roll.to = -.038 + Math.sin(turn * TAU) * .19;
     unfold.to = smooth(clamp((turn - .05) / .5));
     grow.to = 1;
   }
@@ -545,14 +327,14 @@ void main() {
   }
 
   /* ---------- drawing ---------- */
-  function draw() {
+  function draw(resolution = quality) {
     if (!layout || lost) return;
     // Render only the square around the mark. The orbit and copy are DOM layers.
-    const side = Math.max(1, Math.min(1400, Math.round(layout.side * Math.min(2, Math.max(1.25, devicePixelRatio)) * quality)));
+    const ratio = Math.min(2, Math.max(1.6, devicePixelRatio));
+    const side = Math.max(1, Math.min(1400, Math.round(layout.side * ratio * resolution)));
     if (canvas.width !== side) canvas.width = canvas.height = side;
     const e = clamp(unfold.x);
-    const size = layout.base * grow.x * (.88 + .14 * smooth(e));
-    const scale = side / layout.side;
+    const size = layout.base * grow.x * (.78 + .09 * smooth(e));
     matrix();
 
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -561,53 +343,21 @@ void main() {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LESS);
 
-    const shared = ({ uniforms }) => {
-      gl.uniform3fv(uniforms.uMetal, palette.now.metal);
-      gl.uniform3fv(uniforms.uKey, palette.now.key);
-      gl.uniform3fv(uniforms.uFill, palette.now.fill);
-      gl.uniform3fv(uniforms.uRim, palette.now.rim);
-      gl.uniform3fv(uniforms.uHorizon, palette.now.horizon);
-      gl.uniformMatrix3fv(uniforms.uRot, false, rotation);
-      gl.uniform1f(uniforms.uDist, DIST);
-      gl.uniform1f(uniforms.uScale, size * scale);
-      gl.uniform2f(uniforms.uCenter, side / 2, side / 2);
-      gl.uniform2f(uniforms.uSize, canvas.width, canvas.height);
-      gl.uniform1f(uniforms.uTime, yaw.x);
-    };
-
-    gl.disable(gl.BLEND);
-    gl.depthMask(true);
     gl.useProgram(bandProgram.handle);
-    shared(bandProgram);
-    gl.uniform1f(bandProgram.uniforms.uE, e);
-    gl.uniform1f(bandProgram.uniforms.uWave, wave);
-    gl.uniform1f(bandProgram.uniforms.uBandScale, 1);
-    gl.uniform1f(bandProgram.uniforms.uTilt, 0);
+    const { uniforms } = bandProgram;
+    gl.uniform3fv(uniforms.uMetal, palette.now.metal);
+    gl.uniform3fv(uniforms.uKey, palette.now.key);
+    gl.uniform3fv(uniforms.uFill, palette.now.fill);
+    gl.uniform3fv(uniforms.uRim, palette.now.rim);
+    gl.uniform3fv(uniforms.uHorizon, palette.now.horizon);
+    gl.uniformMatrix3fv(uniforms.uRot, false, rotation);
+    gl.uniform1f(uniforms.uDist, DIST);
+    gl.uniform1f(uniforms.uScale, 2 * size / layout.side);
+    gl.uniform1f(uniforms.uTime, yaw.x);
+    gl.uniform1f(uniforms.uE, e);
+    gl.uniform1f(uniforms.uWave, wave);
     gl.bindVertexArray(bandVao);
     gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
-    // A second, smaller ribbon turns inside the first one once the mark has unfolded.
-    const inner = smooth(clamp((e - .35) / .5));
-    if (inner > .01) {
-      gl.uniform1f(bandProgram.uniforms.uBandScale, .5 + .3 * inner);
-      gl.uniform1f(bandProgram.uniforms.uTilt, .62 + Math.sin(yaw.x) * .06);
-      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
-    }
-
-    // The solid mark does not fade: it is drawn into the ribbon, shrinking to nothing as the band unfolds.
-    const shrink = 1 - smooth(clamp(e / .32));
-    if (shrink > .02) {
-      gl.useProgram(solidProgram.handle);
-      shared(solidProgram);
-      gl.uniform1f(solidProgram.uniforms.uAlpha, 1);
-      gl.uniform1f(solidProgram.uniforms.uShrink, shrink);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, maskTexture);
-      gl.uniform1i(solidProgram.uniforms.uMask, 0);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.bindVertexArray(solidVao);
-      gl.drawArrays(gl.TRIANGLES, 0, solidCount);
-    }
     gl.bindVertexArray(null);
   }
 
@@ -618,8 +368,8 @@ void main() {
     last = time;
     const steps = Math.ceil(dt * 120) || 1;
     for (let i = 0; i < steps; i++) step(dt / steps);
+    if (settled()) { last = 0; jump(); return; }
     draw();
-    if (settled()) { last = 0; return; }
     // A GPU that cannot hold 40 fps gets a smaller canvas instead of a stuttering scene.
     slowFrames = dt < .025 ? Math.max(0, slowFrames - 1) : slowFrames + 1;
     if (layout.side > 410 && slowFrames > 24 && quality > .55) { quality = Math.max(.55, quality * .82); slowFrames = 0; }
@@ -627,16 +377,16 @@ void main() {
   }
 
   function schedule() {
-    if (!frame && !lost && motion.matches && visible && !document.hidden && !gone) frame = requestAnimationFrame(tick);
+    if (layout && !frame && !lost && motion.matches && visible && !document.hidden && !gone) frame = requestAnimationFrame(tick);
   }
 
   function jump() {
-    // Without motion the mark simply follows the scroll position.
+    // At rest, even a slow GPU can draw the exact scroll pose at full resolution.
+    pointer.x = pointer.tx; pointer.y = pointer.ty;
     aim();
     for (const channel of channels) { channel.x = channel.to; channel.v = 0; }
     wave = 0;
-    pointer.x = pointer.tx; pointer.y = pointer.ty;
-    draw();
+    draw(1);
   }
 
   function setLayout() {
