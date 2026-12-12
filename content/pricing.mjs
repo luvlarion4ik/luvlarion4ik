@@ -87,7 +87,7 @@ const modules = [
   ['web', 'Сайт компании с админкой', 'Company website with CMS', ['Страницы компании, формы и управление содержимым.', 'Company pages, forms and content management.']],
   ['shop', 'Интернет-магазин', 'Online store'],
   ['automation', 'Telegram- или MAX-бот', 'Telegram or MAX bot', ['Одна платформа, меню, один сценарий и уведомление менеджеру.', 'One platform, a menu, one workflow and manager alerts.']],
-  ['assistant', 'ИИ-ассистент', 'AI assistant', ['Одна база знаний и один канал.', 'One knowledge base and one channel.']],
+  ['assistant', 'ИИ-ассистент', 'AI assistant', ['Одна база знаний, один канал и передача заявки в CRM.', 'One knowledge base, one channel and CRM hand-off.']],
   ['mini', 'Мини-приложение', 'Mini app', ['Каталог до десяти позиций и форма заявки.', 'A catalogue of up to ten items and an enquiry form.']],
   ['platform', 'Веб-приложение, личный кабинет или CRM', 'Web app, client portal or custom CRM'],
   ['mobile', 'Мобильное приложение', 'Mobile app'],

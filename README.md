@@ -2,7 +2,7 @@
 
 Devlarion development studio · Ilia Larionov
 
-We design and build websites, apps and AI systems, then connect them to the CRM and other tools you already use.
+We build and redesign websites, create Telegram and MAX bots and connect AI assistants to your knowledge base and CRM.
 
 [View our work](https://devlarion.com/#work) · [Estimate a project](https://devlarion.com/#quiz) · [Discuss a project](https://t.me/LuvLarion4ik) · [Threads](https://www.threads.com/@luvlarion4ik) · [Русский](README.ru.md)
 

@@ -616,6 +616,7 @@ function formatShopPrice(rub) {
         status.textContent = typeof data.error === 'string' && data.error ? data.error : t.attemptFailed;
         return;
       }
+      document.dispatchEvent(new CustomEvent('bureau-goal', {detail: 'shop_enquiry_saved'}));
       let changed = false;
       await mutateBasket(() => {
         changed = Object.keys(state).length !== Object.keys(submitted).length

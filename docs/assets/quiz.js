@@ -31,9 +31,12 @@
 
   function applyOptionAvailability() {
     const ids = new Set(checked(services).map(input => input.value));
+    const starter = form.querySelector('[name="tier"]:checked').value === 'small';
     for (const option of options) {
+      // A basic CRM hand-off is included in the starter assistant.
       const eligible = option.dataset.eligible;
-      const available = (!eligible || tokens(eligible).some(id => ids.has(id)))
+      const available = (!eligible || tokens(eligible).some(id => ids.has(id)
+        && !(starter && id === 'assistant' && option.value === 'crm')))
         && !(option.value === 'design' && ids.has('design'));
       option.disabled = option.labels[0].hidden = !available;
       if (!available) option.checked = false;

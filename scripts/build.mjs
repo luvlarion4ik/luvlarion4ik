@@ -11,7 +11,7 @@ import { seoTeaser, seoRoutes, growthMapSeoMeta, renderGrowthMapSeoPage, growthM
 import { cases, products, contacts } from "../content/work.mjs";
 import { projectsCatalogId, projectsDescription, projectsTitle, renderProjects } from "../content/projects.mjs";
 import { renderOrientFlow } from "../content/orient-flow.mjs";
-import { estimator, serviceRate, starterPackages, renderQuiz, packageStartingPrice } from "../content/pricing.mjs";
+import { estimator, serviceRate, startingPrice, starterPackages, renderQuiz, packageStartingPrice } from "../content/pricing.mjs";
 import { offerPages, renderOfferPage, renderReadySolutions, solutionsMeta } from "../content/solutions.mjs";
 import { site, esc, formatStartingPrice, regionControl, renderCaseFilter, renderCaseDetails, renderCurators, renderProductDetails, renderReferral, renderLegal } from "../content/site.mjs";
 import { segments, topics, pageFAQ, renderSegmentPage, renderTopicPage } from "../content/segments.mjs";
@@ -22,7 +22,7 @@ import { auraCopy, auraCover, renderAuraCase } from "../content/aurawatch.mjs";
 import { auraExampleImages } from "../content/aurawatch-media.mjs";
 import { renderPortalPage, portalState } from "../content/portal.mjs";
 import { growthMapAssets, growthMapEnglishMessages, growthMapText, renderGrowthMapPage } from "../content/growth-map.mjs";
-import { validateSite } from "./validate-site.mjs";
+import { validateSite, validateSearchOutput } from "./validate-site.mjs";
 import { demoLanguageUrl, languageMenu, openGraphLocaleTags, localeAlternates, localeMessage, localeScript, localizeExampleImages, localizePage, publicLanguages, publicUrl, translatedLanguages } from "./site-languages.mjs";
 
 await validateSite(site);
@@ -52,7 +52,7 @@ const ribbonSheets = Object.fromEntries(["wide", "compact"].map(size => [
 ]));
 const versionedAssets = await Promise.all([
   "video/compute-loop.mp4", "video/compute-loop-sm.mp4", "video/compute-loop.jpg",
-  "studio-film.css", "studio-film.js", "films/web.mp4", "films/web.webp", "films/keys.mp4", "films/keys.webp", "films/chip.mp4", "films/chip.webp",
+  "offer-details.css", "studio-film.css", "studio-film.js", "films/chip-sm.mp4", "films/web-sm.mp4", "films/web.mp4", "films/web.webp", "films/keys.mp4", "films/keys.webp", "films/chip.mp4", "films/chip.webp",
   "theme.js", "start.js", "package-builder.js", "v2.js", "v3.js", "v2.css", "brand/fonts.css", "studio.js", "currency.js", "commercial.js", "devlarion-logo.js", "solutions.js", "quiz.js", "payback.js", "portal.js", "shop.js", "shop.css", "shop/copper.webp", "shop/copper.mp4", "viewer3d.js",
   "brand/favicon.ico", "brand/favicon.svg", "brand/favicon-32.png", "brand/favicon-48.png", "brand/apple-touch-icon.png",
   "brand/logo-horizontal-copper-light.svg", "brand/logo-horizontal-copper.svg", "brand/og-ru.png", "brand/og-en.png",
@@ -370,6 +370,11 @@ for(const lang of ["ru","en"]){
      </section>
      ${project.id === "orient-logic" ? renderOrientFlow(lang, asset) : ""}
      ${renderCaseDetails(lang,project)}${supportingShot}
+     <div class="actions">
+       ${link(offerPages["website/"][lang].title, home + "website/", "link", "case_website")}
+       ${project.id === "kitchens" ? link(offerPages["telegram-bot/"][lang].title, home + "telegram-bot/", "link", "case_bot") : ""}
+       ${project.id === "orient-logic" ? link(offerPages["ai-assistant/"][lang].title, home + "ai-assistant/", "link", "case_assistant") : ""}
+     </div>
      <a class="cd-next cd-next-preview" href="${home}${caseRoute(next)}">
        <div class="cd-next-image"><img src="${asset}${esc(next.gallery?.image ?? next.image)}" width="${next.size[0]}" height="${next.size[1]}" alt="" loading="lazy" decoding="async"></div>
        <div class="cd-next-copy"><small>${l("Следующий проект","Next project")}</small><strong>${esc(next.name)}</strong></div><i aria-hidden="true">↗</i>
@@ -535,7 +540,7 @@ for(const lang of ["ru","en"]){
  const noindex = noindexRoutes.has(route);
  const styleGroup = !route ? "home" : isProjects ? "projects" : isAura ? "aurawatch" : caseProject || route === "links/" ? "case" :
    route === "why-website/" ? "picker" : route === "cabinet/" ? "portal" : "common";
- const pageStyle = { "shop/": "shop.css", "compute/": "compute.css", "hardware/": "compute.css" }[route];
+ const pageStyle = { "website/": "offer-details.css", "telegram-bot/": "offer-details.css", "ai-assistant/": "offer-details.css", "shop/": "shop.css", "compute/": "compute.css", "hardware/": "compute.css" }[route];
  const routeStyles = pageStyle ? `<link rel="stylesheet" href="${asset}${pageStyle}">` : "";
  const mapAssets = isMap ? `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="${asset}growth-map/growth-map.css"><link rel="stylesheet" href="${asset}growth-map/gm-locations.css">${growthMapAssets.map(src => `<script defer src="${asset}${src}"></script>`).join("")}` : "";
  const description = isProjects ? projectsDescription(lang) : isMap ? growthMapText(lang, "meta.description")
@@ -575,6 +580,18 @@ for(const lang of ["ru","en"]){
      },
    ];
  })() : [];
+ const service = offerPages[route];
+ if (service) {
+   const price = startingPrice(service.service, service.tier, site.pricing);
+   audienceSchema.push({
+     "@type": "Service", "@id": dest + "#service", name: offer.title, description, url: dest,
+     provider: {"@id": organizationId},
+     ...(price === null ? {} : {offers: {
+       "@type": "Offer", url: dest,
+       priceSpecification: {"@type": "PriceSpecification", minPrice: price, priceCurrency: "RUB"}
+     }})
+   });
+ }
  const websiteId = home + "#website";
  const app = isAura
    ? {"@type": "SoftwareApplication", name: "AuraWatch", url: dest, operatingSystem: "iOS, watchOS"}
@@ -584,7 +601,7 @@ for(const lang of ["ru","en"]){
  const webpage = {
    "@type": "WebPage", "@id": dest + "#webpage", url: dest, name: title, description,
    inLanguage: lang, isPartOf: {"@id": websiteId},
-   ...(app ? {mainEntity: app} : {})
+   ...(app ? {mainEntity: app} : service ? {mainEntity: {"@id": dest + "#service"}} : {})
  };
  const breadcrumb = route && !audience ? [{
    "@type": "BreadcrumbList", itemListElement: [
@@ -592,7 +609,7 @@ for(const lang of ["ru","en"]){
      {"@type": "ListItem", position: 2, name: title.replace(/ — .*$/, ""), item: dest}
    ]
  }] : [];
- const faq = !route ? t.faqs : seoRoutes.includes(route) ? growthMapSeoFaq(lang, route) : [];
+ const faq = !route ? t.faqs : seoRoutes.includes(route) ? growthMapSeoFaq(lang, route) : service?.[lang].faq ?? [];
  const productsSchema = route === "start/" ? startPlans.filter(plan => plan.price).map(plan => ({
    "@type": "Product", name: id.brand + " · " + plan[lang].name, description: plan[lang].items.join(". "),
    brand: {"@type": "Brand", name: id.brand},
@@ -679,6 +696,11 @@ for (const [locale, label] of Object.entries(workIndexLabels)) {
   files[`dist/${folder}/work/index.html`] = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} — Devlarion</title><link rel="canonical" href="${target}"><meta name="robots" content="noindex, follow"><meta http-equiv="refresh" content="0;url=${target}"></head><body><main><h1><a href="${target}">${label}</a></h1></main></body></html>`;
 }
 
+// Only material, reviewed edits. Omit unknown dates, including on generated-only changes.
+const lastModified = new Map(
+  ["", ...seoRoutes, ...cases.ru.map(caseRoute), "website/", "ai-assistant/", "telegram-bot/", "scenarios/", "business/",
+    "private-ai/", "compute/", "hardware/", "vision/", "bundle/"].map(route => [route, "2026-12-12"])
+);
 for (const lang of ["ru", "en"]) {
   const indexable = routes.filter(route => !noindexRoutes.has(route));
   const sitemapLanguages = lang === "en" ? ["en", ...translatedLanguages] : ["ru"];
@@ -686,7 +708,8 @@ for (const lang of ["ru", "en"]) {
     const alternates = localeAlternates(bases, route).map(([code, href]) =>
       `<xhtml:link rel="alternate" hreflang="${code}" href="${esc(href)}"/>`
     ).join("");
-    return `<url><loc>${esc(publicUrl(bases, locale, route))}</loc>${alternates}</url>`;
+    const date = lastModified.get(route);
+    return `<url><loc>${esc(publicUrl(bases, locale, route))}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}${alternates}</url>`;
   })).join("");
   files[`dist/${lang}/sitemap.xml`] = '<?xml version="1.0" encoding="UTF-8"?>' +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${links}</urlset>`;
@@ -699,47 +722,57 @@ const llmsServices = [
   ["Интернет-магазин", "Online shop", "business/", ["shop","small"]],
   ["Telegram- или MAX-бот", "Telegram or MAX bot", "telegram-bot/", ["automation","small"]],
   ["Мини-приложение с каталогом", "Catalogue mini app", "telegram-bot/", ["mini","small"]],
-  ["ИИ-ассистент", "AI assistant", "ai-assistant/", ["assistant","small"]],
+  ["ИИ-ассистент для заявок с передачей в CRM", "AI assistant with CRM handoff", "ai-assistant/", ["assistant","small"]],
+  ["Рост — сайт, ИИ-ассистент, CRM и личный кабинет", "Growth — website, AI assistant, CRM and client portal", "business/#package-growth", "growth"],
   ["Пилот мультиагентной системы", "Multi-agent pilot", "enterprise/", ["agents","medium"]],
   ["SEO-оптимизация", "SEO", "seo/", ["seo","small"]],
   ["GEO-аудит", "GEO audit", "geo/", ["geo","small"]],
   ["Сопровождение", "Support", "support/", ["support","small"]],
 ];
-const llmsPrices = llmsServices.map(([ru,en,route,reference]) => {
-  const price = packageStartingPrice(reference, site.pricing);
-  const quote = price === null ? "по смете / on request" : "от " + formatStartingPrice(price, "ru") + (route==="support/"?" / мес.":"");
-  return `- [${ru} / ${en}](${url("ru",route)}): ${quote}`;
-}).join("\n");
-const llmsPages = pages => pages.map(page => `- [${page.ru.label}](${url("ru",page.route)}) · [${page.en.label}](${url("en",page.route)})`).join("\n");
-const llms = `# Devlarion
+function llmsPrices(lang) {
+  const ru = lang === "ru";
+  const start = startPlans.find(plan => plan.id === "start");
+  const first = `- [${ru ? "Сайт и Telegram-бот" : "Website and Telegram bot"}](${url(lang, "start/")}) — ${formatStartingPrice(start.price, lang)}`;
+  const services = llmsServices.map(([name, english, route, reference]) => {
+    const price = packageStartingPrice(reference, site.pricing);
+    const quote = price === null ? (ru ? "по смете" : "on request")
+      : (ru ? "от " : "from ") + formatStartingPrice(price, lang)
+        + (route === "support/" ? (ru ? " / мес." : " / month") : "");
+    return `- [${ru ? name : english}](${url(lang, route)}) — ${quote}`;
+  });
+  return [first, ...services].join("\n");
+}
+for (const lang of ["ru", "en"]) {
+  const pick = (ru, en) => lang === "ru" ? ru : en;
+  const links = [...segments, ...topics, ...enterprisePages].map(page =>
+    `- [${page[lang].label}](${url(lang, page.route)})`
+  );
+  files[`dist/${lang}/llms.txt`] = `# Devlarion
 
-> Студия разработки Ильи Ларионова. Сайты, боты, мини-приложения, ИИ и интеграции, SEO, GEO и сопровождение.
-> Ilia Larionov’s development studio builds websites, bots, mini apps, AI tools and integrations and offers SEO, GEO and ongoing support.
+> ${pick("Студия разработки Ильи Ларионова. Сайты и редизайн, боты для Telegram и MAX, внедрение ИИ и интеграции с CRM.", "Ilia Larionov’s development studio. Websites and redesigns, Telegram and MAX bots, AI implementation and CRM integrations. Prices in euros are approximate.")}
 
-## Услуги и стартовые цены / Services and starting prices
+## ${pick("Услуги и стартовые цены", "Services and starting prices")}
 
-${llmsPrices}
+${llmsPrices(lang)}
 
-## Для кого / Who we work with
+## ${pick("Проекты и инструменты", "Projects and tools")}
 
-${llmsPages(segments)}
+- [Orient Logic](${url(lang, "work/orient-logic/")})
+- [Kitchen Showroom](${url(lang, "work/kitchens/")})
+- [${pick("Карта роста", "Growth Map")}](${url(lang, "growth-map/")})
 
-## Рост / Growth
+## ${pick("Направления", "Capabilities")}
 
-${llmsPages(topics)}
+${links.join("\n")}
 
-## Контакты / Contact
+## ${pick("Контакты и подробности", "Contact and details")}
 
+- [Devlarion](${url(lang)})
 - [Telegram](${id.telegram})
 - [Threads](${id.threads})
-- [Сайт](${url("ru")}) · [Website](${url("en")})
-
-## Подробно / In depth
-
-- [llms-full.txt](${url("ru","llms-full.txt")}): цены, этапы работы и вопросы одним файлом / prices, process and FAQ in one file
+- [llms-full.txt](${url(lang, "llms-full.txt")})
 `;
-
-for(const lang of ["ru","en"]) files["dist/"+lang+"/llms.txt"] = llms;
+}
 for(const lang of ["ru","en"]) files["dist/"+lang+"/dla7c3e91f4b2d485a9c06e1b7d3f58a24.txt"] = "dla7c3e91f4b2d485a9c06e1b7d3f58a24";
 const llmsFull = lang => {
   const tt = copy[lang], ru = lang === "ru";
@@ -751,6 +784,10 @@ ${ru ? "Devlarion — студия разработки Ильи Ларионо�
 ## ${ru ? "Главное предложение" : "Core offer"}
 
 ${plans}
+
+## ${ru ? "Услуги и стартовые цены" : "Services and starting prices"}
+
+${llmsPrices(lang)}
 
 ## ${ru ? "Как проходит работа" : "How the work goes"}
 
@@ -773,6 +810,15 @@ ${tt.faqs.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}
 };
 for(const lang of ["ru","en"]) files["dist/"+lang+"/llms-full.txt"] = llmsFull(lang);
 
+// Keep ownership challenges on their verified production hosts only.
+if (bases.en === "https://devlarion.com/") {
+  files["dist/en/googlea47f7769cb7bc426.html"] = "google-site-verification: googlea47f7769cb7bc426.html";
+  files["dist/en/yandex_ceb0dee5ebc21a60.html"] = `<html>
+    <head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head>
+    <body>Verification: ceb0dee5ebc21a60</body>
+</html>
+`;
+}
 if (bases.ru === "https://devlarion.ru/") {
   files["dist/ru/yandex_f3f4cfac969a4d65.html"] = `<html>
     <head>
@@ -782,6 +828,7 @@ if (bases.ru === "https://devlarion.ru/") {
 </html>
 `;
 }
+if (!collectionPath && process.argv.includes("--check")) validateSearchOutput(files, bases);
 for(const [path,raw] of Object.entries(files)){
  // Arrows like ↗ have an emoji form on iOS and Android; U+FE0E keeps them as plain text glyphs.
  const textArrows = value => value.replace(/([↗↘↖↙↔↕⬆⬇➡⬅])(?!\uFE0E)/gu, "$1\uFE0E");

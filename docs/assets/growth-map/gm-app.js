@@ -37,8 +37,11 @@
   const portalLink = find('[data-gm-portal]');
   const pdfDialog = find('[data-gm-pdf-dialog]');
   const pdfStatus = find('[data-gm-pdf-status]');
-  const pdfSave = find('[data-gm-pdf-save]');
-  const pdfLabel = find('[data-gm-pdf-label]');
+  const pdfSave = document.createElement('a');
+  pdfSave.className = 'button';
+  pdfSave.dataset.gmPdfSave = '';
+  pdfSave.append(find('[data-gm-pdf-template]').content.cloneNode(true));
+  const pdfLabel = pdfSave.querySelector('[data-gm-pdf-label]');
   const pdfFormats = find('[data-gm-pdf-formats]');
   const fileLimit = 400000;
   const sessionGoals = new Set();
@@ -860,7 +863,7 @@
     clearTimeout(pdfTimer);
     const previous = pdfSave.getAttribute('href');
     pdfSave.removeAttribute('href');
-    pdfSave.hidden = true;
+    pdfSave.remove();
     if (previous) setTimeout(() => URL.revokeObjectURL(previous), 5000);
   }
 
@@ -929,7 +932,7 @@
       pdfSave.href = URL.createObjectURL(blob);
       pdfSave.download = filename;
       pdfLabel.textContent = label;
-      pdfSave.hidden = false;
+      pdfDialog.append(pdfSave);
       pdfStatus.textContent = '';
     } catch {
       if (current()) pdfStatus.textContent = t('pdf.error');

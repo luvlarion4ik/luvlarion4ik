@@ -2,6 +2,7 @@
 // Правила: не обещаем «сертификат соответствия 152-ФЗ», смоделированные кейсы помечаем,
 // цены железа — по запросу (поставка под заказ через партнёров).
 import { renderStudioFilm } from './studio-film.mjs';
+import { offerPages } from './solutions.mjs';
 import { esc } from './site.mjs';
 import { renderGrowthMapServiceButton } from './growth-map.mjs';
 import { packageStartingPrice, startingPrice } from './pricing.mjs';
@@ -81,8 +82,9 @@ function steps(items) {
 function links(lang, ctx, routes) {
   return `<div class="audience-related audience-cross">${routes.map(route => {
     const page = enterprisePages.find(p => p.route === route) ?? segmentPages.find(p => p.route === route);
-    const label = page ? page[lang].label : route;
-    const text = page ? page[lang].card : '';
+    const offer = offerPages[route]?.[lang];
+    const label = page ? page[lang].label : offer?.title ?? route;
+    const text = page ? page[lang].card : offer?.description ?? '';
     return `<a href="${ctx.home}${route}"><strong>${esc(label)} <span aria-hidden="true">→</span></strong><span>${esc(text)}</span></a>`;
   }).join('')}</div>`;
 }
@@ -712,15 +714,17 @@ export function renderServiceMenu(lang, home, label, icons, currentRoute) {
 function serviceMetadata(lang, overrides) {
   const landing = startingPrice('landing', 'small', overrides);
   const website = startingPrice('web', 'small', overrides);
+  const assistant = startingPrice('assistant', 'small', overrides);
+  const bot = startingPrice('automation', 'small', overrides);
   const withTerm = (rubles, ru, en) => priceMarkup(lang, rubles) + ' · ' + pick(lang, ru, en);
   const monthly = rubles => priceMarkup(lang, rubles, pick(lang, '/мес.', '/month'));
   return {
-    'self-employed/': withTerm(20000, '5–7 дней', '5–7 days'),
+    'self-employed/': landing === null ? undefined : withTerm(landing, '5–7 дней', '5–7 days'),
     'business/': website === null ? undefined : withTerm(website, '2–6 недель', '2–6 weeks'),
     'enterprise/': pick(lang, 'пилот ', 'pilot ') + priceMarkup(lang, 220000),
-    'website/': withTerm(landing, 'от 1 недели', '1+ week'),
-    'telegram-bot/': withTerm(20000, '5–7 дней', '5–7 days'),
-    'ai-assistant/': withTerm(55000, '2–4 недели', '2–4 weeks'),
+    'website/': landing === null ? undefined : withTerm(landing, 'от 1 недели', '1+ week'),
+    'telegram-bot/': bot === null ? undefined : withTerm(bot, '5–7 дней', '5–7 days'),
+    'ai-assistant/': assistant === null ? undefined : withTerm(assistant, '2–4 недели', '2–4 weeks'),
     'private-ai/': priceMarkup(lang, 30000),
     'documents/': withTerm(50000, '1–6 недель', '1–6 weeks'),
     'vision/': withTerm(150000, '4–10 недель', '4–10 weeks'),
@@ -785,9 +789,9 @@ function atlasCards(lang, ctx, list, label) {
     <p class="atlas-term">${esc(term)}</p><div class="package-action"><a class="btn" href="${telegramLink(lang, ctx, label, t)}">${pick(lang, 'Обсудить', 'Discuss')}</a></div></article>`).join('')}</div>`;
 }
 function scenarioCards(lang, ctx, list, withReal = false) {
-  const real = withReal ? ctx.work.map(w => ({ t: w.name, d: w.result, ind: w.type, tech: (w.stackTags || []), href: ctx.home + 'work/' + w.id + '/', real: true })) : [];
+  const real = withReal ? ctx.work.map(w => ({ t: w.name, d: w.result, ind: w.type, tech: (w.stackTags || []), href: ctx.home + 'work/' + w.id + '/', real: w.status !== 'demo', demo: w.status === 'demo' })) : [];
   const items = [...real, ...list.map(([t, d, ind, tech, href]) => ({ t, d, ind, tech, href: ctx.home + href }))];
-  return `<div class="scn-grid">${items.map(x => `<a class="scn" href="${x.href}" data-ind="${esc(x.ind)}" data-tech="${esc(x.tech.join('|'))}"><small class="scn-kind${x.real ? ' is-real' : ''}">${x.real ? pick(lang, 'Проект студии', 'Studio project') : pick(lang, 'Типовой сценарий', 'Typical scenario')}</small><strong>${esc(x.t)}</strong><span>${esc(x.d)}</span><em>${esc(x.ind)}${x.tech.length ? ' · ' + esc(x.tech.join(', ')) : ''}</em></a>`).join('')}</div>`;
+  return `<div class="scn-grid">${items.map(x => `<a class="scn" href="${x.href}" data-ind="${esc(x.ind)}" data-tech="${esc(x.tech.join('|'))}"><small class="scn-kind${x.real ? ' is-real' : ''}">${x.demo ? pick(lang, 'Демонстрация', 'Demo project') : x.real ? pick(lang, 'Проект студии', 'Studio project') : pick(lang, 'Типовой сценарий', 'Typical scenario')}</small><strong>${esc(x.t)}</strong><span>${esc(x.d)}</span><em>${esc(x.ind)}${x.tech.length ? ' · ' + esc(x.tech.join(', ')) : ''}</em></a>`).join('')}</div>`;
 }
 
 // ---------- Рендеры ----------
@@ -803,6 +807,7 @@ export function renderEnterprisePage(lang, route, ctx) {
       ${renderFines(lang)}
       ${section(c.tiersTitle, cards(lang, ctx, c.tiers, { label, cls: 'tiers' }))}
       ${section(c.proofTitle, steps(c.proof), 'audience-flow')}
+      <p class="wrap audience-note-line">${pick(lang, 'Для пилота подготовьте документы с разными правами доступа. Проверьте два запроса к одному файлу от сотрудника с доступом и без него. В ответе второго не должно быть ни текста, ни названия закрытого файла.', 'For a pilot, test the same document with two accounts. The account without permission should see neither the contents nor the file name.')} <a class="underlined" href="${ctx.home}compute/#memory-calculator">${pick(lang, 'Подобрать память под модель', 'Estimate model memory')}</a></p>
       <section class="section wrap audience-section evidence"><h2>${esc(c.evidence.title)}</h2><div class="evidence-card"><div class="evidence-top"><strong>${pick(lang, 'Отчёт об обработке', 'Processing report')}</strong><small>${pick(lang, 'Образец', 'Sample')}</small></div><dl>${c.evidence.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div><p class="audience-note-line">${esc(c.evidence.note)}</p></section>
       ${section(c.servicesTitle, cards(lang, ctx, c.services, { label }))}
       <aside class="wrap audience-note"><p>${esc(c.legal)}</p></aside>
@@ -813,6 +818,7 @@ export function renderEnterprisePage(lang, route, ctx) {
       ${close(lang, p, ctx, c.closeTitle, c.closeText)}`;
   } else if (route === 'hardware/') {
     body = `${hardwareOptions(lang, c)}
+      <p class="wrap audience-note-line">${pick(lang, 'Цены в каталоге ориентировочные. Для сметы укажите модель, число одновременных запросов и место установки. Наличие, комплектацию, гарантию и стоимость доставки уточняем у поставщика.', 'Catalogue prices are indicative. Tell us the model, concurrent requests and installation location. We confirm availability, configuration, warranty and shipping costs with the supplier.')} <a class="underlined" href="${ctx.home}compute/#buy-or-rent">${pick(lang, 'Сравнить покупку и аренду', 'Compare buying and renting')}</a></p>
       ${hardwareCatalogue(lang, ctx, c)}
       ${section(c.includedTitle, grid(c.included), 'audience-loss')}
       ${trustStrip(lang)}
@@ -824,6 +830,7 @@ export function renderEnterprisePage(lang, route, ctx) {
     body = `${computeChoices(lang, ctx, c)}
       ${calculator(lang, ctx)}
       ${capacityComparison(c)}
+      <p class="wrap audience-note-line">${pick(lang, 'Пример для одной конфигурации. Четыре часа работы в день × 22 дня дают 88 часов аренды в месяц. Умножьте тариф на 88 и добавьте хранение и трафик. Для покупки разделите цену сервера на срок использования в месяцах и прибавьте расходы на размещение, электричество и поддержку.', 'Example for the same configuration. Four hours a day for 22 days means 88 rental hours per month. Multiply the hourly rate by 88 and add storage and traffic. For a purchase, divide the server price by its useful life in months, then add hosting, electricity and support.')}</p>
       ${computeViewer(lang, ctx)}
       ${section(c.fairTitle, grid(c.fair), 'audience-loss')}
       ${trustStrip(lang)}
@@ -861,6 +868,7 @@ export function renderEnterprisePage(lang, route, ctx) {
     body = `${trustStrip(lang)}
       ${section(pick(lang, 'Услуги, цены и сроки', 'Services, prices and timing'), atlasCards(lang, ctx, c.atlas, c.label))}
       ${acc ? `<section class="section wrap audience-section accuracy" aria-labelledby="model-accuracy"><h2 id="model-accuracy"><strong class="acc-num">${esc(acc[0])}</strong><span>${esc(acc[1])}</span></h2><p>${esc(acc[2])}</p></section>` : ''}
+      ${route === 'vision/' ? `<p class="wrap audience-note-line">${pick(lang, 'Пример проверки на производстве. Отложите записи с разных смен для приёмки. На них отдельно посчитайте пропущенные дефекты и ложные остановки линии. Согласуйте допустимое число ошибок каждого типа до начала пилота.', 'Production test example. Reserve footage from different shifts for acceptance testing. Count missed defects and false line stops separately. Agree on a limit for each error type before the pilot.')}</p>` : ''}
       ${related.length ? section(pick(lang, 'Типовые сценарии', 'Typical scenarios'), scenarioCards(lang, ctx, related)) : ''}
       ${renderCapacity(lang, p, ctx)}
       ${renderFAQ(lang, p, ctx)}
@@ -875,6 +883,7 @@ export function renderEnterprisePage(lang, route, ctx) {
         ${scenarioCards(lang, ctx, all, true)}
         <p class="shop-none" data-scn-none hidden>${pick(lang, 'По этим фильтрам ничего не найдено. Измените отрасль или технологию.', 'No matches. Try changing the industry or technology.')}</p>
       </section>
+      ${section(pick(lang, 'С чего начать проект', 'Where to start'), links(lang, ctx, ['website/', 'telegram-bot/', 'ai-assistant/']), 'audience-next')}
       ${renderFAQ(lang, p, ctx)}
       ${leadForm(lang)}`;
   } else if (route === 'shop/') {

@@ -237,3 +237,33 @@ export async function validateSite(value) {
   check(referral.cap >= Math.max(8, referral.percent) && referral.cap <= 100, 'referral.cap',
     'лимит должен покрывать реферальную скидку и комбо до 8% и не превышать 100%');
 }
+
+// Validate the in-memory output as well as tracked files in the CI --check build.
+export function validateSearchOutput(files, bases) {
+  const seen = new Set();
+  for (const host of ['ru', 'en']) {
+    const dir = 'dist/' + host + '/';
+    const map = files[dir + 'sitemap.xml'];
+    const entries = [...map.matchAll(/<url><loc>([^<]+)<\/loc>(.*?)<\/url>/g)];
+    if (!entries.length) throw Error('Empty sitemap for ' + host);
+    for (const [, location, entry] of entries) {
+      if (!location.startsWith(bases[host]) || seen.has(location)) throw Error('Unexpected sitemap URL ' + location);
+      seen.add(location);
+      const html = files[dir + location.slice(bases[host].length) + 'index.html'];
+      if (!html?.includes('rel="canonical" href="' + location + '"') || /name="robots" content="noindex/.test(html)) {
+        throw Error('Missing or noncanonical page in sitemap ' + location);
+      }
+      const alternates = [...entry.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)];
+      if (new Set(alternates.map(([, code]) => code)).size !== 6) throw Error('Incomplete language set ' + location);
+      for (const [, code, href] of alternates) {
+        if (!html.includes('rel="alternate" hreflang="' + code + '" href="' + href + '"')) {
+          throw Error('Inconsistent ' + code + ' alternate on ' + location);
+        }
+      }
+      const nodes = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)?.[1] ?? 'null');
+      if (!nodes?.['@graph']?.some(n => n['@type'] === 'WebPage' && n.url === location)) {
+        throw Error('Missing page identity ' + location);
+      }
+    }
+  }
+}

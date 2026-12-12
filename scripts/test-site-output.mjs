@@ -364,3 +364,51 @@ test('utility pages stay out of search and both homepages resolve the original O
     assert.equal(site.inLanguage, lang);
   }
 });
+
+test('search metadata describes the same services, cases and prices as the public pages', async () => {
+  for (const [locale, base] of siteLanguages) {
+    const lang = locale === 'ru' ? 'ru' : 'en';
+    const prefix = new URL(base).pathname;
+    for (const route of ['website', 'telegram-bot', 'ai-assistant', 'fintech', 'edtech']) {
+      const page = await html(lang, join(prefix, route, 'index.html'));
+      const nodes = JSON.parse(page.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1])['@graph'];
+      const service = nodes.find(node => node['@type'] === 'Service');
+      assert.equal(service?.url, base + '/' + route + '/');
+      assert.equal(service.name, page.match(/<h1>(.*?)<\/h1>/s)[1].replaceAll('&amp;', '&'));
+      assert(nodes.some(node => node['@id'] === service.provider['@id']));
+      const price = { website: 20000, 'telegram-bot': 20000, 'ai-assistant': 55000 }[route];
+      if (price) {
+        assert.equal(service.offers.priceSpecification.minPrice, price);
+        assert.equal(service.offers.priceSpecification.priceCurrency, 'RUB');
+        assert.match(page, /offer-details\.css\?v=[a-f0-9]+/);
+      }
+    }
+    const scenarios = await html(lang, join(prefix, 'scenarios/index.html'));
+    for (const route of ['website/', 'telegram-bot/', 'ai-assistant/']) {
+      assert(scenarios.split('<main')[1].split('</main>')[0].includes('href="' + base + '/' + route + '"'), route);
+    }
+    const growth = await html(lang, join(prefix, 'growth-map/index.html'));
+    assert.doesNotMatch(growth, /<a\b[^>]*data-gm-pdf-save/);
+    const shop = await html(lang, join(prefix, 'shop/index.html'));
+    assert(shop.indexOf('<h2') < shop.indexOf('<h3'));
+  }
+});
+
+test('each host publishes its own service references and only dated content changes in sitemaps', async () => {
+  for (const [lang, domain] of domains) {
+    const sitemap = await html(lang, 'sitemap.xml');
+    assert(sitemap.includes('<loc>' + domain + '/website/</loc><lastmod>2026-12-12</lastmod>'));
+    assert(!sitemap.includes('<loc>' + domain + '/licenses/</loc><lastmod>'));
+    for (const path of ['llms.txt', 'llms-full.txt']) {
+      const body = await html(lang, path);
+      for (const route of ['website/', 'telegram-bot/', 'ai-assistant/', 'business/#package-growth', 'start/']) {
+        assert(body.includes(domain + '/' + route), path + ' · ' + route);
+      }
+      assert(!body.includes(lang === 'ru' ? en + '/' : ru + '/'));
+      if (lang === 'ru') {
+        assert.match(body, /55\s000\s₽/);
+        assert.match(body, /120\s000\s₽/);
+      } else assert.match(body, /€/);
+    }
+  }
+});

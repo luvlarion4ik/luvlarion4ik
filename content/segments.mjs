@@ -75,7 +75,7 @@ export const segments = [
       ],
       faq: [
         ['Работаете с юрлицами и НДС?', 'Работаем по договору с ИП, закрывающие документы предоставляем. Детали оплаты согласуем до старта.'],
-        ['Подключитесь к нашей CRM / 1С?', 'Да. Подключение готовой CRM — {crm} к стоимости проекта. Интеграции с 1С и нестандартными API оцениваем после изучения документации.'],
+        ['Подключитесь к нашей CRM / 1С?', 'Передача заявок из ассистента в совместимую CRM уже входит в его цену. Для проектов без такой передачи подключение готовой CRM стоит {crm}. Интеграции с 1С и нестандартными API оценим по документации.'],
         ['Можно начать с малого?', 'Да. Запускаем один сценарий, проверяем результат и расширяем по этапам.'],
         ['Кто будет поддерживать сайт?', 'Два месяца исправляем недочёты бесплатно. Дальше можно оформить {support}.'],
       ],
@@ -95,7 +95,7 @@ export const segments = [
       ],
       faq: [
         ['Do you work with companies, and how do you handle VAT?', 'We contract as a sole trader and provide the completion documents. Payment details are agreed before work begins.'],
-        ['Can you connect to our CRM or 1C?', 'Yes. An integration with an existing CRM adds {crm} to the project cost. We quote for 1C and custom API integrations after reviewing their documentation.'],
+        ['Can you connect to our CRM or 1C?', 'The assistant includes sending enquiries to a compatible CRM. For projects without this feature, CRM integration costs {crm}. We quote 1C and custom APIs after reviewing the documentation.'],
         ['Can we start small?', 'Yes. We launch one workflow, check how it performs and expand in stages.'],
         ['Who will maintain the website?', 'We fix issues for two months at no charge. You can then subscribe to a {support}.'],
       ],
@@ -661,7 +661,9 @@ function renderBundlePage(lang, ctx) {
   const compare = `<div class="bundle-table" role="table"><div role="row" class="bundle-row bundle-head">${c.compareHead.map(cell => `<span role="columnheader">${esc(cell)}</span>`).join('')}</div>${c.compare.map(row =>
     `<div role="row" class="bundle-row">${row.map((cell, i) => `<span role="${i ? 'cell' : 'rowheader'}"${i ? ` data-label="${esc(c.compareHead[i])}"` : ''}>${esc(cell)}</span>`).join('')}</div>`).join('')}</div>`;
   const plans = `<div class="service-grid audience-packages bundle-plans">${c.plans.map(([title, text, services, tier]) =>
-    `<article><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="package-action">${estimateLink(lang, ctx.home, services.split(' '), tier, pick(lang, 'Рассчитать «' + title + '»', 'Estimate “' + title + '”'))}</div></article>`).join('')}</div><p class="audience-note-line">${esc(c.discountNote)}</p>`;
+    `<article><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="package-action">${services === 'growth'
+      ? `<a class="button" href="${ctx.home}business/#package-growth">${pick(lang, 'Состав пакета', 'See package details')}</a>`
+      : estimateLink(lang, ctx.home, services.split(' '), tier, pick(lang, 'Рассчитать «' + title + '»', 'Estimate “' + title + '”'))}</div></article>`).join('')}</div><p class="audience-note-line">${esc(c.discountNote)}</p>`;
   return `<article class="audience-page">
     ${hero(lang, page, ctx)}
     ${trustStrip(lang)}

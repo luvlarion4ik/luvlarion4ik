@@ -1,5 +1,6 @@
 import { renderStudioFilm } from './studio-film.mjs';
-import { startingPrice } from './pricing.mjs';
+import { packageStartingPrice, startingPrice } from './pricing.mjs';
+import { packageBasePrice } from './studio-offers.mjs';
 import { formatStartingPrice } from './site.mjs';
 import { quote } from './start.mjs';
 
@@ -112,7 +113,7 @@ const companySolutions = [
   },
   {
     id: 'automation', icon: 'bot', service: 'automation', tier: 'small',
-    example: ['Kitchen Showroom', 'https://luvlarion4ik.github.io/kuhni/'],
+    example: ['Kitchen Showroom', 'work/kitchens/'],
     ru: {
       title: 'Боты, ИИ-консультанты и телефония',
       task: 'Принимать заявки, записывать клиентов или отвечать на типовые вопросы в чатах и по телефону.',
@@ -186,7 +187,7 @@ const companySolutions = [
 
 const primaryOffers = [
   {
-    icon: 'ai', services: 'assistant', options: 'crm', tier: 'medium', route: 'ai-assistant/',
+    icon: 'ai', services: 'assistant', tier: 'small', route: 'ai-assistant/',
     ru: ['ИИ-ассистент для заявок', 'Отвечает на типовые вопросы и передаёт заявки в CRM.'],
     en: ['AI enquiry assistant', 'Answers common questions and passes enquiries to your CRM.'],
   },
@@ -206,7 +207,7 @@ const bundles = [
   { services: 'landing automation', tier: 'small',
     ru: ['Старт', 'Сайт, бот для заявок и базовая аналитика.'],
     en: ['Start', 'Website, enquiry bot and basic analytics.'] },
-  { services: 'web assistant platform', tier: 'medium',
+  { route: 'business/#package-growth',
     ru: ['Рост', 'Сайт, ИИ-ассистент, CRM и личный кабинет клиента.'],
     en: ['Growth', 'Website, AI assistant, CRM and customer portal.'] },
   { services: 'design web mobile automation support', tier: 'large',
@@ -357,7 +358,7 @@ function offerCard(offer, lang, icons, titleLevel) {
     <${titleLevel}>${title}</${titleLevel}>
     <p>${description}</p>
     <div class="offer-actions">
-      ${estimateLink(pick(lang, 'Рассчитать', 'Estimate'), offer.services, offer.tier, offer.options)}
+      ${offer.services ? estimateLink(pick(lang, 'Рассчитать', 'Estimate'), offer.services, offer.tier, offer.options) : ''}
       ${offer.route ? `<a class="link" href="${offer.route}">${pick(lang, 'Подробнее', 'Learn more')}</a>` : ''}
     </div>
   </article>`;
@@ -601,11 +602,11 @@ export const offerPages = {
     },
   },
   'ai-assistant/': {
-    service: 'assistant', tier: 'medium', option: 'crm', example: ['Orient Logic', 'work/orient-logic/'],
+    service: 'assistant', tier: 'small', goal: 'offer_assistant',
     ru: {
       title: 'ИИ-ассистент для сайта и заявок',
       description: 'Ассистент отвечает по вашей базе знаний, уточняет запрос и передаёт заявку с контекстом в CRM.',
-      process: 'Подключаем сайт или мессенджер, готовим ответы на распространённые вопросы и проверяем на примерах, когда диалог должен перейти к сотруднику.',
+      process: 'Например, покупатель просит рассчитать доставку, а в базе нет тарифа для его города. Ассистент уточняет адрес и вес заказа, передаёт вопрос менеджеру и сохраняет контекст в CRM. Перед запуском проверяем такие ситуации на ваших примерах.',
       faq: [
         ['Какие данные нужны для запуска?', 'Описание услуг, действующие ответы на частые вопросы и правила передачи заявки менеджеру.'],
         ['Можно подключить нашу CRM?', 'Да, если ваша CRM поддерживает нужный обмен данными. До работ согласуем поля заявки, доступы и обработку повторных обращений.'],
@@ -614,7 +615,7 @@ export const offerPages = {
     en: {
       title: 'AI assistant for website enquiries',
       description: 'An assistant answers from your knowledge base, clarifies requests and sends enquiries with context to your CRM.',
-      process: 'We connect a website or messenger, prepare answers to common questions and test when the assistant should hand a conversation over to a team member.',
+      process: 'Suppose a customer asks for a delivery quote and their town has no listed rate. The assistant asks for the address and order weight, then sends the question and context to a manager via CRM. We test cases like this with your examples before launch.',
       faq: [
         ['What information is needed to get started?', 'A list of services, existing FAQ answers and rules for routing enquiries to staff.'],
         ['Can you connect our CRM?', 'Yes, when your CRM supports the required exchange. We agree on enquiry fields, access and handling of duplicate requests before work begins.'],
@@ -622,7 +623,7 @@ export const offerPages = {
     },
   },
   'telegram-bot/': {
-    service: 'automation', tier: 'small', example: ['Kitchen Showroom', 'https://luvlarion4ik.github.io/kuhni/'],
+    service: 'automation', tier: 'small', goal: 'offer_bot', example: ['Kitchen Showroom', 'work/kitchens/'],
     ru: {
       title: 'Боты для Telegram и MAX',
       description: 'Бот помогает принять заявку, забронировать время, показать каталог или оформить заказ в мессенджере.',
@@ -643,11 +644,11 @@ export const offerPages = {
     },
   },
   'website/': {
-    service: 'landing', tier: 'small', example: ['Orient Logic', 'work/orient-logic/'],
+    service: 'landing', tier: 'small', goal: 'offer_website', example: ['Orient Logic', 'work/orient-logic/'],
     ru: {
-      title: 'Разработка и редизайн сайтов',
-      description: 'Разрабатываем лендинги, каталоги и сайты компаний. Подключаем формы заявок, аналитику и редактор контента.',
-      process: 'Выбираем структуру, готовим прототип и согласуем дизайн. Настраиваем формы, подключаем домен и передаём инструкцию. При редизайне планируем перенос контента и адресов страниц.',
+      title: 'Разработка и редизайн сайтов для бизнеса',
+      description: 'Сравните сайт с Telegram-ботом и лендинг на заказ. При редизайне спланируем перенос контента, старых ссылок и форм заявок.',
+      process: 'Согласуем структуру и прототип. После утверждения дизайна проверим страницу на телефоне и компьютере, подключим домен и передадим инструкцию. Если адрес услуги меняется, например с /old/ на /service/, посетитель по старой ссылке попадёт сразу на новую страницу.',
       faq: [
         ['Что входит в стартовую цену?', 'Одна адаптивная страница до пяти блоков, одна форма заявки и передача обращения в один канал.'],
         ['Можно ли подключить каталог, CRM или оплату?', 'Да. Состав страниц, интеграции и доступы уточняем на разборе задачи и оцениваем отдельно.'],
@@ -656,7 +657,7 @@ export const offerPages = {
     en: {
       title: 'Website development and redesign',
       description: 'Launch or update a website with enquiry forms, analytics and content editing.',
-      process: 'We agree on the site structure, prototype key pages and design the interface. We set up forms, connect your domain and provide a handover guide. Redesigns include planning for existing content and URLs.',
+      process: 'We agree on a prototype, test the design on mobile and desktop, connect your domain and hand over a guide. If a service moves from /old/ to /service/, visitors following the old link reach the new page directly.',
       faq: [
         ['What is included at the starting price?', 'One responsive page with up to five sections, an enquiry form and routing to one channel.'],
         ['Can you add a catalogue, CRM or payments?', 'Yes. We review the required pages, integrations and access and quote that work separately.'],
@@ -665,8 +666,69 @@ export const offerPages = {
   },
 };
 
+function renderOfferChoices(lang, service, home, estimate, price) {
+  const t = (ru, en) => pick(lang, ru, en);
+  const redesign = `${home}?service=design&tier=medium#quiz`;
+  const start = `${home}start/`;
+  const kitchen = `${home}work/kitchens/`;
+  const growth = `${home}business/#package-growth`;
+  let heading, rows;
+  if (service === 'landing') {
+    heading = t('Какой сайт вам нужен?', 'Which website fits your needs?');
+    rows = [
+      [t('Готовый сайт и Telegram-бот', 'Ready-made site and Telegram bot'),
+        t('Выберите дизайн и пришлите тексты и фото. Соберём страницу до пяти блоков и настроим уведомления о заявках в Telegram. Срок — 1–3 дня.',
+          'Choose a design and send your copy and photos. We set up a page with up to five sections and Telegram alerts for enquiries in 1–3 days.'),
+        start, t('Выбрать дизайн', 'Choose a design'), 'offer_website_start', packageBasePrice, true],
+      [t('Лендинг на заказ', 'Custom landing page'),
+        t('Спроектируем страницу под вашу услугу. В базовую смету входят до пяти блоков, одна форма и один канал для заявок. Срок — от недели.',
+          'We design the page around your service. The base quote covers up to five sections, one form and one enquiry channel. Allow at least a week.'),
+        estimate, t('Рассчитать лендинг', 'Estimate a landing page'), 'offer_website_custom', price],
+      [t('Редизайн сайта', 'Website redesign'),
+        t('Сначала изучим действующий сайт. Сохраним нужные адреса, для изменённых составим карту 301-редиректов. Перед запуском проверим переходы и отправку форм.',
+          'We review the current site, keep useful URLs and map 301 redirects for the rest. We test links and form submissions before launch.'),
+        redesign, t('Оценить редизайн', 'Estimate a redesign'), 'offer_website_migration'],
+    ];
+  } else if (service === 'assistant') {
+    heading = t('Подключить ассистента или собрать систему?', 'An assistant or a complete system?');
+    rows = [
+      [t('Ассистент для заявок', 'Enquiry assistant'),
+        t('Один канал и одна база знаний. Ассистент уточняет детали и передаёт их в вашу CRM. Проверим совместимость до старта. Срок — 2–4 недели.',
+          'One channel and one knowledge base. The assistant collects details and sends them to your CRM. We check compatibility first. Allow 2–4 weeks.'),
+        estimate, t('Рассчитать ассистента', 'Estimate an assistant'), 'offer_assistant_standalone', price],
+      [t('Пакет «Рост»', 'Growth bundle'),
+        t('Если вы запускаете продажи с нуля, объединим сайт, ассистента, CRM и личный кабинет. Срок зависит от числа страниц, ролей и интеграций.',
+          'Starting from scratch? We connect a website, assistant, CRM and client portal. Timing depends on the pages, roles and integrations.'),
+        growth, t('Состав пакета', 'See package details'), 'offer_assistant_growth', packageStartingPrice('growth')],
+    ];
+  } else if (service === 'automation') {
+    heading = t('Что будет делать бот?', 'What should the bot do?');
+    rows = [
+      [t('Запись на услугу', 'Book an appointment'),
+        t('Клиент выбирает услугу, предлагает время и оставляет контакт. Менеджер получает заявку и подтверждает запись. На один сценарий в Telegram или MAX ориентируйтесь на 5–7 дней.',
+          'The client picks a service, suggests a time and shares contact details. A team member confirms the booking. Allow 5–7 days for one workflow in Telegram or MAX.'),
+        estimate, t('Рассчитать бота', 'Estimate a bot'), 'offer_bot_booking', price],
+      [t('Подбор товара в MAX', 'Choose a product in MAX'),
+        t('В проекте для мебельного салона продавец получает выбранную кухню, фото и расчёт в одной заявке. Каталог и визуализацию оцениваем отдельно.',
+          'In our showroom project the sales team receives the kitchen selection, photo and estimate in one enquiry. We quote catalogues and visualisations separately.'),
+        kitchen, t('Посмотреть путь заявки', 'Follow the enquiry'), 'offer_bot_showroom'],
+    ];
+  } else return '';
+
+  return `<section class="offer-choices">
+    <h2>${heading}</h2>
+    ${rows.map(([title, detail, href, action, goal, rub, fixed]) => `<article>
+      <div><h3>${title}</h3>${fixed
+        ? `<p class="solution-scope" data-region-price-row><span data-region-price="${rub}">${formatStartingPrice(rub, lang)}</span></p>`
+        : startingPriceLine(lang, rub)}</div>
+      <p>${detail}</p>
+      <a class="link" href="${markup(href)}" data-goal="${goal}">${action} <span aria-hidden="true">→</span></a>
+    </article>`).join('')}
+  </section>`;
+}
+
 export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset = '/assets/') {
-  const { service, tier, option, example } = offerPages[route];
+  const { service, tier, option, example, goal } = offerPages[route];
   const { title, description, features, process, faq } = offerPages[route][lang];
   const price = startingPrice(service, tier, pricingOverrides);
   const estimate = new URL(home);
@@ -685,12 +747,13 @@ export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset 
     ${startingPriceLine(lang, price)}
     ${price == null ? '' : '<p data-region-note hidden></p>'}
     <div class="actions">
-      <a class="button" href="${markup(estimate)}">${contactLabel}</a>
-      ${service === 'landing' ? `<a class="link" href="${markup(home)}?service=design&amp;tier=medium#quiz">${pick(lang, 'Рассчитать редизайн', 'Estimate a redesign')}</a>` : ''}
-      ${example ? `<a class="link offer-example" href="${markup(new URL(example[1], home))}">${pick(lang, 'Пример', 'Example')} · ${example[0]}</a>` : ''}
+      <a class="button" href="${markup(estimate)}"${goal ? ` data-goal="${goal}_quote"` : ''}>${contactLabel}</a>
+      ${service === 'landing' ? `<a class="link" href="${markup(home)}?service=design&amp;tier=medium#quiz" data-goal="offer_website_redesign">${pick(lang, 'Рассчитать редизайн', 'Estimate a redesign')}</a>` : ''}
+      ${example ? `<a class="link offer-example" href="${markup(new URL(example[1], home))}" data-goal="${goal}_case">${pick(lang, 'Пример', 'Example')} · ${example[0]}</a>` : ''}
     </div>`;
   return `<div class="wrap sub offer-page">
     ${film ? `<div class="offer-intro"><div>${intro}</div>${film}</div>` : intro}
+    ${renderOfferChoices(lang, service, home, estimate, price)}
     ${features ? `<h2>${pick(lang, 'Что разрабатываем', 'What we build')}</h2>
       <dl>${features.map(([name, detail]) => `<dt>${name}</dt><dd>${detail}</dd>`).join('')}</dl>` : ''}
     <h2>${pick(lang, 'Как проходит работа', 'How we work')}</h2>

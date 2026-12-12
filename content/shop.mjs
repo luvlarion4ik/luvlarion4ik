@@ -504,7 +504,7 @@ export function renderShop(lang, ctx) {
         </div>
         <button class="ghost" type="button" data-reset-catalog>${pick(lang, 'Сбросить фильтры', 'Reset filters')}</button>
       </div>
-    <section class="shop-section" data-section="hw" aria-label="${pick(lang, 'Оборудование', 'Hardware')}">${hwGroups}</section>
+    <section class="shop-section" data-section="hw" aria-labelledby="shop-hardware-heading"><h2 class="sr-only" id="shop-hardware-heading">${pick(lang, 'Оборудование', 'Hardware')}</h2>${hwGroups}</section>
     <section class="shop-section" data-section="svc"><div class="shop-section-head"><h2>${pick(lang, 'Разработка и сопровождение', 'Development and support')}</h2></div>${svcGroups}</section>
     <div class="shop-none" data-none hidden>
       <p role="status"></p>

@@ -191,7 +191,7 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
           </label>`).join('')}
         </fieldset>
         <p class="gm-pdf-status" role="status" data-gm-pdf-status></p>
-        <a class="button" data-gm-pdf-save hidden download>${gi('download')}<span data-gm-pdf-label>${t('pdf.download')}</span></a>
+        <template data-gm-pdf-template><span>${gi('download')}</span><span data-gm-pdf-label>${t('pdf.download')}</span></template>
       </dialog>
       <dialog class="gm-dialog gm-share-dialog" data-gm-share-dialog aria-labelledby="gm-share-title">
         <form method="dialog"><button type="submit" class="gm-dialog-close" aria-label="${t('tb.close')}">×</button></form>

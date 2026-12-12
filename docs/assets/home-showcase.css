@@ -146,7 +146,8 @@ html:not(.js) .studio-cover-window { min-height:11rem; background:url(brand/mark
   .studio-cover-credit strong, .studio-cover-credit span { font-size: .86rem; }
 }
 @media (prefers-reduced-motion: no-preference) and (min-height: 620px) {
-  [data-studio-scroll-ready] { --studio-frame: calc(100svh - var(--studio-top) - var(--inset)); }
+  /* Match the first frame before the deferred scroll driver measures the header. */
+  .js .studio-cover { --studio-frame: calc(100svh - var(--studio-top) - var(--inset)); }
   [data-studio-scroll-ready]:not([data-studio-static])::after { content: ""; display: block; height: clamp(62rem, 170svh, 124rem); }
   [data-studio-scroll-ready]:not([data-studio-static]) .studio-cover-panel { position: sticky; top: var(--studio-top); }
 }

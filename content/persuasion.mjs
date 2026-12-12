@@ -405,7 +405,7 @@ export const bundle = {
     plansTitle: 'С чего начать',
     plans: [
       ['Старт', 'Сайт, бот для заявок и базовая аналитика.', 'landing automation', 'small'],
-      ['Рост', 'Сайт, ИИ-ассистент, CRM и личный кабинет клиента.', 'web assistant platform', 'medium'],
+      ['Рост', 'Сайт, ИИ-ассистент, CRM и личный кабинет клиента.', 'growth'],
       ['Под ключ', 'Дизайн, сайт, приложение, боты и сопровождение.', 'design web mobile automation support', 'large'],
     ],
     discountNote: 'Скидку за объём калькулятор учитывает сам. Итоговую цену и состав фиксируем в договоре до старта.',
@@ -449,7 +449,7 @@ export const bundle = {
     plansTitle: 'Where to start',
     plans: [
       ['Start', 'Website, enquiry bot and basic analytics.', 'landing automation', 'small'],
-      ['Growth', 'Website, AI assistant, CRM and customer portal.', 'web assistant platform', 'medium'],
+      ['Growth', 'Website, AI assistant, CRM and customer portal.', 'growth'],
       ['End to end', 'Design, website, app, bots and support.', 'design web mobile automation support', 'large'],
     ],
     discountNote: 'The calculator applies the volume discount itself. We fix the final price and scope in the contract before starting.',

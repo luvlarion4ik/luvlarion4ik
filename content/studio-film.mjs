@@ -18,7 +18,7 @@ export function renderStudioFilm(lang, route, asset) {
   if (!film) return '';
   const overview = route === 'compute/';
   const src = `${asset}${overview ? 'video' : 'films'}/${film.id}`;
-  const compact = overview ? ` data-compact-src="${src}-sm.mp4"` : '';
+  const compact = overview || ['web', 'chip'].includes(film.id) ? ` data-compact-src="${src}-sm.mp4"` : '';
   return `<div class="studio-film" data-studio-film>
     <video preload="none" data-src="${src}.mp4"${compact} poster="${src}.${overview ? 'jpg' : 'webp'}"
       width="${overview ? 1280 : 1104}" height="${overview ? 720 : 760}" muted playsinline loop aria-hidden="true"></video>

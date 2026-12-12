@@ -381,6 +381,14 @@
   color: var(--sub);
 }
 
+/* Keep the catalogue below the opening frame while the deferred script checks
+   whether the scene fits. Only the live scene adds the scrolling distance. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .project-scene:not([data-project-scene-live]) {
+    min-height: calc(100svh - var(--scene-header) - var(--inset));
+  }
+}
+
 [data-project-scene-live]::after {
   display: block;
   height: var(--scene-travel);

@@ -89,7 +89,7 @@ function renderScene(t, asset) {
     <div class="project-scene-stage">
       <picture class="project-scene-sky" aria-hidden="true">
         <source media="(max-width: 700px)" srcset="${sceneAsset('sky-small')}">
-        <img src="${sceneAsset('sky')}" width="1672" height="941" alt="" decoding="async">
+        <img src="${sceneAsset('sky')}" width="1672" height="941" alt="" fetchpriority="high" decoding="async">
       </picture>
       <svg class="project-scene-side-thread" aria-hidden="true" focusable="false" viewBox="0 0 1440 820" preserveAspectRatio="none">
         <path class="project-thread-side project-thread-wide" d="${sideThread}"/>
@@ -116,7 +116,7 @@ function renderScene(t, asset) {
             </svg>
             <span class="project-thread-glint" data-scene-glint></span>
             ${sceneObjects.map(([name, file, width, height, offset]) => `<div class="project-scene-object project-scene-${name}" data-scene-prop="${offset}">
-              <img src="${sceneAsset(file)}" width="${width}" height="${height}" alt="" decoding="async">
+              <img src="${sceneAsset(file)}" width="${width}" height="${height}" alt="" fetchpriority="low" decoding="async">
             </div>`).join('')}
             <div class="project-scene-macbook" data-scene-macbook>
               <img src="${sceneAsset('macbook')}" width="880" height="944" alt="" fetchpriority="high" decoding="async">

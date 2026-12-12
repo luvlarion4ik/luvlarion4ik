@@ -63,6 +63,11 @@ header .bar nav {gap:clamp(.65rem, 1.4vw, 1.5rem);flex-wrap:nowrap;font-size:.92
 header .bar nav a {color:var(--sub)}
 header .bar nav a:hover {color:var(--ink)}
 header .tools {gap:.35rem;font-size:.9rem;flex-shrink:0}
+/* Reserve space for the two controls until their deferred scripts enable them. */
+.js header .tools > :is(.region-control,.theme-picker)[hidden] {
+  display:block!important;
+  visibility:hidden;
+}
 header .tools>a:not(.button,.header-social) {font-weight:600;font-size:.82rem;padding:.4rem .55rem}
 :root header .button {padding:.55rem .95rem;min-height:2.75rem;font-size:.88rem;border-radius:999px}
 #theme{color:var(--ink)}#theme:hover,#theme[aria-expanded=true]{background:var(--surface)}

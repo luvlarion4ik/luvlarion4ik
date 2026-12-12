@@ -251,6 +251,10 @@
       });
       const result = await response.json();
       if (!response.ok || !result.id) throw new Error('order');
+      if (!attempt.reported) {
+        attempt.reported = true;
+        document.dispatchEvent(new CustomEvent('bureau-goal', {detail: 'start_order_created'}));
+      }
       reference.href = '#payment=' + encodeURIComponent(result.id);
       reference.textContent = t('Статус заказа {id}', 'Order status {id}').replace('{id}', () => result.id.slice(0, 8));
       reference.hidden = false;
