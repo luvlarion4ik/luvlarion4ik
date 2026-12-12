@@ -53,6 +53,7 @@ test('offer goals use an explicit, stable list without content or customer ident
   };
   for (const [route, actions] of Object.entries(expected)) {
     const html = renderOfferPage('ru', route, 'https://devlarion.ru/?client=example%40invalid.test');
-    assert.deepEqual([...html.matchAll(/data-goal="([^"]*)"/g)].map(match => match[1]), actions);
+    assert.deepEqual([...html.matchAll(/data-goal="([^"]*)"/g)].map(match => match[1]), [...actions, 'partnership_brief']);
+    assert.ok(html.includes('href="https://devlarion.ru/links/?project=partnership#brief"'));
   }
 });

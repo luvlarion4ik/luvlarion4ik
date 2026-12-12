@@ -1,3 +1,4 @@
+import { renderPartnership } from './studio-offers.mjs';
 import { renderStudioFilm } from './studio-film.mjs';
 import { esc, formatStartingPrice } from './site.mjs';
 import { pageArt } from './page-art.mjs';
@@ -612,6 +613,7 @@ export function renderSegmentPage(lang, route, ctx) {
     ${renderLoss(lang, route)}
     ${renderPackages(lang, page, ctx)}
     <aside class="wrap audience-note"><p>${payment}</p></aside>
+    <div class="wrap">${renderPartnership(lang, ctx.home)}</div>
     ${renderShifts(lang, route)}
     ${page.paybackPackages ? renderPayback(lang, page, ctx) : ''}
     ${renderCapacity(lang, page, ctx)}

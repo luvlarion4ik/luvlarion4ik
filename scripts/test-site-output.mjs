@@ -412,3 +412,24 @@ test('each host publishes its own service references and only dated content chan
     }
   }
 });
+
+test('profit sharing is an optional enquiry outside the prepaid packages in each locale', async () => {
+  for (const [locale, base] of siteLanguages) {
+    const lang = locale === 'ru' ? 'ru' : 'en';
+    const pageFor = route => html(lang, join(new URL(base).pathname, route, 'index.html'));
+    const form = await pageFor('links/');
+    assert.equal(form.match(/<option value="partnership">/g)?.length, 1, base);
+    assert.ok(form.includes('data-partnership-hint'));
+    for (const route of ['', 'services/', 'start/', 'self-employed/', 'business/', 'enterprise/', 'website/', 'telegram-bot/', 'ai-assistant/']) {
+      const page = await pageFor(route);
+      const blocks = [...page.matchAll(/<aside id="partnership"[^>]*>([\s\S]*?)<\/aside>/g)];
+      assert.equal(blocks.length, 1, base + '/' + route);
+      const block = blocks[0][1];
+      assert.ok(block.includes(base + '/links/?project=partnership#brief'), base + '/' + route);
+      assert.doesNotMatch(block, /data-region-price|\d+\s*%|data-studio-offer/);
+      if (locale === 'ru') assert.match(block, /за процент от прибыли[\s\S]*без предоплаты/i);
+      if (!domains.has(locale)) assert.doesNotMatch(block, /Profit sharing|Discuss a partnership|upfront payment/);
+    }
+    assert.ok(!(await pageFor('shop/')).includes('id="partnership"'));
+  }
+});

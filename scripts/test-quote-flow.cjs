@@ -76,9 +76,18 @@ async function exercise(browser, viewport) {
   assert.ok(await max.isChecked());
   await max.press('Space');
   assert.equal(new URL(await menu.getAttribute('href')).searchParams.has('addons'), false);
+  await page.locator('#partnership a').click();
+  const topic = page.locator('#contact-topic');
+  await topic.waitFor();
+  assert.equal(await topic.inputValue(), 'partnership');
+  const hint = page.locator('[data-partnership-hint]');
+  assert.ok(await hint.isVisible());
+  await topic.selectOption('custom');
+  assert.ok(await hint.isHidden());
+  assert.ok(await page.locator('[data-standard-hint]').isVisible());
   assert.deepEqual(errors, []);
   await page.close();
-  console.log('PASS', engine, base.origin, viewport.width, 'estimate navigation, validation, share, package handoff');
+  console.log('PASS', engine, base.origin, viewport.width, 'estimate navigation, validation, share, package handoff, partnership brief');
 }
 
 (async () => {

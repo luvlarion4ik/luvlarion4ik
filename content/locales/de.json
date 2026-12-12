@@ -4301,5 +4301,11 @@
   "Production test example. Reserve footage from different shifts for acceptance testing. Count missed defects and false line stops separately. Agree on a limit for each error type before the pilot.": "Beispiel aus der Produktion. Reservieren Sie Aufnahmen aus verschiedenen Schichten für die Abnahme. Zählen Sie übersehene Fehler und unnötige Bandstopps getrennt. Vereinbaren Sie vor dem Pilotprojekt Grenzwerte für beide Fehlerarten.",
   "Website development, bots and AI integration": "Webentwicklung, Bots und KI-Integration",
   "Website development, bots and AI integration — Devlarion": "Webentwicklung, Bots und KI-Integration — Devlarion",
-  "We build and redesign websites, create Telegram and MAX bots and connect AI assistants to your knowledge base and CRM.": "Wir entwickeln und überarbeiten Websites, erstellen Bots für Telegram und MAX und verbinden KI-Assistenten mit Ihrer Wissensdatenbank und Ihrem CRM."
+  "We build and redesign websites, create Telegram and MAX bots and connect AI assistants to your knowledge base and CRM.": "Wir entwickeln und überarbeiten Websites, erstellen Bots für Telegram und MAX und verbinden KI-Assistenten mit Ihrer Wissensdatenbank und Ihrem CRM.",
+  "Development for a share of profit": "Entwicklung gegen Gewinnbeteiligung",
+  "For selected projects, we can start without an upfront payment. Together we agree how to measure results, which costs to deduct, our share of the profit and how long payments will last.": "Bei ausgewählten Projekten können wir ohne Anzahlung starten. Gemeinsam legen wir fest, wie wir das Ergebnis messen, welche Kosten wir abziehen und welchen Gewinnanteil das Studio wie lange erhält.",
+  "For example, if a bot reminds shoppers about abandoned carts, our share can come solely from the profit on recovered orders.": "Erinnert etwa ein Bot Kunden an ihren Warenkorb, kann sich unser Anteil auf den Gewinn aus den zurückgewonnenen Bestellungen beschränken.",
+  "Discuss a partnership": "Partnerschaft besprechen",
+  "Which process would you improve and how would you measure success? An example without financial details is enough for now.": "Welchen Ablauf möchten Sie verbessern und woran würden Sie den Erfolg erkennen? Ein Beispiel ohne Finanzdaten genügt für den Anfang.",
+  "Profit sharing": "Gewinnbeteiligung"
 }

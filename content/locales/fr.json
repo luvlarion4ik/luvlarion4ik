@@ -4301,5 +4301,11 @@
   "Production test example. Reserve footage from different shifts for acceptance testing. Count missed defects and false line stops separately. Agree on a limit for each error type before the pilot.": "Exemple de test en production. Réservez des vidéos de plusieurs équipes pour la recette. Comptez séparément les défauts manqués et les arrêts de ligne injustifiés. Fixez un seuil pour chaque type d’erreur avant le pilote.",
   "Website development, bots and AI integration": "Développement web, bots et intégration de l’IA",
   "Website development, bots and AI integration — Devlarion": "Développement web, bots et intégration de l’IA — Devlarion",
-  "We build and redesign websites, create Telegram and MAX bots and connect AI assistants to your knowledge base and CRM.": "Nous créons et refondons des sites web, développons des bots Telegram et MAX et relions des assistants IA à votre base de connaissances et à votre CRM."
+  "We build and redesign websites, create Telegram and MAX bots and connect AI assistants to your knowledge base and CRM.": "Nous créons et refondons des sites web, développons des bots Telegram et MAX et relions des assistants IA à votre base de connaissances et à votre CRM.",
+  "Development for a share of profit": "Développement contre une part des bénéfices",
+  "For selected projects, we can start without an upfront payment. Together we agree how to measure results, which costs to deduct, our share of the profit and how long payments will last.": "Pour certains projets, nous pouvons démarrer sans acompte. Nous convenons ensemble de la manière de mesurer les résultats, des frais à déduire, de la part des bénéfices versée au studio et de la durée des versements.",
+  "For example, if a bot reminds shoppers about abandoned carts, our share can come solely from the profit on recovered orders.": "Par exemple, si un bot relance les clients qui ont abandonné leur panier, notre part peut se limiter aux bénéfices des commandes récupérées.",
+  "Discuss a partnership": "Discuter d’un partenariat",
+  "Which process would you improve and how would you measure success? An example without financial details is enough for now.": "Quel processus souhaitez-vous améliorer et comment mesureriez-vous le résultat ? Un exemple sans données financières suffit pour commencer.",
+  "Profit sharing": "Partage des bénéfices"
 }

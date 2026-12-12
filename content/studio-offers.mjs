@@ -63,6 +63,18 @@ export function studioOfferHref(offer, lang, home, tg) {
   return message.href;
 }
 
+export function renderPartnership(lang, home) {
+  const t = (ru, en) => lang === 'ru' ? ru : en;
+  return `<aside id="partnership" class="partnership" aria-labelledby="partnership-title">
+    <h3 id="partnership-title">${t("Разработка за процент от прибыли", "Development for a share of profit")}</h3>
+    <div>
+      <p>${t("Если результат можно измерить, мы готовы обсудить работу без предоплаты. Заранее договоримся, как считать прибыль, какие расходы учесть, какую долю получит студия и на какой срок.", "For selected projects, we can start without an upfront payment. Together we agree how to measure results, which costs to deduct, our share of the profit and how long payments will last.")}</p>
+      <p>${t("Например, бот напоминает покупателям о брошенных корзинах. Мы можем получать долю прибыли только с заказов, оплаченных после напоминания. Тогда нам выгодно улучшать бота и после запуска.", "For example, if a bot reminds shoppers about abandoned carts, our share can come solely from the profit on recovered orders.")}</p>
+    </div>
+    <a class="link" data-goal="partnership_brief" href="${esc(new URL('links/?project=partnership#brief', home).href)}">${t("Обсудить партнёрство", "Discuss a partnership")} <span aria-hidden="true">→</span></a>
+  </aside>`;
+}
+
 export function renderStudioOffers(lang, { home, tg, title, offers = studioOffers }) {
   const ru = lang === 'ru';
   const heading = title ?? (ru ? 'Пакеты Studio' : 'Studio packages');
@@ -83,5 +95,6 @@ export function renderStudioOffers(lang, { home, tg, title, offers = studioOffer
       }).join('')}
     </div>
     <a class="studio-offers-brief link" href="mailto:${esc(contacts.email)}">${ru ? 'Отправить техническое задание по почте' : 'Email your project brief'} <span aria-hidden="true">↗</span></a>
+    ${renderPartnership(lang, home)}
   </section>`;
 }

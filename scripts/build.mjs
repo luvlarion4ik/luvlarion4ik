@@ -406,6 +406,7 @@ for(const lang of ["ru","en"]){
    ["custom", l("Разработка на заказ", "Custom development")],
    ["enterprise", l("Корпоративный ИИ и интеграции", "Enterprise AI and integrations")],
    ["equipment", l("Оборудование и мощности", "Equipment and compute")],
+   ["partnership", l("Процент от прибыли", "Profit sharing")],
    ["other", l("Другая задача", "Something else")],
  ];
  const contactPage = `<div class="contact-page">
@@ -432,7 +433,10 @@ for(const lang of ["ru","en"]){
          <select id="contact-topic" name="topic">${briefTopics.map(([key, label]) => `<option value="${key}">${esc(label)}</option>`).join("")}</select>
          <label for="contact-brief">${l("Что должно измениться", "What do you want to change?")}</label>
          <textarea id="contact-brief" name="brief" rows="5" required minlength="12" maxlength="1200" aria-describedby="contact-hint"></textarea>
-         <p id="contact-hint">${l("Укажите, как устроен процесс сейчас и какой результат нужен.", "Describe how the process works today and the outcome you need.")}</p>
+         <p id="contact-hint" aria-live="polite">
+           <span data-standard-hint>${l("Укажите, как устроен процесс сейчас и какой результат нужен.", "Describe how the process works today and the outcome you need.")}</span>
+           <span data-partnership-hint hidden>${l("Какой процесс хотите улучшить и как оцените результат? Для начала достаточно примера без финансовых данных.", "Which process would you improve and how would you measure success? An example without financial details is enough for now.")}</span>
+         </p>
          <button class="button" type="submit" data-goal="project_brief">${l("Открыть черновик в Telegram", "Open draft in Telegram")}</button>
          <p>${l("Вы проверите текст перед отправкой.", "Review the message before sending it.")}</p>
        </form>
@@ -528,7 +532,7 @@ for(const lang of ["ru","en"]){
  const portfolioNavigationStyle = usesPortfolioMotion ? '<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>' : "";
  const portfolioAssets = [
    ...(route === "shop/" || hasStudioFilm(route) ? [`<link rel="stylesheet" href="${asset}studio-film.css">`, `<script defer src="${asset}studio-film.js"></script>`] : []),
-   ...(!route || route === "services/" || route === "start/" ? [`<link rel="stylesheet" href="${asset}studio-offers.css">`] : []),
+   ...(!route || route === "services/" || route === "start/" || segments.includes(audience) || offerPages[route]?.partnership ? [`<link rel="stylesheet" href="${asset}studio-offers.css">`] : []),
    ...(!route || route === "solutions/" ? [`<link rel="stylesheet" href="${asset}home-solutions.css">`] : []),
    ...(!route ? [`<script defer src="${asset}home-logo3d.js"></script>`, `<script defer src="${asset}home-showcase.js"></script>`, `<script defer src="${asset}home-orbit.js"></script>`, `<script defer src="${asset}home-case-reel.js"></script>`] : []),
    ...(caseProject ? [`<link rel="stylesheet" href="${asset}case-next.css">`] : []),
@@ -699,7 +703,7 @@ for (const [locale, label] of Object.entries(workIndexLabels)) {
 // Only material, reviewed edits. Omit unknown dates, including on generated-only changes.
 const lastModified = new Map(
   ["", ...seoRoutes, ...cases.ru.map(caseRoute), "website/", "ai-assistant/", "telegram-bot/", "scenarios/", "business/",
-    "private-ai/", "compute/", "hardware/", "vision/", "bundle/"].map(route => [route, "2026-12-12"])
+    "private-ai/", "compute/", "hardware/", "vision/", "bundle/", "services/", "start/", "self-employed/", "enterprise/", "links/"].map(route => [route, "2026-12-12"])
 );
 for (const lang of ["ru", "en"]) {
   const indexable = routes.filter(route => !noindexRoutes.has(route));

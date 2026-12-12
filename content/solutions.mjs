@@ -1,6 +1,6 @@
 import { renderStudioFilm } from './studio-film.mjs';
 import { packageStartingPrice, startingPrice } from './pricing.mjs';
-import { packageBasePrice } from './studio-offers.mjs';
+import { packageBasePrice, renderPartnership } from './studio-offers.mjs';
 import { formatStartingPrice } from './site.mjs';
 import { quote } from './start.mjs';
 
@@ -602,7 +602,7 @@ export const offerPages = {
     },
   },
   'ai-assistant/': {
-    service: 'assistant', tier: 'small', goal: 'offer_assistant',
+    service: 'assistant', tier: 'small', partnership: true, goal: 'offer_assistant',
     ru: {
       title: 'ИИ-ассистент для сайта и заявок',
       description: 'Ассистент отвечает по вашей базе знаний, уточняет запрос и передаёт заявку с контекстом в CRM.',
@@ -623,7 +623,7 @@ export const offerPages = {
     },
   },
   'telegram-bot/': {
-    service: 'automation', tier: 'small', goal: 'offer_bot', example: ['Kitchen Showroom', 'work/kitchens/'],
+    service: 'automation', tier: 'small', partnership: true, goal: 'offer_bot', example: ['Kitchen Showroom', 'work/kitchens/'],
     ru: {
       title: 'Боты для Telegram и MAX',
       description: 'Бот помогает принять заявку, забронировать время, показать каталог или оформить заказ в мессенджере.',
@@ -644,7 +644,7 @@ export const offerPages = {
     },
   },
   'website/': {
-    service: 'landing', tier: 'small', goal: 'offer_website', example: ['Orient Logic', 'work/orient-logic/'],
+    service: 'landing', tier: 'small', partnership: true, goal: 'offer_website', example: ['Orient Logic', 'work/orient-logic/'],
     ru: {
       title: 'Разработка и редизайн сайтов для бизнеса',
       description: 'Сравните сайт с Telegram-ботом и лендинг на заказ. При редизайне спланируем перенос контента, старых ссылок и форм заявок.',
@@ -754,6 +754,7 @@ export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset 
   return `<div class="wrap sub offer-page">
     ${film ? `<div class="offer-intro"><div>${intro}</div>${film}</div>` : intro}
     ${renderOfferChoices(lang, service, home, estimate, price)}
+    ${offerPages[route].partnership ? renderPartnership(lang, home) : ''}
     ${features ? `<h2>${pick(lang, 'Что разрабатываем', 'What we build')}</h2>
       <dl>${features.map(([name, detail]) => `<dt>${name}</dt><dd>${detail}</dd>`).join('')}</dl>` : ''}
     <h2>${pick(lang, 'Как проходит работа', 'How we work')}</h2>

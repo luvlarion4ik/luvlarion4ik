@@ -102,6 +102,14 @@
       const locale = document.documentElement.lang;
       const requestedTopic = new URLSearchParams(location.search).get('project');
       if ([...topic.options].some(option => option.value === requestedTopic)) topic.value = requestedTopic;
+      const updateHint = () => {
+        const partnership = topic.value === 'partnership';
+        for (const hint of form.querySelectorAll('[data-standard-hint], [data-partnership-hint]')) {
+          hint.hidden = hint.hasAttribute('data-partnership-hint') !== partnership;
+        }
+      };
+      topic.addEventListener('change', updateHint);
+      updateHint();
       form.hidden = false;
       brief.addEventListener('input', () => brief.setCustomValidity(''));
       form.addEventListener('submit', event => {

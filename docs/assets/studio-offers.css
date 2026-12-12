@@ -60,3 +60,37 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.partnership {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1rem clamp(1.75rem, 6vw, 6rem);
+  margin-block: clamp(1.75rem, 4vw, 3rem);
+  padding-block: clamp(1.5rem, 3vw, 2.5rem);
+  border-block: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+}
+.partnership h3 {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.5rem, 2.3vw, 2.25rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.partnership > div { grid-area: 1 / 2 / 3 / 3 }
+.partnership p { margin: 0; line-height: 1.55 }
+.partnership p + p { color: var(--sub); margin-top: .75rem }
+.partnership .link {
+  align-self: end;
+  justify-self: start;
+  display: inline-block;
+  max-width: 100%;
+  min-height: 44px;
+  padding-block: .6rem;
+  white-space: normal;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .partnership { grid-template-columns: minmax(0, 1fr) }
+  .partnership > div { grid-area: auto }
+}
