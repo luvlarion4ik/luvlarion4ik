@@ -132,6 +132,7 @@
       cancel.textContent = lang === 'en' ? fromEnglish('Continue without AI') : 'Продолжить без ИИ';
       const focus = document.activeElement;
       const wasInert = root.inert;
+      const resumeAssembly = canvas.pauseAssembly();
       let widget;
 
       function finish(token) {
@@ -140,6 +141,7 @@
         if (widget !== undefined) window.ddgcaptcha.remove(widget);
         overlay.remove();
         root.inert = wasInert;
+        resumeAssembly?.();
         if (focus instanceof HTMLElement && focus.isConnected) focus.focus({ preventScroll: true });
         resolve(token);
       }

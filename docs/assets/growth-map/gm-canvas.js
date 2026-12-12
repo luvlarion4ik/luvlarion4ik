@@ -77,7 +77,7 @@
     let volumeTransition;
     let appliedScale;
     let newBadgeTimeout;
-    let stopAssembly;
+    let stopAssembly, pauseAssembly;
 
     const legend = stage.parentElement?.querySelector('.gm-legend');
     const background = html('div', 'gm-bg');
@@ -479,13 +479,30 @@
       play(particlesLayer, fade, finish, 390);
 
       const listeners = new AbortController();
+      let paused = false;
+      pauseAssembly = () => {
+        paused = true;
+        for (const animation of animations) {
+          if (animation.playState === 'running') animation.pause();
+        }
+        return () => {
+          if (listeners.signal.aborted) return;
+          paused = false;
+          // Pausing takes a frame. Calling play on a card that finished
+          // within that frame would restart it from the beginning.
+          const active = animations.filter(animation => animation.currentTime < animation.effect.getComputedTiming().endTime);
+          if (!active.length) stopAssembly();
+          else for (const animation of active) animation.play();
+        };
+      };
       stopAssembly = () => {
         listeners.abort();
         for (const animation of animations) animation.cancel();
-        stopAssembly = null;
+        stopAssembly = pauseAssembly = null;
       };
+      const interrupt = () => { if (!paused) stopAssembly(); };
       for (const type of ['pointerdown', 'keydown', 'wheel']) {
-        document.addEventListener(type, stopAssembly, { capture: true, passive: true, signal: listeners.signal });
+        document.addEventListener(type, interrupt, { capture: true, passive: true, signal: listeners.signal });
       }
       animations.at(-1).onfinish = stopAssembly;
     }
@@ -1357,7 +1374,8 @@
     mobile.addEventListener('change', updateMotion);
 
     return {
-      render, fit, fitOverview: () => fit(false, true), zoomBy: factor => zoomTo(camera.scale * factor),
+      render, fit, pauseAssembly: () => pauseAssembly?.(),
+      fitOverview: () => fit(false, true), zoomBy: factor => zoomTo(camera.scale * factor),
       setVolume, setList, setSelected: id => selectNodes(id ? [id] : [], false),
       coordinates, connect, reconnect
     };

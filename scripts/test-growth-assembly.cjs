@@ -13,6 +13,10 @@ async function run(browser, width, interrupt) {
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.pathname.endsWith('/gm-ai/analyze')) {
+      if (interrupt === 'verification') {
+        await new Promise(resolve => setTimeout(resolve, 600));
+        return route.fulfill({ status: 403, json: { code: 'captcha_required', siteKey: 'offline' } });
+      }
       await held;
       return route.abort();
     }
@@ -39,7 +43,20 @@ async function run(browser, width, interrupt) {
     assert.ok(delays('gm-leak').length && steps.every(step => step.iterations === 1 && step.end <= 2400));
     const camera = () => stage.locator('.gm-world').evaluate(el => el.style.transform);
     const initial = await camera();
-    if (interrupt === 'keyboard') {
+    if (interrupt === 'verification') {
+      const dialog = first('.gm-captcha-overlay');
+      await dialog.waitFor();
+      const playing = state => stage.evaluate((el, state) => el.getAnimations({ subtree: true })
+        .some(a => a.id === 'gm-assembly' && a.playState === state), state);
+      assert.ok(await playing('paused'), 'Do not play the reveal behind the verification dialog');
+      const paused = await timings();
+      await page.waitForTimeout(2250);
+      assert.ok(await playing('paused'));
+      await dialog.locator('button').click();
+      await dialog.waitFor({ state: 'detached' });
+      assert.ok(await playing('running'), 'Resume the diagram after continuing without AI');
+      assert.ok((await timings()).length <= paused.length, 'Finished cards must not reappear');
+    } else if (interrupt === 'keyboard') {
       await page.keyboard.press('Tab');
     } else if (interrupt === 'reduce') {
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -49,7 +66,7 @@ async function run(browser, width, interrupt) {
       await stage.evaluate(el => { el.style.display = 'none'; });
     }
     await page.waitForFunction(() => !document.getAnimations().some(a => a.id === 'gm-assembly'), null,
-      { timeout: interrupt ? 600 : 2700 });
+      { timeout: interrupt && interrupt !== 'verification' ? 600 : 2700 });
     if (interrupt === 'hidden') {
       await stage.evaluate(el => { el.style.removeProperty('display'); });
       await stage.waitFor();
@@ -69,6 +86,7 @@ async function run(browser, width, interrupt) {
 (async () => {
   const browser = await playwright[process.env.BROWSER || 'chromium'].launch();
   try {
+    await run(browser, 1240, 'verification');
     await run(browser, 1240);
     await run(browser, 390, 'keyboard');
     await run(browser, 1240, 'pointer');
