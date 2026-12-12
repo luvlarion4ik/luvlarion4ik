@@ -43,13 +43,16 @@
   const pdfFormats = find('[data-gm-pdf-formats]');
   const fileLimit = 400000;
   const sessionGoals = new Set();
-  const localDemo = exampleFor(locale, 4);
-  const localDemoRate = localDemo && exchangeRates[localDemo.brief.currency]?.rate;
-  const demoBrief = localDemoRate > 0
-    ? { ...localDemo.brief, check: localDemo.brief.check / localDemoRate }
-    : { ...engine.parseText(t('auto.example4.text'), catalog, lang).brief, name: t('mode.demo.name') };
-  const demo = engine.buildAll(demoBrief, catalog);
-  const sample = engine.economy(demoBrief, demo.now, catalog);
+  function demoFor(id) {
+    const local = exampleFor(locale, id);
+    const rate = local && exchangeRates[local.brief.currency]?.rate;
+    const brief = rate > 0
+      ? { ...local.brief, check: local.brief.check / rate }
+      : { ...engine.parseText(t('auto.example' + id + '.text'), catalog, lang).brief, name: t('auto.example' + id + '.label') };
+    const now = { key: 'now', nodes: [], edges: [] };
+    return { id, brief, economy: engine.economy(brief, now, catalog) };
+  }
+  let demo = demoFor(4);
   const toolIcons = {
     undo: 'undo', redo: 'redo', layout: 'layout', fit: 'fit',
     minus: 'minus', plus: 'plus', '3d': 'cube', list: 'list',
@@ -179,10 +182,10 @@
       let { response, data } = await send();
       if (response.status === 403 && data?.code === 'captcha_required' && typeof data.siteKey === 'string' && data.siteKey) {
         const token = await captchaToken(data.siteKey, controller.signal);
-        if (!token) throw new Error('verification cancelled');
+        if (!token) throw new DOMException('Verification cancelled', 'AbortError');
         ({ response, data } = await send(token));
       }
-      if (!response.ok || !data) throw new Error('http ' + response.status);
+      if (!response.ok || !data) throw Object.assign(new Error('http ' + response.status), { status: response.status });
       return data;
     } finally {
       if (aiAbort === controller) aiAbort = null;
@@ -210,7 +213,8 @@
       if (category.niches.some(item => item.id === raw.niche)) out.niche = raw.niche;
     }
     if (lists.sources.has(raw.mainSource)) out.mainSource = raw.mainSource;
-    for (const key of ['check', 'leads']) if (Number.isFinite(raw[key]) && raw[key] > 0 && raw[key] < 1e9) out[key] = Math.round(raw[key]);
+    if (Number.isFinite(raw.check) && raw.check > 0 && raw.check <= 1e9) out.check = raw.check;
+    if (Number.isFinite(raw.leads) && raw.leads >= 0 && raw.leads <= 1e9) out.leads = Math.round(raw.leads);
     if (Number.isInteger(raw.revenueBand) && raw.revenueBand >= 0 && raw.revenueBand <= 4) out.revenueBand = raw.revenueBand;
     if (Number.isInteger(raw.repeatBand) && raw.repeatBand >= 0 && raw.repeatBand <= 2) out.repeatBand = raw.repeatBand;
     if (['solo', 'team', 'mid', 'large'].includes(raw.size)) out.size = raw.size;
@@ -393,11 +397,27 @@
     const html = panel.planHtml();
     if (html === lastPlan) return;
     const expanded = verdictBox.querySelector('details')?.open;
+    const retained = verdictBox.querySelector('[data-gm-retained]')?.value;
     const focused = verdictBox.contains(document.activeElement) && document.activeElement.dataset.gmVariant;
     verdictBox.innerHTML = lastPlan = html;
     if (expanded) verdictBox.querySelector('details').open = true;
+    const control = verdictBox.querySelector('[data-gm-retained]');
+    if (control && retained != null) {
+      control.value = retained;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     if (focused) verdictBox.querySelector('[data-gm-variant="' + focused + '"]')?.focus({ preventScroll: true });
   }
+
+  verdictBox.addEventListener('input', event => {
+    if (!event.target.matches('[data-gm-retained]') || !comparison) return;
+    const percent = event.target.valueAsNumber;
+    const box = event.target.closest('.gm-sensitivity');
+    box.querySelector('label').textContent = t('fast.saved', { n: percent });
+    box.querySelector('output').textContent = money(comparison.economies.now.leaking * percent / 100);
+    event.target.style.setProperty('--share', percent + '%');
+    event.target.setAttribute('aria-valuetext', percent + '%');
+  });
 
   function refreshPanel() {
     const variant = doc?.variants[doc.active];
@@ -405,7 +425,7 @@
       phase, brief: phase === 'map' ? doc.brief : draft, draft, detected, source, step, tab,
       variant, variants: doc?.variants, comparison, selected, readOnly: readOnly(),
       briefDirty: Boolean(doc && JSON.stringify(draft) !== JSON.stringify(editableBrief(doc.brief))),
-      example, shared, resumeName: displayName(pending), description, sample, parseFailed, aiFailed, ai: phase === 'map' ? doc?.ai : undefined,
+      example, shared, resumeName: displayName(pending), description, sample: demo.economy, sampleId: demo.id, sampleVisits: !!engine.profileFor(demo.brief), parseFailed, aiFailed, ai: phase === 'map' ? doc?.ai : undefined,
       aiOn, aiConsent, aiTextConsent, aiPending,
     });
     renderVerdict();
@@ -475,12 +495,14 @@
   function openMap(record, options = {}) {
     clearTimeout(economyTimer);
     doc = record;
-    aiFailed = Boolean(options.aiFailed);
+    aiFailed = options.aiFailed || false;
     setPanelCollapsed(false);
     example = !!options.example;
     shared = !!options.shared;
     source = record.source === 'ai' ? 'manual' : record.source;
     phase = 'map';
+    root.toggleAttribute('data-arrive', !!options.reveal && !reduced.matches);
+    if (root.hasAttribute('data-arrive')) setTimeout(() => root.removeAttribute('data-arrive'), 1800);
     step = 1;
     if (aiPending) {
       parseRequest++;
@@ -508,7 +530,7 @@
     if (!options.example && !options.shared) scheduleSave();
   }
 
-  const bringIntoView = () => find('.gm-workbench').scrollIntoView({ block: 'start', behavior: reduced.matches ? 'auto' : 'smooth' });
+  const bringIntoView = () => find('.gm-workbench').scrollIntoView({ block: 'start', behavior: 'instant' });
 
   function chooseMode(mode) {
     if (saveTimer) saveNow();
@@ -518,7 +540,17 @@
       aiPending = false;
     }
     parseFailed = false;
-    if (mode === 'restart' && !example) description = '';
+    if (mode === 'back' && doc) {
+      phase = 'map';
+      draft = editableBrief(doc.brief);
+      step = 1;
+      tab = 'compare';
+      render({ fit: true });
+      verdictBox.scrollIntoView({ block: 'start', behavior: 'instant' });
+      find('#gm-result-title')?.focus({ preventScroll: true });
+      return;
+    }
+    if (mode === 'restart' && !example) { description = ''; demo = demoFor(4); }
     notify('');
     if (mode === 'resume' && pending) {
       openMap(pending, { reveal: true });
@@ -528,7 +560,7 @@
     if (mode === 'example') {
       source = 'manual';
       goal('example');
-      openMap(createDoc(demoBrief, demo), { example: true, reveal: true });
+      openMap(createDoc(demo.brief), { example: true, reveal: true });
       return;
     }
     pending = doc = null;
@@ -566,6 +598,7 @@
     if (doc) {
       const previous = doc;
       generated.id = previous.id;
+      generated.active = previous.active;
       generated.createdAt = previous.createdAt;
       if (previous.saved) generated.saved = true;
       for (const key of variants) {
@@ -591,7 +624,9 @@
         applyAi(generated, result);
         finishScan(!generated.ai);
       })
-      .catch(() => { if (pending === generated) finishScan(true); });
+      .catch(error => {
+        if (pending === generated) finishScan(error.status === 429 ? 'limit' : error.message !== 'Verification cancelled');
+      });
   }
 
   function chooseVariant(key) {
@@ -1050,9 +1085,13 @@
   const toolbarHandlers = {
     'edit-inputs': () => {
       if (volume) toggleVolume(false);
-      step = comparison.economies.now.defaultsUsed.includes('check') ? 2 : 3;
-      openPanelTab('brief');
-      find('[data-gm-panel]').scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
+      setPanelCollapsed(false);
+      phase = 'brief';
+      step = 7;
+      tab = 'brief';
+      guide.hidden = true;
+      render();
+      find('.gm-workbench').scrollIntoView({ block: 'start', behavior: 'instant' });
     },
     undo: () => restoreHistory('undo'),
     redo: () => restoreHistory('redo'),
@@ -1123,7 +1162,14 @@
 
   const on = (event, handler) => document.addEventListener('gm:' + event, received => handler(received.detail ?? {}));
   on('mode', ({ mode }) => chooseMode(mode));
-  on('description', ({ text }) => { description = text; });
+  on('description', ({ text, exampleId }) => {
+    description = text;
+    if (exampleId) {
+      demo = demoFor(Number(exampleId));
+      refreshPanel();
+      find('[data-gm-p-example="' + demo.id + '"]')?.focus({ preventScroll: true });
+    }
+  });
   on('parse', async ({ text }) => {
     if (phase !== 'choose' || aiPending) return;
     const request = ++parseRequest;
@@ -1131,29 +1177,42 @@
     source = 'text';
     description = text;
     parseFailed = false;
-    const sample = [1, 2, 3, 4].map(id => exampleFor(locale, id))
-      .find(example => example && example.text === text?.trim());
+    const exampleId = [1, 2, 3, 4].find(id =>
+      (exampleFor(locale, id)?.text ?? t('auto.example' + id + '.text')) === text.trim());
+    const sample = exampleId && exampleFor(locale, exampleId);
     const parsed = sample
-      ? { brief: sample.brief, detected: Object.keys(sample.brief) }
+      ? { brief: { ...sample.brief }, detected: Object.keys(sample.brief) }
       : engine.parseText(text, catalog, lang);
-    if (!sample && aiOn && aiTextConsent) {
+    if (!exampleId && aiOn && aiTextConsent) {
       const submit = find('.gm-text-form button[type="submit"]');
       aiPending = true;
       submit.disabled = true;
       submit.textContent = t('auto.parsing');
       const form = submit.closest('form');
       form.setAttribute('aria-busy', 'true');
+      const skip = document.createElement('button');
+      skip.type = 'button';
+      skip.className = 'gm-text-button';
+      skip.textContent = t('fast.cancel');
+      skip.addEventListener('click', () => { skip.disabled = true; aiAbort?.abort(); });
+      submit.after(skip);
       for (const control of form.querySelectorAll('textarea,input,[data-gm-p-example]')) control.disabled = true;
       try {
-        const result = await aiCall('/parse', { lang, text: text.slice(0, 2000) }, 20000);
+        const result = await aiCall('/parse', { lang: locale, text: text.slice(0, 2000) }, 20000);
         if (request !== parseRequest) return;
         const extra = cleanAiBrief(result?.brief);
         if (!Object.keys(extra).length) parseFailed = true;
+        // The model can add context, but cannot overwrite explicit figures, including zero.
+        for (const key of ['check', 'leads', 'currency', 'marginPct', 'dropPct', 'closePct']) {
+          if (parsed.brief[key] != null) delete extra[key];
+        }
+        if (extra.category && extra.category !== parsed.brief.category && !extra.niche) delete parsed.brief.niche;
         parsed.brief = { ...parsed.brief, ...extra };
         parsed.detected = [...new Set([...parsed.detected, ...Object.keys(extra).filter(key => key !== 'currency')])];
         goal('ai_parse', true);
-      } catch {
-        if (request === parseRequest) parseFailed = true;
+      } catch (error) {
+        if (request === parseRequest) parseFailed = error.status === 429 ? 'limit' :
+          !skip.disabled && error.message !== 'Verification cancelled';
       } finally {
         if (request === parseRequest) aiPending = false;
       }
@@ -1165,10 +1224,15 @@
       ? selectedRegion.rate : exchangeRates[currency]?.rate;
     draft = { ...parsed.brief, currency };
     if (Number.isFinite(draft.check) && rate > 0) draft.check = draft.check / rate;
-    else if (Number.isFinite(draft.check)) delete draft.check;
+    else if (Number.isFinite(draft.check)) {
+      delete draft.check;
+      draft.currency = selectedRegion?.currency ?? 'RUB';
+      parseFailed = 'currency';
+    }
     if (Number.isFinite(draft.leads)) draft.leads = Math.round(draft.leads);
     detected = parsed.detected;
-    step = 1;
+    // A customer with a recognised business can check the numbers immediately.
+    step = (draft.category && draft.category !== 'other') || (draft.leads != null && draft.check > 0) ? 7 : 1;
     tab = 'brief';
     phase = 'brief';
     goal('parse');
@@ -1179,9 +1243,9 @@
     draft = next;
   });
   on('step', ({ step: next }) => {
-    step = Math.min(6, Math.max(1, next));
+    step = Math.min(7, Math.max(1, next));
     refreshPanel();
-    if (phase === 'brief') bringIntoView();
+    if (phase === 'brief') find('.gm-workbench').scrollIntoView({ block: 'start', behavior: 'instant' });
     else panel.showOnMobile();
   });
   on('analyze', ({ draft: next }) => analyze(next));

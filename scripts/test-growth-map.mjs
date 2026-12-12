@@ -296,3 +296,160 @@ test('Russian sample descriptions include a monthly volume, average order and so
     if (n === 4) assert.equal(engine.profileFor(brief), 'food');
   }
 });
+
+test('plain-language loss inputs drive the same estimate as the manual fields', () => {
+  const { brief, detected } = engine.parseText(
+    'В месяц 100 заявок через Telegram. Средний чек: 25 000 ₽, теряем 20% заявок, конверсия 30%, маржа 40%.',
+    catalog, 'ru',
+  );
+  assert.equal(brief.check, 25000);
+  assert.equal(brief.leads, 100);
+  assert.ok(brief.sources.includes('src_tg'));
+  for (const [field, value] of Object.entries({ dropPct: 20, closePct: 30, marginPct: 40 })) {
+    assert.equal(brief[field], value);
+    assert.ok(detected.includes(field));
+  }
+  assert.equal(compare(brief, engine.buildAll(brief, catalog)).economies.now.leaking, 60000);
+  const english = engine.parseText(
+    '100 leads a month. Average order: $80. Drop-off 0%, close rate 50%, margin 12.5%.',
+    catalog, 'en',
+  ).brief;
+  assert.equal(english.currency, 'USD');
+  assert.equal(english.check, 80);
+  assert.equal(english.dropPct, 0);
+  assert.equal(english.closePct, 50);
+  assert.equal(english.marginPct, 12.5);
+});
+
+test('local parser keeps volumes, percentages and monetary amounts separate', () => {
+  const parse = text => engine.parseText(text, catalog, 'ru').brief;
+  const daily = parse('От 20 заявок в день, средний чек 6 тысяч. 15% заявок без ответа, покупают 40%, маржа 23,5%.');
+  assert.equal(daily.check, 6000);
+  assert.equal(daily.leads, 520);
+  assert.equal(daily.dropPct, 15);
+  assert.equal(daily.closePct, 40);
+  assert.equal(daily.marginPct, 23.5);
+  assert.equal(parse('В день около 20 обращений').leads, 520);
+  assert.equal(parse('Заявок в месяц: 130').leads, 130);
+  assert.equal(parse('От 80 до 100 заявок в месяц').leads, 90);
+  assert.equal(parse('2 тыс. заявок за месяц').leads, 2000);
+  assert.equal(parse('От 20 заявок в день').check, undefined);
+  const invalid = parse('Скидка 20%, маржа -5%, потери 105%, конверсия 120%. Хочу Telegram-бота.');
+  for (const field of ['marginPct', 'dropPct', 'closePct', 'sources']) assert.equal(invalid[field], undefined);
+  assert.equal(parse('Оборот 25 000 EUR в месяц').revenueBand, undefined);
+  assert.equal(parse('Оборот 25 000 ₽ в месяц').revenueBand, 0);
+});
+
+test('a zero flow cannot save processing hours or produce a payback period', () => {
+  for (const input of [{ leads: 0 }, { locations: [{ visits: 0, sales: 0 }] }]) {
+    const brief = { ...readBrief('barber'), ...input };
+    const { economies } = compare(brief, engine.buildAll(brief, catalog));
+    for (const row of Object.values(economies)) {
+      assert.equal(row.hours, 0);
+      assert.equal(row.profit, 0);
+      assert.equal(row.yearProfit, 0);
+      assert.equal(row.payback, null);
+    }
+  }
+});
+
+test('financial payback needs a priced scope and incremental income from sales', () => {
+  const brief = readBrief('barber');
+  const variants = engine.buildAll(brief, catalog);
+  const quotes = engine.compare(brief, variants, catalog, { pricing: {} });
+  for (const key of ['base', 'boost', 'auto']) {
+    assert.equal(quotes.economies[key].price.quote, true);
+    assert.equal(quotes.economies[key].payback, null);
+    for (const field of ['closePct', 'marginPct']) {
+      const row = compare({ ...brief, [field]: 0 }, variants).economies[key];
+      assert.equal(row.payback, null);
+    }
+  }
+});
+
+test('the comparison and its recommendation use the same benefit including time saved', () => {
+  const brief = readBrief('barber');
+  const { differences, economies } = compare(brief, engine.buildAll(brief, catalog));
+  assert.equal(differences[0].money, economies.now.leaking);
+  for (const difference of differences.slice(1)) {
+    assert.equal(difference.money, economies[difference.to].profit - economies[difference.from].profit);
+  }
+});
+
+test('partial location data must not be extrapolated to all branches or used as an ad conversion rate', () => {
+  const locations = [
+    { visits: 100, sales: 70, averageCheck: 500, campaigns: [
+      { spend: 1200, leads: 6, reach: 1000 }, { spend: 800, reach: 500 },
+    ] },
+    { visits: 50, campaigns: [{ spend: 300, leads: 3, reach: 500 }] },
+  ];
+  const stats = engine.locationSummary(locations);
+  assert.equal(stats.totals.costPerLead, null);
+  assert.equal(stats.totals.costPerThousand, 1150);
+  assert.equal(stats.locations[0].campaigns[0].costPerLead, 200);
+  assert.equal(stats.coverage.revenue, 1);
+  assert.equal(stats.complete.revenue, false);
+  assert.equal(stats.complete.conversion, false);
+  const brief = { ...readBrief('coffee'), locations, closePct: 30, dropPct: 10, marginPct: 50, check: 200 };
+  const now = compare(brief, engine.buildAll(brief, catalog)).economies.now;
+  assert.equal(now.leads, 150);
+  assert.equal(now.conv, .3);
+  assert.equal(now.leaking, 450);
+});
+
+test('AI copy uses the same placeholders as the server and rejects invented amounts and counts', async () => {
+  const { placeholders } = await import('../server/growth-map/prompts.mjs');
+  for (const key of placeholders) {
+    const phrase = 'Проверить {' + key + '}';
+    assert.equal(engine.sanitizeAi({ headline: phrase }, catalog).headline, phrase, key);
+  }
+  for (const phrase of [
+    '$15,000 в месяц', 'Вы теряете €8 000', 'Лучше на 3000 USD', '12 клиентов', '€ 2.7k',
+    'Скидка 20%', 'Три шага за 6 дней', '{t1} и 20 заявок', '{t3}', '{made.up}', 'Придёт １２ клиентов',
+  ]) {
+    const result = engine.sanitizeAi({
+      headline: phrase, reasons: [phrase], pitch: { base: phrase },
+      gaps: [{ title: 'Рост', text: phrase }], objections: [{ q: 'Как?', a: phrase }],
+      notes: { ent_site: phrase },
+    }, catalog);
+    assert.equal(result.headline, '', phrase);
+    assert.equal(result.reasons.length, 0);
+    assert.equal(result.pitch.base, '');
+    assert.equal(result.gaps.length, 0);
+    assert.equal(result.objections.length, 0);
+    assert.ok(!result.notes.ent_site);
+  }
+  const phrases = ['Проверить 2ГИС и 1С', 'Compare 2GIS and Bitrix24 for B2B', '{t1} и {t2}: {gap.base_boost}'];
+  const result = engine.sanitizeAi({ reasons: phrases }, catalog);
+  assert.deepEqual(normalizeRealm(result.reasons), phrases);
+});
+
+test('loss counts never replace monthly volume and explicit percentages take priority', () => {
+  const parse = text => engine.parseText(text, catalog, 'ru').brief;
+  const monthly = parse('100 заявок в месяц — 20 без ответа. Маржа 20%, покупают 50%, чек 1000.');
+  assert.equal(monthly.leads, 100);
+  assert.equal(monthly.dropPct, 20);
+  assert.equal(compare(monthly, engine.buildAll(monthly, catalog)).economies.now.leaking, 2000);
+  const clients = parse('В месяц 200 лидов, из них 20 без ответа. Средний чек 12 тыс.');
+  assert.equal(clients.dropPct, 10);
+  assert.equal(parse('2 000 заявок в месяц, из них 1 200 без ответа').dropPct, 60);
+  assert.equal(parse('120 заявок в месяц, примерно 15 теряем.').dropPct, 12.5);
+  const plain = parse('100 заявок ежемесячно, из них теряем 20 заявок. Цена от 150 тыс. рублей.');
+  assert.equal(plain.check, 150000);
+  assert.equal(plain.dropPct, 20);
+  assert.ok(!plain.models?.includes('subscription'));
+  assert.equal(parse('120 заявок в месяц. Теряем 25 000 рублей.').dropPct, undefined);
+  assert.equal(parse('20 заявок в месяц, из них 80 без ответа.').dropPct, undefined);
+  assert.equal(parse('100 заявок в месяц, из них 20 без ответа. Потери 0%.').dropPct, 0);
+});
+
+test('a stated fraction of lost enquiries is tied to its denominator, not to an unrelated number', () => {
+  const parse = text => engine.parseText(text, catalog, 'ru').brief;
+  const salon = parse('Салон красоты. Теряется 12 из 80 заявок, средний чек 1500 руб.');
+  assert.equal(salon.leads, 80);
+  assert.equal(salon.dropPct, 15);
+  assert.equal(parse('Теряем 0 из 40 обращений.').dropPct, 0);
+  assert.equal(parse('Теряем 12 из 8 заявок.').dropPct, undefined);
+  assert.equal(parse('Теряем 12 из 80 заявок. 40 заявок в месяц.').dropPct, undefined);
+  assert.equal(parse('Заявок в месяц 120, в среднем заказ 90 тыс. рублей.').check, 90000);
+});

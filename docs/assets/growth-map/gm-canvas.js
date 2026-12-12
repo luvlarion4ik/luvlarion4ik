@@ -77,6 +77,7 @@
     let appliedScale;
     let newBadgeTimeout;
 
+    const legend = stage.parentElement?.querySelector('.gm-legend');
     const background = html('div', 'gm-bg');
     const world = html('div', 'gm-world');
     const lanes = html('div', 'gm-lanes');
@@ -156,19 +157,20 @@
       const insight = laneElements.get('insight');
       const insightNodes = nodes.filter(node => stageOf(node) === 'insight');
       insight.hidden = !insightNodes.length;
+      const insightBottom = Math.max(...insightNodes.map(node => node.y + views.get(node.id).h));
       if (insightNodes.length) {
         const left = Math.min(...insightNodes.map(node => node.x)) - 16;
         const top = Math.min(...insightNodes.map(node => node.y)) - 50;
         const right = Math.max(...insightNodes.map(node => node.x + nodeWidth)) + 16;
         insight.style.width = (right - left) + 'px';
-        insight.style.height = '139px';
+        insight.style.height = (insightBottom - top + 16) + 'px';
         position(insight, left, top);
       }
       bounds = {
         left: Math.min(laneX(0) - 16, ...nodes.map(node => node.x - 16)),
         right: Math.max(laneX(6) + nodeWidth + 16, ...nodes.map(node => node.x + nodeWidth + 16)),
         top: Math.min(top, ...insightNodes.map(node => node.y - 50)),
-        bottom: maxY + 145,
+        bottom: Math.max(maxY + 145, insightBottom + 16),
         floor: maxY + 33
       };
       const { left, right, bottom, top: high } = bounds;
@@ -197,6 +199,12 @@
       return [...linked].map(target => titleOf(views.get(target).node)).join(', ');
     }
 
+    function lossLabel(id) {
+      if (graph.key !== 'now') return '';
+      const loss = [...adjacency.get(id)].find(edge => edge.from === id && edge.leak > 0);
+      return loss ? t('canvas.leak', { percent: Math.round(loss.leak * 100) }) : '';
+    }
+
     function syncNodeView(view, isNew) {
       const { el, shadow, node, h } = view;
       const block = blockOf(node);
@@ -209,7 +217,8 @@
       el.classList.toggle('is-compact', h === 56);
       const orphan = !adjacency.get(node.id)?.size;
       el.classList.toggle('is-orphan', orphan);
-      el.classList.toggle('is-leaking', (adjacency.get(node.id) && [...adjacency.get(node.id)].some(edge => edge.from === node.id && edge.leak > 0)) || false);
+      const loss = lossLabel(node.id);
+      el.classList.toggle('is-leaking', Boolean(loss));
       view.title.textContent = titleOf(node);
       const settingKey = block.settings;
       const settingValue = settingKey && node.settings?.[settingKey];
@@ -221,7 +230,7 @@
       view.badge.classList.toggle('is-new', isNew);
       view.badge.hidden = !view.badge.textContent;
       const list = linkedTitles(node.id);
-      el.setAttribute('aria-label', [t(block.stage) + ': ' + titleOf(node), effect, list && t('canvas.connections', { nodes: list }), orphan && t('canvas.orphan')].filter(Boolean).join('. '));
+      el.setAttribute('aria-label', [t(block.stage) + ': ' + titleOf(node), loss, effect, list && t('canvas.connections', { nodes: list }), orphan && t('canvas.orphan')].filter(Boolean).join('. '));
     }
 
     function createNode(node, h) {
@@ -393,10 +402,11 @@
           effects.append(link.marker, link.lossPath);
         }
         drawLink(edge);
+        link.draw?.cancel();
         if (animate && !previouslyDrawn && !motion.matches) {
           const length = link.main.getTotalLength();
-          link.main.animate([{ strokeDasharray: length, strokeDashoffset: length, opacity: 0 }, { strokeDasharray: length, strokeDashoffset: 0, opacity: 1 }], {
-            duration: edge.kind === 'loop' ? 900 : 500, delay: edge.kind === 'loop' ? 820 : 450, easing: 'ease-out', fill: 'backwards'
+          link.draw = link.main.animate([{ strokeDasharray: length, strokeDashoffset: length, opacity: 0 }, { strokeDasharray: length, strokeDashoffset: 0, opacity: 1 }], {
+            duration: 250, delay: edge.kind === 'loop' ? 100 : 40, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards'
           });
         }
         if (activeMotion && edge.kind !== 'data') {
@@ -409,13 +419,24 @@
     }
 
     function refreshMotion() {
-      if (motion.matches || mobile.matches || !visible || document.hidden || listing) connections.pauseAnimations?.();
+      const paused = motion.matches || mobile.matches || !visible || document.hidden || listing;
+      stage.classList.toggle('is-static', paused);
+      if (paused) connections.pauseAnimations?.();
       else connections.unpauseAnimations?.();
     }
 
     function selectNodes(ids, announce = true) {
       selected = new Set([...ids].filter(id => views.has(id)));
       for (const [id, view] of views) view.el.classList.toggle('is-selected', selected.has(id));
+      for (const edge of edges) {
+        const linked = selected.has(edge.from) || selected.has(edge.to);
+        links.get(edge.id)?.group.classList.toggle('is-connected', linked);
+      }
+      if (listing) {
+        for (const button of listView.querySelectorAll('.gm-list-node')) {
+          button.setAttribute('aria-pressed', String(selected.has(button.dataset.listNode)));
+        }
+      }
       if (announce) emit('select', { id: [...selected].at(-1) || null, ids: [...selected] });
     }
 
@@ -444,9 +465,12 @@
           const item = html('li');
           const button = html('button', 'gm-list-node', titleOf(node));
           button.type = 'button';
+          button.dataset.listNode = node.id;
+          button.setAttribute('aria-pressed', String(selected.has(node.id)));
           button.addEventListener('click', () => selectNodes([node.id]));
-          const name = html('strong', null, effectOf(node));
-          name.hidden = graph.key === 'now' || !name.textContent;
+          const name = html('strong', null, graph.key === 'now' ? lossLabel(node.id) : effectOf(node));
+          name.classList.toggle('gm-list-loss', graph.key === 'now');
+          name.hidden = !name.textContent;
           item.append(button, name);
           const linked = linkedTitles(node.id);
           if (linked) item.append(html('p', null, t('canvas.connections', { nodes: linked })));
@@ -466,11 +490,13 @@
     }
 
     function render(variant, options = {}) {
+      hideTip();
       const prior = graph;
       const oldViews = [...views.values()];
       const oldByBlock = new Map();
       const focused = document.activeElement?.dataset.node;
       for (const view of oldViews) {
+        view.motion?.cancel();
         const matching = oldByBlock.get(view.node.block) || [];
         matching.push(view);
         oldByBlock.set(view.node.block, matching);
@@ -480,8 +506,7 @@
       meta = { ...meta, ...effectSettings() };
       if (meta.locked && interaction) stopGesture();
       const first = !prior || !prior.nodes?.length;
-      const transition = Boolean(options.animate !== false && (first || options.animate || prior?.key !== variant.key) && !listing);
-      const morph = transition && !motion.matches;
+      const morph = options.animate !== false && !listing && !motion.matches && (first || options.animate || prior?.key !== variant.key);
       const firstSeen = !seen.has(variant.key) && variant.key !== 'now';
       if (options.animate !== false || !meta.locked) seen.add(variant.key);
       nodes = (variant.nodes || []).filter(node => blocks[node.block]).map(node => ({ ...node }));
@@ -531,37 +556,30 @@
           for (const view of views.values()) if (view.badge.classList.contains('is-new')) view.badge.hidden = true;
         }, 3000);
       }
-      selectedEdge = edges.some(edge => edge.id === selectedEdge) && !meta.locked ? selectedEdge : null;
-      selectNodes(prior?.key === variant.key ? selected : [], false);
+      if (prior?.key !== variant.key || meta.locked || !edges.some(edge => edge.id === selectedEdge)) selectedEdge = null;
       sizeWorld();
       prepareLinks(morph);
+      selectNodes(prior?.key === variant.key ? selected : [], false);
       if (listing) makeList();
       empty.hidden = Boolean(nodes.length || meta.locked);
-      minimap.hidden = Boolean(!nodes.length || listing);
       if (first || (localFit && prior?.key !== variant.key)) fit(true, localFit === 'overview');
       else updateMinimapWindow();
       if (morph) {
-        const ease = 'cubic-bezier(.22, 1, .36, 1)';
+        const ease = 'cubic-bezier(.23,1,.32,1)';
         for (const view of views.values()) {
           const current = view.el.getBoundingClientRect();
           if (view.oldRect && matched.has(view) && !volume) {
             const scale = camera.scale;
             const x = (view.oldRect.left - current.left) / scale;
             const y = (view.oldRect.top - current.top) / scale;
-            if (Math.abs(x) + Math.abs(y) > .5) view.face.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 480, easing: ease });
+            if (Math.abs(x) + Math.abs(y) > .5) view.motion = view.face.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 260, easing: ease });
           } else if (!volume) {
-            const frames = first ? [{ opacity: 0, transform: 'translateZ(-500px) rotateX(25deg)' }, { opacity: 1, transform: 'none' }] :
-              [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }];
-            view.face.animate(frames, { duration: first ? 640 : 420, delay: Math.min(1200, (first ? 0 : 190) + view.index * 40), easing: ease, fill: 'backwards' });
+            view.motion = view.face.animate(
+              [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+              { duration: 210, delay: orderOf(view.node) * 16, easing: ease, fill: 'backwards' },
+            );
           }
         }
-        if (variant.key === 'auto' && prior?.key !== 'auto') {
-          const wave = html('div', 'gm-auto-wave');
-          stage.append(wave);
-          wave.animate([{ opacity: .25, transform: 'scale(.1)' }, { opacity: 0, transform: 'scale(1.8)' }], 900).onfinish = () => wave.remove();
-        }
-      } else if (transition && motion.matches) {
-        nodeList.animate([{ opacity: .55 }, { opacity: 1 }], 150);
       }
       if (focused && views.has(focused)) views.get(focused).el.focus({ preventScroll: true });
       if (selectedEdge) selectEdge(selectedEdge);
@@ -581,13 +599,31 @@
 
     function updateMinimapWindow() {
       if (!bounds) return;
+      const fitsX = (bounds.right - bounds.left) * camera.scale <= stage.clientWidth;
+      const fitsY = (bounds.bottom - bounds.top) * camera.scale <= stage.clientHeight;
+      minimap.hidden = listing || !nodes.length || (fitsX && fitsY);
+      stage.classList.toggle('can-scroll-page', fitsY && !volume);
+      if (minimap.hidden) return;
       const ratio = mapScale();
       const x = 6 + (-camera.x / camera.scale - bounds.left) * ratio;
       const y = 6 + (-camera.y / camera.scale - bounds.top) * ratio;
       attrs(miniWindow, { x, y, width: stage.clientWidth / camera.scale * ratio, height: stage.clientHeight / camera.scale * ratio });
     }
 
+    // Keep at least one edge of the map available when a fling overshoots it.
+    function boundPan() {
+      if (!bounds || (volume && localFit)) return;
+      const limit = (value, start, end, size) => {
+        const left = -start * camera.scale;
+        const right = size - end * camera.scale;
+        return clamp(value, Math.min(left, right) - 24, Math.max(left, right) + 24);
+      };
+      camera.x = limit(camera.x, bounds.left, bounds.right, stage.clientWidth);
+      camera.y = limit(camera.y, bounds.top, bounds.bottom, stage.clientHeight);
+    }
+
     function applyCamera(announce = false) {
+      boundPan();
       const { x, y, scale } = camera;
       let transform = `translate(${x}px, ${y}px) scale3d(${scale}, ${scale}, ${scale})`;
       if (volume && bounds) {
@@ -638,12 +674,24 @@
       if (!bounds || !stage.clientWidth || !stage.clientHeight) return;
       const width = bounds.right - bounds.left;
       const height = bounds.bottom - bounds.top;
-      const narrow = stage.clientWidth < 900;
-      const minimum = volume || overview ? .12 : narrow ? .46 : .3;
-      const scale = clamp(Math.min((stage.clientWidth - 24) / width, (stage.clientHeight - 24) / height), minimum, 1.1);
+      const narrow = stage.clientWidth < 670;
+      const legendHeight = legend?.offsetHeight || 0;
+      const availableHeight = stage.clientHeight - (legendHeight ? legendHeight + 12 : 0);
+      const minimum = volume || overview ? .12 : narrow ? .6 : .3;
+      // Include the rotated footprint and depth when fitting the 3D view.
+      let viewWidth = width;
+      let viewHeight = height;
+      if (volume) {
+        const angle = Math.abs(rotation.z) * Math.PI / 180;
+        const tilt = rotation.x * Math.PI / 180;
+        viewWidth = width * Math.cos(angle) + height * Math.sin(angle);
+        viewHeight = (height * Math.cos(angle) + width * Math.sin(angle)) * Math.cos(tilt) + 96;
+      }
+      const inset = volume && !mobile.matches ? .86 : 1;
+      const scale = clamp(inset * Math.min((stage.clientWidth - 24) / viewWidth, (availableHeight - 24) / viewHeight), minimum, 1.1);
       const target = {
         x: (stage.clientWidth - width * scale) / 2 - bounds.left * scale,
-        y: (stage.clientHeight - height * scale) / 2 - bounds.top * scale, scale
+        y: (availableHeight - height * scale) / 2 - bounds.top * scale, scale
       };
       if (!volume && !overview && narrow && width * scale > stage.clientWidth) target.x = 16 - bounds.left * scale;
       localFit = overview ? 'overview' : true;
@@ -668,9 +716,11 @@
       const el = view.el;
       const mounted = stage.getBoundingClientRect();
       const rect = el.getBoundingClientRect();
-      const x = Math.min(0, mounted.right - 24 - rect.right) + Math.max(0, mounted.left + 24 - rect.left);
-      const y = Math.min(0, mounted.bottom - 24 - rect.bottom) + Math.max(0, mounted.top + 24 - rect.top);
+      const x = Math.min(0, mounted.right - 12 - rect.right) + Math.max(0, mounted.left + 12 - rect.left);
+      const y = Math.min(0, mounted.bottom - 12 - rect.bottom) + Math.max(0, mounted.top + 12 - rect.top);
       if (x || y) {
+        localFit = false;
+        cancelAnimationFrame(cameraAnimation);
         camera.x += x;
         camera.y += y;
         applyCamera();
@@ -689,7 +739,7 @@
       const animate = !mobile.matches && !motion.matches;
       stage.classList.toggle('gm-volume-transition', animate);
       if (animate) volumeTransition = setTimeout(() => stage.classList.remove('gm-volume-transition'), 260);
-      if (mobile.matches) fit(true);
+      if (mobile.matches || localFit) fit(true, localFit === 'overview');
       else applyCamera();
       emit('volume', { enabled: volume });
     }
@@ -702,8 +752,11 @@
       if (listing && graph) makeList();
       world.hidden = listing;
       listView.hidden = !listing;
-      minimap.hidden = listing || !nodes.length;
       stage.classList.toggle('is-listing', listing);
+      stage.setAttribute('role', listing ? 'region' : 'application');
+      if (listing) stage.removeAttribute('aria-roledescription');
+      else stage.setAttribute('aria-roledescription', t('canvas.label'));
+      updateMinimapWindow();
       refreshMotion();
     }
 
@@ -929,7 +982,8 @@
     stage.addEventListener('pointerover', event => {
       if (mobile.matches || volume || listing || activePointers.size) return hideTip();
       const el = event.target.closest?.('.gm-node');
-      if (!el || el === tipNode) return;
+      if (!el) return hideTip();
+      if (el === tipNode) return;
       hideTip();
       tipNode = el;
       tipTimer = setTimeout(() => {
@@ -939,6 +993,8 @@
         tip.innerHTML = '';
         tip.append(html('strong', '', view.title.textContent), html('span', '', view.subtitle.textContent));
         if (effectText) tip.append(html('em', '', effectText));
+        const loss = lossLabel(view.node.id);
+        if (loss) tip.append(html('em', 'gm-list-loss', loss));
         tip.hidden = false;
         const box = el.getBoundingClientRect(), host = stage.getBoundingClientRect();
         const below = box.top - host.top < 120;
@@ -946,6 +1002,9 @@
         tip.style.top = (below ? box.bottom - host.top + 10 : box.top - host.top - 10) + 'px';
         tip.classList.toggle('is-below', below);
       }, 380);
+    });
+    stage.addEventListener('pointerout', event => {
+      if (tipNode && !tipNode.contains(event.relatedTarget)) hideTip();
     });
     stage.addEventListener('pointerleave', hideTip);
     stage.addEventListener('pointerdown', hideTip);
@@ -1034,18 +1093,29 @@
     }
 
     stage.addEventListener('wheel', event => {
-      if (listing || event.target.closest('.gm-minimap, button')) return;
-      event.preventDefault();
-      const rect = stage.getBoundingClientRect();
-      if (event.ctrlKey || event.metaKey) zoomTo(camera.scale * Math.exp(-event.deltaY * .004), event.clientX - rect.left, event.clientY - rect.top, true);
-      else {
-        cancelAnimationFrame(cameraAnimation);
-        const coefficient = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
-        camera.x -= coefficient * (event.shiftKey ? event.deltaY : event.deltaX);
-        camera.y -= coefficient * (event.shiftKey ? 0 : event.deltaY);
-        localFit = false;
-        applyCamera();
+      if (listing || !bounds || event.target.closest('.gm-minimap, button')) return;
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        const rect = stage.getBoundingClientRect();
+        zoomTo(camera.scale * Math.exp(-event.deltaY * .004), event.clientX - rect.left, event.clientY - rect.top, true);
+        return;
       }
+      // A fitted diagram should not capture the visitor's normal page scroll.
+      const dx = event.shiftKey ? event.deltaY || event.deltaX : event.deltaX;
+      const dy = event.shiftKey ? 0 : event.deltaY;
+      const scrollX = (bounds.right - bounds.left) * camera.scale > stage.clientWidth;
+      const scrollY = (bounds.bottom - bounds.top) * camera.scale > stage.clientHeight;
+      if (!scrollY && Math.abs(dy) >= Math.abs(dx)) return;
+      const coefficient = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
+      const { x, y } = camera;
+      if (scrollX) camera.x -= coefficient * dx;
+      if (scrollY) camera.y -= coefficient * dy;
+      boundPan();
+      if (x === camera.x && y === camera.y) return;
+      event.preventDefault();
+      cancelAnimationFrame(cameraAnimation);
+      localFit = false;
+      applyCamera();
     }, { passive: false });
 
     stage.addEventListener('focusin', event => {
@@ -1061,7 +1131,8 @@
       const key = event.key;
       const view = views.get(event.target.dataset.node);
       const editable = !meta.locked && !volume;
-      if (key === 'Escape' && volume) setVolume(false);
+      if (key === 'Escape' && !tip.hidden) hideTip();
+      else if (key === 'Escape' && volume) setVolume(false);
       else if (key.toLowerCase() === 'f') fit(false, true);
       else if (key === '+' || key === '=') zoomTo(camera.scale * 1.16);
       else if (key === '-' || key === '−') zoomTo(camera.scale / 1.16);
@@ -1083,9 +1154,9 @@
       } else if (key === 'Enter' && view) selectNodes([view.node.id]);
       else if (key === ' ') space = true;
       else if (['Delete', 'Backspace'].includes(key) && editable) {
-        if (selectedEdge) removeConnection();
+        if (selectedEdge && !view) removeConnection();
         else {
-          const ids = selected.size ? [...selected] : view ? [view.node.id] : [];
+          const ids = view && !selected.has(view.node.id) ? [view.node.id] : [...selected];
           if (!ids.length) return;
           stage.focus({ preventScroll: true });
           emit('delete', { ids });
@@ -1187,7 +1258,11 @@
     }).observe(stage);
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refreshMotion(); }).observe(stage);
     document.addEventListener('visibilitychange', refreshMotion);
-    const updateMotion = () => { if (graph) prepareLinks(false); };
+    const updateMotion = () => {
+      if (!graph) return;
+      if (motion.matches) for (const view of views.values()) view.motion?.cancel();
+      prepareLinks(false);
+    };
     motion.addEventListener('change', updateMotion);
     mobile.addEventListener('change', updateMotion);
 

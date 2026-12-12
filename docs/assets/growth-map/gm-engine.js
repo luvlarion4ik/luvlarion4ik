@@ -599,7 +599,9 @@
       : conversion > 0 ? conv / conversion : 1;
     const revenue = baseline === null ? leads * (1 - leak) * conv * check / (1 - rep)
       : level === 0 ? baseline : baseline * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
-    const hours = saved * brief.hoursK;
+    // Per-block time estimates describe processing real enquiries. A recorded zero
+    // must not turn a non-existent flow into savings or a positive ROI.
+    const hours = leads > 0 ? saved * brief.hoursK : 0;
     return { leads, leak, conv, check, rep, revenue, hours, profit: revenue * brief.margin + hours * brief.hourRate };
   }
 
@@ -670,7 +672,9 @@
     const extraProfit = profit - now.profit;
     const price = pricing(brief, variant, catalog, ctx.pricing ?? ctx.estimator);
     const months = (price.min + price.max) / 2 / extraProfit;
-    const payback = extraProfit > 0 && months <= 24 ? Math.max(1, Math.ceil(months * 2) / 2) : null;
+    const priced = !price.quote && price.max > 0;
+    const salesGain = (revenue - now.revenue) * brief.margin;
+    const payback = priced && salesGain > 0 && months <= 24 ? Math.max(1, Math.ceil(months * 2) / 2) : null;
     const weeks = [[], [2, 4], [4, 8], [8, 16]][level].map(week => week * (brief.size === 'large' ? 1.5 : 1));
     const leaking = now.leads * now.leak * now.conv * now.check * brief.margin;
     const losingNow = level === 0 ? leaking : ((ctx.auto?.revenue ?? revenue) - now.revenue) * brief.margin;
@@ -744,7 +748,8 @@
       const additions = unique(variants[to].nodes.map(node => node.block)).filter(id => !previous.has(id));
       const top = uplift(brief, variants[from], additions, catalog).slice(0, 3);
       const blockTitles = top.map(item => titleOf(item.block));
-      const gap = (next.revenue - first.revenue) * brief.margin;
+      // Use the same monthly gain as the comparison cards and AI placeholders.
+      const gap = next.profit - first.profit;
       const value = index === 0 ? now.leaking : gap;
       const values = {
         nowRevenue: money(now.revenue), lostLeads: number(now.lostLeads), moneyLost: money(now.leaking), gap: money(gap),
@@ -833,7 +838,7 @@
       booking: /запис|при[её]м|сеанс|barber|salon|appointment|book(?:ing)?\b/,
       goods: /товар|магазин|доставк|склад|\bshop|\bproducts?\b|\bretail\b|\bwarehouse/,
       digital: /курс|онлайн[- ]школ|вебинар|гайд|подписчик.{0,120}оплат|\b(?:courses?|webinars?|digital products?)\b/,
-      subscription: /абонемент|подписк|ежемесячн|subscription|membership/,
+      subscription: /абонемент|подписк|ежемесячн[а-я]* (?:оплат|платеж|тариф)|subscription|membership/,
       b2b: /(?:^|[^а-я])ооо(?:[^а-я]|$)|компани|юрлиц|тендер|\bb2b\b|corporate clients|tenders?/,
       services: /услуг|\bservices?\b/,
       in_person: /в нашей точке|у стойки|на месте в магазине|в торговой точке|оффлайн-точк|офлайн-точк|in our store|at the counter|at our location|physical location/,
@@ -843,37 +848,82 @@
     if (models.length || brief.category) brief.models = models.length ? models : [...categoriesById(catalog)[brief.category].models];
     const names = original.slice(0, 100).match(/«([^»]{1,60})»|“([^”]{1,60})”|"([^"]{1,60})"/);
     if (names) brief.name = names[1] ?? names[2] ?? names[3];
-    const checkLabel = '(?:средн[а-я]*\\s+чек|чек|стоимост[а-я]*|average (?:order|ticket)|order value|price|jobs? start at|(?:^|\\s)от)';
+    const checkLabel = '(?:средн[а-я]*\\s+(?:чек|заказ)|чек|цена|стоимост[а-я]*|average (?:order|ticket|check)|order value|price|jobs? start at)';
     const currencies = { '£': 'GBP', '$': 'USD', '€': 'EUR', '₽': 'RUB', '₸': 'KZT' };
     const currencyToken = '([£$€₽₸]|(?:aed|aud|byn|cad|chf|cny|eur|gbp|inr|jpy|kzt|rub|try|usd|uzs)(?![a-z]))';
-    const check = text.match(new RegExp(checkLabel + '\\s*(?:от|from)?\\s*' + quantifier +
-      currencyToken + '?\\s*' + amount + '(?:\\s*' + currencyToken + ')?', 'u'));
+    const separator = '\\s*(?:[:=—–]|-\\s)?\\s*' + quantifier;
+    const moneyValue = currencyToken + '?\\s*' + amount + '(?:\\s*' + currencyToken + ')?';
+    const currencyOf = match => {
+      const token = match[1] ?? match[4];
+      return currencies[token] ?? token?.toUpperCase();
+    };
+    // A lower bound on customer volume ("от 20 заявок") is not a ticket price.
+    const check = text.match(new RegExp(checkLabel + separator + '(?:(?:от|from)\\s*)?' + moneyValue, 'u'))
+      ?? text.match(new RegExp('(?:^|\\s)от\\s+' + moneyValue + '(?:\\.?\\s*руб|(?<=[£$€₽₸]))', 'u'));
     if (check) {
       const price = readAmount(check[2], check[3]);
-      const currency = check[1] ?? check[4];
+      const currency = currencyOf(check);
       if (Number.isFinite(price) && price > 0) {
         brief.check = price;
-        if (currency) brief.currency = currencies[currency] ?? currency.toUpperCase();
+        if (currency) brief.currency = currency;
       }
     }
-    const revenue = text.match(new RegExp('(?:оборот[а-я]*|turnover|(?:monthly )?revenue)\\s*' + quantifier + amount, 'u'));
-    const monthlyRevenue = revenue ? readAmount(revenue[1], revenue[2]) : NaN;
+    const revenue = text.match(new RegExp('(?:оборот[а-я]*|выручк[а-я]*|turnover|(?:monthly )?revenue)' + separator + moneyValue, 'u'));
+    // Revenue bands use roubles; foreign turnover cannot be bucketed without a rate.
+    const monthlyRevenue = revenue && (currencyOf(revenue) ?? brief.currency ?? 'RUB') === 'RUB'
+      ? readAmount(revenue[2], revenue[3]) : NaN;
     if (Number.isFinite(monthlyRevenue) && monthlyRevenue >= 0) brief.revenueBand = [300000, 1000000, 5000000, 20000000, Infinity]
       .findIndex(limit => monthlyRevenue < limit);
-    const flowWords = 'клиент[а-я]*|заяв[а-я]*|заказ[а-я]*|стриж[а-я]*|запис[а-я]*|обращ[а-я]*|визит[а-я]*|посещени[а-я]*|гост[а-я]*|заход[а-я]*|clients?|enquir(?:y|ies)|leads?|customers?|orders?|bookings?|haircuts?|cuts?|visits?|guests?|walk-ins?';
-    const period = 'в месяц|в день|per month|a month|monthly|per day|a day|daily';
+
+    // Keep percentages separate from prices, discounts and counts. Accept only
+    // rates explicitly attached to a recognised step in the funnel.
+    const rates = {
+      dropPct: 'теряем|теряется|теряются|потер[ияь]|потери до заказа|без ответа(?: остается| остаются)?|drop[ -]?off(?: rate)?|lost',
+      closePct: 'конверсия(?: в (?:продажу|оплату|покупку))?|покупают(?: из оставшихся)?|закрываем|close rate|conversion(?: rate)?|buy',
+      marginPct: 'маржа|маржинальность|(?:profit )?margin',
+    };
+    const rate = '(\\d+(?:[.,]\\d+)?)\\s*(?:%|процент(?:а|ов)?|percent)';
+    for (const [field, label] of Object.entries(rates)) {
+      const key = '(?:' + label + ')(?![a-zа-я])';
+      const match = text.match(new RegExp('(?<![a-zа-я])' + key + separator + rate, 'u'))
+        ?? text.match(new RegExp('(?<![\\d.,−-])' + rate + '\\s+(?:(?:заявок|обращений|лидов|leads?)\\s+)?' + key, 'u'));
+      if (match) {
+        const value = Number(match[1].replace(',', '.'));
+        if (value <= 100) brief[field] = value;
+      }
+    }
+    const flowWords = 'клиент[а-я]*|заяв[а-я]*|заказ[а-я]*|стриж[а-я]*|запис[а-я]*|обращ[а-я]*|визит[а-я]*|посещени[а-я]*|гост[а-я]*|заход[а-я]*|лид(?:а|ов|ы)?|clients?|enquir(?:y|ies)|leads?|customers?|orders?|bookings?|haircuts?|cuts?|visits?|guests?|walk-ins?';
+    const period = '(?:в|за) месяц|(?:в|за) день|ежедневно|ежемесячно|per month|a month|monthly|per day|a day|daily';
     const flow = '(?:' + flowWords + ')(?![a-zа-я])';
-    const range = '(' + digits + ')(?:\\s*[-–—]\\s*(' + digits + '))?';
-    const measure = range + '(?:\\s*(' + units + ')(?![a-zа-я]))?';
-    const volume = text.match(new RegExp(measure + '\\s+' + flow + '(?:\\s+(' + period + '))?', 'u'))
-      ?? text.match(new RegExp('(' + period + ')\\s*' + quantifier + measure + '\\s+' + flow, 'u'))?.map((item, index, match) =>
-        index === 1 ? match[2] : index === 2 ? match[3] : index === 3 ? match[4] : index === 4 ? match[1] : item)
+    const range = '(' + digits + ')(?:\\s*(?:[-–—]|до|to)\\s*(' + digits + '))?';
+    const measure = range + '(?:\\s*(' + units + ')(?![a-zа-я])\\.?)?';
+    const beforePeriod = text.match(new RegExp(measure + '\\s+' + flow + '\\s+(' + period + ')', 'u'));
+    const afterPeriod = text.match(new RegExp('(' + period + ')' + separator + measure + '\\s+' + flow, 'u'))
+      ?? text.match(new RegExp(flow + '\\s+(' + period + ')' + separator + measure, 'u'));
+    const volume = beforePeriod ?? (afterPeriod && [afterPeriod[0], ...afterPeriod.slice(2), afterPeriod[1]])
+      ?? text.match(new RegExp(measure + '\\s+' + flow, 'u'))
       ?? text.match(new RegExp('(?:^|[,;:.]\\s+)' + quantifier + measure + '\\s+(' + period + ')(?![a-zа-я])', 'u'));
     if (volume) {
       const lower = readAmount(volume[1], volume[3]);
       const upper = volume[2] ? readAmount(volume[2], volume[3]) : lower;
       if (Number.isFinite(lower) && Number.isFinite(upper) && lower >= 0 && upper >= 0) {
-        brief.leads = (lower + upper) / 2 * (/день|day|daily/.test(volume[4] ?? '') ? 26 : 1);
+        const daily = /день|ежедневно|day|daily/.test(volume[4] ?? '');
+        brief.leads = (lower + upper) / 2 * (daily ? 26 : 1);
+        // Pair "lost 12 of 80 enquiries" only with its own total.
+        const fraction = text.match(/(?:^|\s)(?:теряем|теряется|теряются|потеряли|lost)\s+(\d+(?: \d{3})*)\s+(?:из|of)\s+(\d+(?: \d{3})*)\s+(?:заявок|обращений|лидов|leads?)(?![а-яa-z])/u);
+        if (brief.dropPct == null && fraction && lower === upper && lower > 0 && readAmount(fraction[2]) === lower) {
+          const count = readAmount(fraction[1]);
+          if (count <= lower) brief.dropPct = count * 100 / lower;
+        }
+        // Only pair an explicit loss count with an unambiguous monthly total.
+        if (brief.dropPct == null && !daily && volume[4] && lower === upper && lower > 0) {
+          const lost = text.match(/(?:^|\s)(\d+(?: \d{3})*)\s+(?:(?:заявок|обращений|лидов)\s+)?(?:без ответа|теряем)(?![а-я])/u)
+            ?? text.match(/(?:^|\s)теряем\s+(\d+(?: \d{3})*)\s+(?:заявок|обращений|лидов)(?![а-я])/u);
+          if (lost) {
+            const count = readAmount(lost[1]);
+            if (count <= lower) brief.dropPct = count * 100 / lower;
+          }
+        }
       }
     }
     const employees = text.match(/(\d+)\s*(?:мастер[а-я]*|сотрудник[а-я]*|человек|менеджер[а-я]*|employees?|staff|barbers?|people|managers?)(?![a-zа-я])/u);
@@ -882,6 +932,9 @@
       const records = catalog[field].filter(row => matches(row.keywords).length);
       const values = unique(records.map(row => row.parseAs ?? row.id)).slice(0, field === 'pains' ? 3 : Infinity);
       if (values.length) brief[field] = values;
+    }
+    if (/(?:^|\s)(?:из|через|с|via|from|through)\s+(?:телеграм(?:а)?|telegram|тг)(?![a-zа-я])/u.test(text)) {
+      brief.sources = unique([...(brief.sources ?? []), 'src_tg']);
     }
     const profile = profileFor(brief);
     if (profile) {
@@ -965,7 +1018,16 @@
     };
   }
 
-  const aiText = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '';
+  // Match server/growth-map/prompts.mjs, including when reopening an older map.
+  const aiPlaceholder = /\{(?:lose|lose_year|leads_lost|upgrade|t[12]|gap\.(?:base_boost|boost_auto)|(?:rev|gain|year|payback|price|weeks|growth)\.(?:base|boost|auto))\}/g;
+  const aiName = /(?<![\p{L}\p{N}])(?:2гис|2gis|1[сc]|битрикс24|bitrix24|b2b|b2c|d2c|n8n)(?![\p{L}\p{N}])/giu;
+  function aiText(value, max) {
+    if (typeof value !== 'string') return '';
+    const text = value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+    // Drop the whole statement if its figures do not come from the calculator.
+    const plain = text.replace(aiPlaceholder, ' ').replace(aiName, '');
+    return /[\p{N}\p{Sc}{}]/u.test(plain) ? '' : text;
+  }
   function publicRecord(record, catalog = api.catalog) {
     const brief = normalizeBrief(record.brief, catalog);
     brief.name = brief.nicheCustom = brief.sourcesOther = '';
