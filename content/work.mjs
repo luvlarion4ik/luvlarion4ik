@@ -96,7 +96,8 @@ export const cases = {
     },
     {
       ...kitchens,
-      type: 'Мебельный салон «Интерьер» · сайт и MAX-бот',
+      name: 'Салон «Интерьер»',
+      type: 'Сайт и бот в MAX',
       task: 'Помочь покупателю увидеть выбранную кухню в своём помещении, оценить бюджет и передать салону готовую заявку.',
       solution: 'Подключили к каталогу MAX-бота. Он принимает фото комнаты, помогает выбрать кухню, готовит визуализацию и считает предварительную стоимость. Сотрудники салона управляют настройками в панели.',
       result: 'Салон получает выбранную кухню, фото, визуализацию и расчёт в одной заявке. Менеджер уточняет комплектацию и итоговую стоимость.',
@@ -191,11 +192,11 @@ const keyway = (text, upstream) => [
 
 export const products = {
   ru: [
-    { name: 'Технологии города', preview: 'city', status: 'B2B / B2G · NDA', summary: 'Подключаем коммерческий сервис к государственной платформе, чтобы упростить доступ к услуге. Детали проекта закрыты по NDA.', links: [{ label: 'Обсудить похожую задачу', href: contacts.telegram + '?text=' + encodeURIComponent('Хочу обсудить похожую интеграцию.') }] },
-    { name: 'Larion Keyway', status: 'Бета · подготовка к лицензированию', summary: 'Приложение для macOS с управлением с клавиатуры на основе открытого Copilot от Magerko. Готовим коммерческий выпуск.', links: keyway('Обсудить бету или лицензию', 'Исходный проект · MIT') },
+    { name: 'Технологии города', preview: 'city', status: 'B2B / B2G · NDA', summary: 'Подключаем сервис компании к государственной платформе, чтобы жителям было проще получить услугу.', links: [{ label: 'Обсудить похожую задачу', href: contacts.telegram + '?text=' + encodeURIComponent('Хочу обсудить похожую интеграцию.') }] },
+    { name: 'Larion Keyway', preview: 'keyway', status: 'Бета · подготовка к лицензированию', summary: 'Управление с клавиатуры на Mac. В основе приложения открытый проект Copilot от Magerko.', links: keyway('Обсудить бету или лицензию', 'Исходный проект · MIT') },
     {
       name: 'Cognivue', preview: 'cognivue', status: 'MVP в разработке',
-      summary: 'Инструмент для команд, которые хотят оценить реакцию аудитории на интерфейс или рекламный материал до запуска.',
+      summary: 'Помогает оценить, что люди заметят на макете сайта или рекламы до запуска.',
       details: {
         title: 'Пример оценки макета',
         description: 'Загрузите макет и задайте вопрос. Отчёт покажет, какие элементы привлекли внимание и что стоит проверить перед запуском.',
@@ -204,7 +205,7 @@ export const products = {
     },
     {
       name: 'Аксента', preview: 'axenta', status: 'Демо · в разработке',
-      summary: 'ИИ-репетитор, который определяет уровень ученика и помогает разбирать задания по конспектам и фотографиям тетрадей.',
+      summary: 'ИИ-репетитор подбирает объяснение под уровень ученика и разбирает задания по фото тетради.',
       details: {
         title: 'Мини-школа для педагога',
         description: 'В демо педагог подключает учеников и назначает задания. Родители видят прогресс своего ребёнка. Для демонстрации используется учебная группа с условными данными.',
@@ -224,7 +225,7 @@ export const products = {
   ],
   en: [
     { name: 'City Technologies', preview: 'city', status: 'B2B / B2G · NDA', summary: 'We are integrating a commercial service into a public-sector platform to simplify access for users. Project details are covered by a confidentiality agreement.', links: [{ label: 'Discuss a similar project', href: contacts.telegram + '?text=' + encodeURIComponent('I would like to discuss a similar integration.') }] },
-    { name: 'Larion Keyway', status: 'Beta · preparing for licensing', summary: 'A keyboard-driven macOS app based on Magerko’s open-source Copilot. A commercial release is in preparation.', links: keyway('Discuss beta access or licensing', 'Original project · MIT') },
+    { name: 'Larion Keyway', preview: 'keyway', status: 'Beta · preparing for licensing', summary: 'A keyboard-driven macOS app based on Magerko’s open-source Copilot. A commercial release is in preparation.', links: keyway('Discuss beta access or licensing', 'Original project · MIT') },
     {
       name: 'Cognivue', preview: 'cognivue', status: 'MVP in development',
       summary: 'A tool for teams exploring how an audience might respond to an interface or advertising creative before launch.',

@@ -301,9 +301,11 @@ test('example media follows the selected language on homepages and detail pages'
     assert(home.includes(`/assets/brand/${suffix}${suffix ? 'og.png' : 'og-ru.png'}`), `${locale}: share image`);
     for (const [route, image] of caseImages) {
       const page = await html(domain, join(root, 'work', route, 'index.html'));
-      const reelImage = route === 'kitchens' ? 'kitchens-gallery' : image;
-      assert(home.includes(`/assets/work/${suffix}${reelImage}.webp`), `${locale} home: ${reelImage}`);
-      assert(home.includes(`/assets/work/${suffix}${image}-mobile.webp`), `${locale} mobile home: ${image}`);
+      assert.ok(page.includes('name="case-screen" value="mobile" checked'));
+      assert.ok(page.includes('name="case-screen" value="desktop"'));
+      const catalogue = await html(domain, join(root, 'projects/index.html'));
+      const preview = route === 'kitchens' ? 'kitchens-gallery' : image;
+      assert(catalogue.includes(`/assets/work/${suffix}${preview}.webp`), `${locale} preview: ${preview}`);
       for (const file of [image + '.webp', image + '-mobile.webp']) {
         assert(page.includes(`/assets/work/${suffix}${file}`), `${locale} ${route}: ${file}`);
         assert((await readFile(join(output, domain, 'assets', 'work', suffix, file))).length > 0);
@@ -312,9 +314,6 @@ test('example media follows the selected language on homepages and detail pages'
     }
     const kitchens = await html(domain, join(root, 'work', 'kitchens', 'index.html'));
     assert(kitchens.includes(`/assets/work/${suffix}kitchens-gallery.webp`));
-    for (const file of ['city-integration.svg', 'cognivue-attention.svg', 'axenta-tutor.svg']) {
-      assert(home.includes(`/assets/products/${suffix}${file}`), `${locale}: ${file}`);
-    }
     const aura = await html(domain, join(root, 'aurawatch', 'index.html'));
     for (const file of ['watch-home.png', 'iphone-knowledge.png', 'session-input.png', 'session-hint.png', 'session-summary.png', 'cover.jpg']) {
       assert(aura.includes(`/assets/aurawatch/media/${suffix}${file}`), `${locale}: ${file}`);
@@ -431,5 +430,35 @@ test('profit sharing is an optional enquiry outside the prepaid packages in each
       if (!domains.has(locale)) assert.doesNotMatch(block, /Profit sharing|Discuss a partnership|upfront payment/);
     }
     assert.ok(!(await pageFor('shop/')).includes('id="partnership"'));
+  }
+});
+
+test('the studio gallery leads with project imagery and links to the original case screens', async () => {
+  for (const [locale, base] of siteLanguages) {
+    const domain = locale === 'ru' ? 'ru' : 'en';
+    const page = path => html(domain, join(new URL(base).pathname, path, 'index.html'));
+    const home = await page('');
+    const work = home.split('data-home-case-reel')[1].split('id="studio-offers"')[0];
+    const projects = await page('projects/');
+    for (const file of ['terminal.webp', 'kitchen-oak.png', 'modular-exterior.jpg', 'print.jpg']) {
+      assert.ok(work.includes('/assets/work/' + file), locale + ' ' + file);
+      assert.ok(projects.includes('/assets/work/' + file), locale + ' ' + file);
+    }
+    assert.equal(work.match(/data-reel-film/g)?.length, 2);
+    assert.ok(!work.includes('kitchens-mobile.webp'));
+    if (locale === 'ru') {
+      assert.ok(work.includes('Салон «Интерьер»'));
+      assert.ok(work.includes('Бот в MAX'));
+    }
+    const products = home.split('id="products"')[1].split('</section>')[0];
+    assert.equal(products.match(/data-studio-product=/g)?.length, 5);
+    assert.ok(products.includes('data-product-next'));
+    assert.ok(products.includes('data-product-prev'));
+    assert.ok(products.includes('aurawatch/'));
+    for (const name of ['city', 'axenta', 'cognivue', 'keyway']) {
+      const file = 'assets/products/showcase-' + name + '.svg';
+      assert.ok(products.includes('/' + file));
+      assert.ok((await readFile(join(output, domain, file), 'utf8')).includes('<svg'));
+    }
   }
 });

@@ -133,7 +133,7 @@
       return;
     }
     const elapsed = lastTime ? time - lastTime : 16;
-    progress += delta * (1 - Math.exp(-elapsed / 46));
+    progress += delta * (1 - Math.exp(-elapsed / 28));
     paint(progress);
     lastTime = time;
     schedule();
@@ -199,7 +199,9 @@
       keepPosition(previous, layout);
     }
     fitScreen();
-    scale = art.getBoundingClientRect().width / 1000;
+    // The entrance scales and tilts the visual. Measure its layout width so
+    // the orbit still lines up with its thread once the entrance settles.
+    scale = art.offsetWidth / 1000;
     if (live) {
       progress = scrollProgress();
       paint(progress);

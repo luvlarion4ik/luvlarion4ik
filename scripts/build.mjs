@@ -1,8 +1,9 @@
-import { hasStudioFilm, renderStudioFilm } from "../content/studio-film.mjs";
+import { hasStudioFilm } from "../content/studio-film.mjs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { access, mkdir, readFile, writeFile, readdir, cp } from "node:fs/promises";
 import { identity as id, copy, homeCopy, siteBase, languageBases, portalBotLink } from "../content/profile.mjs";
+import { renderProductGallery } from "../content/home-products.mjs";
 import { renderStudioOffers } from "../content/studio-offers.mjs";
 import { renderHomeSolutions } from "../content/home-solutions.mjs";
 import { renderHome, renderHomeV3 } from "../content/home.mjs";
@@ -13,7 +14,7 @@ import { projectsCatalogId, projectsDescription, projectsTitle, renderProjects }
 import { renderOrientFlow } from "../content/orient-flow.mjs";
 import { estimator, serviceRate, startingPrice, starterPackages, renderQuiz, packageStartingPrice } from "../content/pricing.mjs";
 import { offerPages, renderOfferPage, renderReadySolutions, solutionsMeta } from "../content/solutions.mjs";
-import { site, esc, formatStartingPrice, regionControl, renderCaseFilter, renderCaseDetails, renderCurators, renderProductDetails, renderReferral, renderLegal } from "../content/site.mjs";
+import { site, esc, formatStartingPrice, regionControl, renderCaseFilter, renderCaseDetails, renderCurators, renderReferral, renderLegal } from "../content/site.mjs";
 import { segments, topics, pageFAQ, renderSegmentPage, renderTopicPage } from "../content/segments.mjs";
 import { enterprisePages, renderEnterprisePage, renderServiceMenu } from "../content/enterprise.mjs";
 import { hardware } from "../content/shop.mjs";
@@ -56,9 +57,11 @@ const versionedAssets = await Promise.all([
   "theme.js", "start.js", "package-builder.js", "v2.js", "v3.js", "v2.css", "brand/fonts.css", "studio.js", "currency.js", "commercial.js", "devlarion-logo.js", "solutions.js", "quiz.js", "payback.js", "portal.js", "shop.js", "shop.css", "shop/copper.webp", "shop/copper.mp4", "viewer3d.js",
   "brand/favicon.ico", "brand/favicon.svg", "brand/favicon-32.png", "brand/favicon-48.png", "brand/apple-touch-icon.png",
   "brand/logo-horizontal-copper-light.svg", "brand/logo-horizontal-copper.svg", "brand/og-ru.png", "brand/og-en.png",
-  "products/city-integration.svg", "products/cognivue-attention.svg", "products/axenta-tutor.svg", "growth-map/growth-flow.svg",
+  "products/showcase-city.svg", "products/showcase-keyway.svg", "products/showcase-cognivue.svg", "products/showcase-axenta.svg",
+  "work/terminal.webp", "work/terminal.mp4", "work/kitchen-oak.png", "work/print.jpg", "work/print.mp4",
+  "work/modular-exterior.jpg", "work/modular-interior.jpg", "growth-map/growth-flow.svg",
   "aurawatch/gallery.js", "aurawatch/orb.js",
-  "home-showcase.js", "home-logo3d.js", "home-orbit.js", "home-case-reel.js", "home-solutions.css", "ribbon/ribbon-renderer.js", "ribbon/copper-scene.bin",
+  "home-showcase.js", "home-logo3d.js", "home-orbit.js", "home-case-reel.js", "home-products.js", "home-solutions.css", "ribbon/ribbon-renderer.js", "ribbon/copper-scene.bin",
   "home-copper-loop.webp", "home-copper-loop-small.webp", "ribbon/overview-wide.webp", "ribbon/overview-compact.webp", ...ribbonSheets.wide, ...ribbonSheets.compact, "studio-offers.css", "case-next.css",
   "projects.js", "projects-scene.js", "projects-opening.js", "project-transition.css", "orient-flow.css",
   "project-scene-sky.webp", "project-scene-sky-small.webp",
@@ -113,7 +116,7 @@ const styleGroups = {
 const commonStyles = await Promise.all(["brand/fonts.css","portfolio.css","commercial.css","solutions.css"].map(readAsset));
 commonStyles[0] = commonStyles[0].replaceAll("url(fonts/","url(brand/fonts/");
 const finalStyles = await Promise.all(["brand-logo.css","v2.css","commands.css"].map(readAsset));
-const homeStyles = await Promise.all(["package-builder.css", "home-showcase.css", "home-orbit.css", "home-case-reel.css"].map(readAsset));
+const homeStyles = await Promise.all(["package-builder.css", "home-showcase.css", "home-orbit.css", "home-case-reel.css", "home-products.css"].map(readAsset));
 // Dependency-free CSS squeeze: drops comments and layout whitespace, leaves strings and url() untouched.
 const minifyCss = css => css.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\))/).map((part, i) => i % 2 ? part : part
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ")
@@ -280,39 +283,6 @@ for(const lang of ["ru","en"]){
  const caseAssets = asset;
  const portalConfig = process.env.DEVLARION_PORTAL_URL ? { ...site.portal, url: process.env.DEVLARION_PORTAL_URL } : site.portal;
  const portalIntro=l("Заявка, смета, версии работы, счета и поддержка в личном кабинете Devlarion.","Your request, estimate, work versions, invoices and support in the Devlarion client portal.");
- const productPreviews = {
-   city: {
-     file: "city-integration.svg",
-     title: l("Интеграция городской услуги", "Connecting a public service"),
-     caption: l("Пример обмена данными с государственной платформой.", "An example of sharing data with a public-sector platform."),
-   },
-   cognivue: {
-     file: "cognivue-attention.svg",
-     title: l("Пример карты внимания", "Example attention map"),
-     caption: l("Видно, какие элементы макета замечают первыми.", "See which parts of a design attract attention first."),
-   },
-   axenta: {
-     file: "axenta-tutor.svg",
-     title: l("Разбор задания по фото", "Working through a photographed problem"),
-     caption: l("От записи в тетради к решению уравнения по шагам.", "From a handwritten problem to a step-by-step solution."),
-     alt: l("Уравнение 2x + 4 = 10. После двух шагов x = 3.", "The equation 2x + 4 = 10. The two-step solution gives x = 3."),
-   },
- };
- const renderProductPreview = key => {
-   const preview = productPreviews[key];
-   if (!preview) return "";
-   return `<figure class="product-preview product-preview--${key}">
-     <img src="${asset}products/${preview.file}" width="480" height="300" alt="${esc(preview.alt ?? "")}" loading="lazy" decoding="async">
-     <figcaption><strong>${preview.title}</strong><span>${preview.caption}</span></figcaption>
-   </figure>`;
- };
- const productCards = lab.map(product => `<article class="${product.preview ? "product-card" : "product-lead"}">
-   ${product.name === 'Larion Keyway' ? renderStudioFilm(lang, '', asset) : ''}
-   <div class="product-copy"><small>${esc(product.status)}</small><h3>${esc(product.name)}</h3><p>${esc(product.summary)}</p></div>
-   ${renderProductPreview(product.preview)}
-   ${renderProductDetails(lang,product.details)}
-   ${product.links.length ? `<div class="product-links">${product.links.map(item => link(item.label,item.href)).join("")}</div>` : ""}
- </article>`).join("");
  const parts = renderHome({ lang, icons, asset, home, work, caseRoute });
  const demoBadge = project => project.concept ? `<small class="demo-badge">${l("Демо-данные","Demo data")}</small>` : "";
  const caseCover = (project, href) => `<a class="case-cover editorial-cover" href="${esc(href)}" aria-label="${esc(project.name)}">
@@ -359,6 +329,11 @@ for(const lang of ["ru","en"]){
          !ru && project.concept ? demoLanguageUrl(project.href, lang) : project.href,
          "button", "", !ru && project.concept ? lang : project.hrefLang)}${shareButton()}</div>
      </div>
+     <fieldset class="case-screens">
+       <legend class="sr-only">${l("Версия сайта", "Site version")}</legend>
+       <label><input type="radio" name="case-screen" value="mobile" checked><span>${l("Телефон", "Phone")}</span></label>
+       <label><input type="radio" name="case-screen" value="desktop"><span>${l("Компьютер", "Desktop")}</span></label>
+     </fieldset>
      <figure class="case-device-pair editorial-cover" data-project-cover="${esc(project.id)}">
       ${pic(project.image, project.alt, project.size)}
       ${pic(project.mobile, l("Версия интерфейса для телефона", "Mobile interface"), [390, 844])}
@@ -476,11 +451,7 @@ for(const lang of ["ru","en"]){
  ${renderStudioOffers(lang, { home, tg: id.telegram, title: l("Форматы и цены", "Formats and pricing") })}
  ${v3.pack}
  ${directions}
- ${section("products", t.products, `<div class="lab product-list"><article class="product-lead">
-   <a class="aura-cover" href="${home}aurawatch/" tabindex="-1" aria-hidden="true"><img src="${asset}aurawatch/media/cover.jpg" width="1200" height="630" alt="" loading="lazy" decoding="async"></a>
-   <div class="product-copy"><small>watchOS / iOS</small><h3>AuraWatch</h3><p>${esc(aura.card)}</p></div>
-   <div class="product-links">${link(l("Читать кейс","Read the case study"),home+"aurawatch/","link")}</div>
- </article>${productCards}</div>`)}
+ ${renderProductGallery(lang, { title: t.products, home, asset, aura, link })}
  ${renderHomeSolutions({ lang, home })}
  ${parts.sys}
  ${v3.timeline}
@@ -534,7 +505,7 @@ for(const lang of ["ru","en"]){
    ...(route === "shop/" || hasStudioFilm(route) ? [`<link rel="stylesheet" href="${asset}studio-film.css">`, `<script defer src="${asset}studio-film.js"></script>`] : []),
    ...(!route || route === "services/" || route === "start/" || segments.includes(audience) || offerPages[route]?.partnership ? [`<link rel="stylesheet" href="${asset}studio-offers.css">`] : []),
    ...(!route || route === "solutions/" ? [`<link rel="stylesheet" href="${asset}home-solutions.css">`] : []),
-   ...(!route ? [`<script defer src="${asset}home-logo3d.js"></script>`, `<script defer src="${asset}home-showcase.js"></script>`, `<script defer src="${asset}home-orbit.js"></script>`, `<script defer src="${asset}home-case-reel.js"></script>`] : []),
+   ...(!route ? [`<script defer src="${asset}home-logo3d.js"></script>`, `<script defer src="${asset}home-showcase.js"></script>`, `<script defer src="${asset}home-orbit.js"></script>`, `<script defer src="${asset}home-case-reel.js"></script>`, `<script defer src="${asset}home-products.js"></script>`] : []),
    ...(caseProject ? [`<link rel="stylesheet" href="${asset}case-next.css">`] : []),
    ...(usesPortfolioMotion ? [`<link rel="stylesheet" href="${asset}project-transition.css" data-portfolio-routes="${[projectsRoute, "aurawatch/", ...work.map(caseRoute)].join(" ")}">`] : []),
    ...(caseProject?.id === "orient-logic" ? [`<link rel="stylesheet" href="${asset}orient-flow.css">`] : []),
@@ -702,7 +673,7 @@ for (const [locale, label] of Object.entries(workIndexLabels)) {
 
 // Only material, reviewed edits. Omit unknown dates, including on generated-only changes.
 const lastModified = new Map(
-  ["", ...seoRoutes, ...cases.ru.map(caseRoute), "website/", "ai-assistant/", "telegram-bot/", "scenarios/", "business/",
+  ["", "projects/", ...seoRoutes, ...cases.ru.map(caseRoute), "website/", "ai-assistant/", "telegram-bot/", "scenarios/", "business/",
     "private-ai/", "compute/", "hardware/", "vision/", "bundle/", "services/", "start/", "self-employed/", "enterprise/", "links/"].map(route => [route, "2026-12-12"])
 );
 for (const lang of ["ru", "en"]) {

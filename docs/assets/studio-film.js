@@ -1,5 +1,5 @@
 // Load each silent loop only when the viewer reaches it. Keep the poster without JS.
-for (const stage of document.querySelectorAll('[data-studio-film]')) {
+for (const stage of document.querySelectorAll('[data-studio-film], [data-reel-film]')) {
   const film = stage.querySelector('video');
   const control = stage.querySelector('button');
   if (!film?.canPlayType('video/mp4; codecs="avc1.42E01E"') || !control) continue;
@@ -14,7 +14,7 @@ for (const stage of document.querySelectorAll('[data-studio-film]')) {
 
   function sync() {
     const enabled = preference ?? !(motion.matches || data.matches || connection?.saveData);
-    if (!enabled || !visible || document.hidden || document.querySelector('dialog:modal')) {
+    if (!enabled || !visible || film.closest('[data-covered]') || document.hidden || document.querySelector('dialog:modal')) {
       film.pause();
       return;
     }
@@ -29,16 +29,21 @@ for (const stage of document.querySelectorAll('[data-studio-film]')) {
     });
   }
 
+  film.addEventListener('coveragechange', sync);
   control.addEventListener('click', () => {
     preference = film.paused;
     sync();
   });
-  film.addEventListener('playing', () => control.setAttribute('aria-pressed', 'true'));
+  film.addEventListener('playing', () => {
+    film.setAttribute('data-has-frame', '');
+    control.setAttribute('aria-pressed', 'true');
+  });
   film.addEventListener('pause', () => control.setAttribute('aria-pressed', 'false'));
   film.addEventListener('error', () => {
     // Restore the poster and allow an explicit retry after a transient failure.
     preference = false;
     control.setAttribute('aria-pressed', 'false');
+    film.removeAttribute('data-has-frame');
     film.removeAttribute('src');
     film.load();
   });

@@ -1,4 +1,4 @@
-/* The orbit supplies the centre and radii. Only the light moves across the brand mark. */
+/* Extrude the exact same cut-out as the header mark. Scroll controls its pose. */
 (() => {
   const cover = document.querySelector('[data-studio-cover]');
   const orbit = cover?.querySelector('[data-studio-orbit]');
@@ -14,6 +14,18 @@
   logo.style.webkitMask = mask;
   logo.style.mask = mask;
 
+  const body = document.createElement('div');
+  body.className = 'studio-logo-body';
+  // Reuse the official silhouette for every cross-section of the copper edge.
+  for (let layer = 10; layer > 0; layer--) {
+    const slice = document.createElement('span');
+    slice.style.webkitMask = mask;
+    slice.style.mask = mask;
+    slice.style.transform = `translateZ(calc(var(--logo-size) * ${-layer * .011}))`;
+    body.append(slice);
+  }
+  body.append(logo);
+
   function place() {
     if (!orbit.geometry) return;
     const { cx, cy, rx, ry } = orbit.geometry;
@@ -26,7 +38,12 @@
   function illuminate() {
     const progress = Number(cover.dataset.studioProgress) || 0;
     const phase = reduced.matches ? 0 : Math.min(1, progress / .74);
-    const light = 50 - 80 * Math.cos(phase * 2 * Math.PI);
+    const angle = phase * 2 * Math.PI;
+    const light = 50 - 80 * Math.cos(angle);
+    const yaw = 23 * Math.cos(angle);
+    const pitch = -9 + 12 * Math.sin(angle);
+    body.style.transform = reduced.matches ? '' :
+      `translate(-50%, -50%) perspective(780px) rotateY(${yaw.toFixed(2)}deg) rotateX(${pitch.toFixed(2)}deg)`;
     logo.style.setProperty('--logo-light', light.toFixed(2) + '%');
   }
 
@@ -36,5 +53,5 @@
   reduced.addEventListener('change', illuminate);
   place();
   illuminate();
-  orbit.prepend(logo);
+  orbit.prepend(body);
 })();

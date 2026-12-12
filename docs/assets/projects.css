@@ -63,6 +63,28 @@
   padding-block: clamp(.85rem, 5.2svh, 3.25rem);
 }
 
+/* Let the orbit settle around the notebook as the catalogue opens.
+   These transforms live on separate layers from the scroll-driven poses. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-project-opening="gallery"] .project-scene-visual {
+    animation: project-arrive 650ms cubic-bezier(.23, 1, .32, 1) both;
+  }
+  [data-project-opening="gallery"] .project-scene-object img {
+    animation: project-float-in 540ms cubic-bezier(.23, 1, .32, 1) 65ms both;
+  }
+  [data-project-opening="gallery"] .project-scene-object:nth-of-type(even) img {
+    animation-delay: 125ms;
+  }
+  @keyframes project-arrive {
+    from { opacity: .68; transform: translateY(18px) scale(.93) rotate(-3deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes project-float-in {
+    from { opacity: .24; transform: translateY(-18%) rotate(9deg) scale(.9); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
 .project-scene-visual {
   position: relative;
   grid-area: art;
@@ -599,9 +621,11 @@
   transition: transform 450ms var(--ease);
 }
 
-.project-card--lead .project-art img {
+.project-card--lead .project-art .project-art-preview {
   object-position: center top;
 }
+.project-art[data-project-cover="orient-logic"] .project-art-base {object-position:70% 50%}
+.project-art[data-project-cover="modular-houses"] .project-art-base {object-position:50% 49%}
 
 .project-art .project-art-preview {
   position: absolute;

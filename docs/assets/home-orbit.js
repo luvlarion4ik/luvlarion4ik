@@ -75,7 +75,6 @@
     svg.setAttribute('height', box.height);
     svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
     const turn = `rotate(${(TILT * 180 / Math.PI).toFixed(2)} ${cx.toFixed(1)} ${cy.toFixed(1)})`;
-    contours?.setAttribute('transform', `${turn} translate(${cx} ${cy}) scale(${rx} ${ry})`);
     for (const [line, scale] of [[main, 1], [dash, 1.12]]) {
       line.setAttribute('cx', cx.toFixed(1));
       line.setAttribute('cy', cy.toFixed(1));
@@ -111,7 +110,7 @@
       let opacity = .46 + .54 * Math.pow(depth, .85);
       // Keep neighbouring screens apart on small orbits.
       const narrow = compact.matches || geometry.rx < 170;
-      opacity *= narrow ? smooth(clamp((depth - .67) / .32)) : .73 + .27 * smooth(clamp((depth - .15) / .65));
+      opacity *= narrow ? smooth(clamp((depth - .42) / .55)) : .73 + .27 * smooth(clamp((depth - .15) / .65));
       const left = x - geometry.cardWidth * scale * .5;
       opacity *= smooth(clamp((left - geometry.copyRight) / (geometry.cardWidth * .55)));
       const yaw = -Math.cos(angle) * 9;
@@ -122,9 +121,13 @@
       card.style.zIndex = String(1 + Math.round(depth * 10));
       card.toggleAttribute('data-front', depth > .94);
     }
+    // Tilt the outer filaments as a single sheet, leaving the central line
+    // and its glint precisely on the path through the product screens.
+    const { cx, cy, rx, ry } = geometry;
+    const twist = motion.matches ? Math.sin(q * TAU) : 0;
+    contours?.setAttribute('transform', `translate(${cx} ${cy}) rotate(${(TILT * 180 / Math.PI + twist * 12).toFixed(2)}) scale(${rx} ${ry})`);
     const light = place(Math.PI / 2 - q * TAU * 1.15 - .6);
-    glint.setAttribute('cx', light.x.toFixed(1));
-    glint.setAttribute('cy', light.y.toFixed(1));
+    glint.style.transform = `translate(${light.x.toFixed(1)}px, ${light.y.toFixed(1)}px)`;
     const index = !caseLink.inert ? count : Math.round(q * (count - 1));
     if (index !== active) {
       active = index;
@@ -156,7 +159,7 @@
     if (!visible || document.hidden || gone) { last = 0; return; }
     const elapsed = last ? Math.min(64, time - last) : 16;
     last = time;
-    const ease = 1 - Math.exp(-elapsed / 62);
+    const ease = 1 - Math.exp(-elapsed / 32);
     shown += (target - shown) * ease;
     if (Math.abs(target - shown) < .0004) shown = target;
     pointer.x += (pointer.tx - pointer.x) * ease;

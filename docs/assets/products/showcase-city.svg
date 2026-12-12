@@ -1,0 +1,846 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="760" viewBox="0 0 1200 760">
+  <defs>
+    <linearGradient id="night" x1=".05" y1="0" x2=".45" y2="1"><stop offset="0.0" stop-color="#557375"/><stop offset="0.333" stop-color="#163c42"/><stop offset="0.667" stop-color="#0b2a34"/><stop offset="1.0" stop-color="#081721"/></linearGradient>
+    <radialGradient id="light" cx=".22" cy=".1" r=".52"><stop offset="0.0" stop-color="#b1dbcf" stop-opacity=".58"/><stop offset="0.5" stop-color="#708f84" stop-opacity=".18"/><stop offset="1.0" stop-color="#236266" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vignette" cx=".5" cy=".4" r=".68"><stop offset="0.0" stop-color="#041a22" stop-opacity="0"/><stop offset=".68" stop-color="#041a22" stop-opacity="0"/><stop offset="1.0" stop-color="#001523" stop-opacity=".8"/></radialGradient>
+    <filter id="blur4" color-interpolation-filters="sRGB" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="blur14" color-interpolation-filters="sRGB" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="blur22" color-interpolation-filters="sRGB" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter>
+    <linearGradient id="roof" x1="0" y1=".1" x2=".82" y2="1"><stop offset="0.0" stop-color="#dbe3da"/><stop offset="0.5" stop-color="#9ab7ad"/><stop offset="1.0" stop-color="#658783"/></linearGradient>
+    <linearGradient id="sun" x1=".1" y1=".06" x2="1" y2=".38"><stop offset="0.0" stop-color="#faebc9"/><stop offset="0.5" stop-color="#d4d8c6"/><stop offset="1.0" stop-color="#8ba69d"/></linearGradient>
+    <linearGradient id="slab" x1="0" y1="0" x2=".8" y2="1"><stop offset="0.0" stop-color="#7a9995"/><stop offset="0.5" stop-color="#456567"/><stop offset="1.0" stop-color="#163d42"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" stop-color="#fffea2"/><stop offset="0.5" stop-color="#ff8d39"/><stop offset="1.0" stop-color="#fff4ca"/></linearGradient>
+    <linearGradient id="glass00" x1=".3" y1="0" x2=".55" y2="1"><stop offset="0.0" stop-color="#afd0c8"/><stop offset="0.333" stop-color="#59868a"/><stop offset="0.667" stop-color="#234d50"/><stop offset="1.0" stop-color="#0a2b31"/></linearGradient>
+    <pattern id="win00" width="80" height="112" patternUnits="userSpaceOnUse">
+      <path d="M0 0H80M0 16H80M0 32H80M0 48H80M0 64H80M0 80H80M0 96H80M0 112H80" stroke="#041824" stroke-width="2.7" opacity=".69"/>
+      <rect x="12" y="3" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="32" y="83" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="42" y="3" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="52" y="67" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="72" y="83" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <path d="M0 0V112M10 0V112M20 0V112M30 0V112M40 0V112M50 0V112M60 0V112M70 0V112M80 0V112" stroke="#0f3038" opacity=".45" stroke-width="2"/>
+      <path d="M1 0V112M21 0V112M41 0V112M61 0V112" stroke="#d3e2d6" opacity=".45" stroke-width="1.5"/>
+    </pattern>
+    <linearGradient id="glass01" x1=".3" y1="0" x2=".55" y2="1"><stop offset="0.0" stop-color="#719697"/><stop offset="0.333" stop-color="#32656b"/><stop offset="0.667" stop-color="#153944"/><stop offset="1.0" stop-color="#041924"/></linearGradient>
+    <pattern id="win01" width="80" height="112" patternUnits="userSpaceOnUse">
+      <path d="M0 0H80M0 16H80M0 32H80M0 48H80M0 64H80M0 80H80M0 96H80M0 112H80" stroke="#041824" stroke-width="2.7" opacity=".69"/>
+      <rect x="2" y="83" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="2" y="99" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="12" y="19" width="7" height="10" fill="#ffdd9b" opacity="0.38"/>
+      <rect x="12" y="51" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="12" y="67" width="7" height="10" fill="#ffdd9b" opacity="0.38"/>
+      <rect x="22" y="99" width="7" height="10" fill="#ffdd9b" opacity="0.38"/>
+      <rect x="32" y="3" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="32" y="67" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="32" y="83" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="42" y="35" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="52" y="35" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="62" y="19" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="72" y="3" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="72" y="19" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <path d="M0 0V112M10 0V112M20 0V112M30 0V112M40 0V112M50 0V112M60 0V112M70 0V112M80 0V112" stroke="#0f3038" opacity=".45" stroke-width="2"/>
+      <path d="M1 0V112M21 0V112M41 0V112M61 0V112" stroke="#d3e2d6" opacity=".45" stroke-width="1.5"/>
+    </pattern>
+    <linearGradient id="glass10" x1=".3" y1="0" x2=".55" y2="1"><stop offset="0.0" stop-color="#e6dfc7"/><stop offset="0.333" stop-color="#a9b8a9"/><stop offset="0.667" stop-color="#69908b"/><stop offset="1.0" stop-color="#3d6261"/></linearGradient>
+    <pattern id="win10" width="80" height="112" patternUnits="userSpaceOnUse">
+      <path d="M0 7H80M0 21H80M0 35H80M0 49H80M0 63H80M0 77H80M0 91H80M0 105H80" stroke="#173741" stroke-width="10" opacity=".8"/>
+      <rect x="2" y="73" width="7" height="8" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="22" y="31" width="7" height="8" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="22" y="59" width="7" height="8" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="32" y="3" width="7" height="8" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="32" y="45" width="7" height="8" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="52" y="17" width="7" height="8" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="52" y="59" width="7" height="8" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="62" y="87" width="7" height="8" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="72" y="3" width="7" height="8" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="72" y="59" width="7" height="8" fill="#ffdd9b" opacity="0.38"/>
+      <path d="M0 0V112M10 0V112M20 0V112M30 0V112M40 0V112M50 0V112M60 0V112M70 0V112M80 0V112" stroke="#0f3038" opacity=".45" stroke-width="2"/>
+      <path d="M1 0V112M21 0V112M41 0V112M61 0V112" stroke="#d3e2d6" opacity=".45" stroke-width="1.5"/>
+    </pattern>
+    <linearGradient id="glass11" x1=".3" y1="0" x2=".55" y2="1"><stop offset="0.0" stop-color="#507678"/><stop offset="0.333" stop-color="#375453"/><stop offset="0.667" stop-color="#1b4545"/><stop offset="1.0" stop-color="#0d2630"/></linearGradient>
+    <pattern id="win11" width="80" height="112" patternUnits="userSpaceOnUse">
+      <path d="M0 7H80M0 21H80M0 35H80M0 49H80M0 63H80M0 77H80M0 91H80M0 105H80" stroke="#173741" stroke-width="10" opacity=".8"/>
+      <rect x="2" y="31" width="7" height="8" fill="#ffdd9b" opacity="0.38"/>
+      <rect x="2" y="45" width="7" height="8" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="52" y="59" width="7" height="8" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="52" y="87" width="7" height="8" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="62" y="59" width="7" height="8" fill="#ffdd9b" opacity="0.27"/>
+      <path d="M0 0V112M10 0V112M20 0V112M30 0V112M40 0V112M50 0V112M60 0V112M70 0V112M80 0V112" stroke="#0f3038" opacity=".45" stroke-width="2"/>
+      <path d="M1 0V112M21 0V112M41 0V112M61 0V112" stroke="#d3e2d6" opacity=".45" stroke-width="1.5"/>
+    </pattern>
+    <linearGradient id="glass20" x1=".3" y1="0" x2=".55" y2="1"><stop offset="0.0" stop-color="#92a39b"/><stop offset="0.333" stop-color="#557971"/><stop offset="0.667" stop-color="#375456"/><stop offset="1.0" stop-color="#143135"/></linearGradient>
+    <pattern id="win20" width="80" height="112" patternUnits="userSpaceOnUse">
+      <path d="M0 4H80M0 32H80M0 60H80M0 88H80" stroke="#061820" stroke-width="3" opacity=".46"/>
+      <rect x="22" y="51" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="42" y="99" width="7" height="10" fill="#ffdd9b" opacity="0.38"/>
+      <rect x="52" y="35" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="52" y="83" width="7" height="10" fill="#ffdd9b" opacity="0.38"/>
+      <path d="M0 0V112M10 0V112M20 0V112M30 0V112M40 0V112M50 0V112M60 0V112M70 0V112M80 0V112" stroke="#0f3038" opacity=".45" stroke-width="2"/>
+      <path d="M1 0V112M21 0V112M41 0V112M61 0V112" stroke="#d3e2d6" opacity=".45" stroke-width="2.7"/>
+    </pattern>
+    <linearGradient id="glass21" x1=".3" y1="0" x2=".55" y2="1"><stop offset="0.0" stop-color="#50706e"/><stop offset="0.333" stop-color="#234848"/><stop offset="0.667" stop-color="#0d3437"/><stop offset="1.0" stop-color="#071f23"/></linearGradient>
+    <pattern id="win21" width="80" height="112" patternUnits="userSpaceOnUse">
+      <path d="M0 4H80M0 32H80M0 60H80M0 88H80" stroke="#061820" stroke-width="3" opacity=".46"/>
+      <rect x="2" y="51" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="2" y="67" width="7" height="10" fill="#ffdd9b" opacity="0.38"/>
+      <rect x="2" y="99" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="12" y="19" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="22" y="19" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="22" y="83" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="32" y="67" width="7" height="10" fill="#ffdd9b" opacity="0.27"/>
+      <rect x="52" y="35" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <rect x="52" y="51" width="7" height="10" fill="#ffdd9b" opacity="0.12"/>
+      <rect x="62" y="83" width="7" height="10" fill="#ffdd9b" opacity="0.82"/>
+      <path d="M0 0V112M10 0V112M20 0V112M30 0V112M40 0V112M50 0V112M60 0V112M70 0V112M80 0V112" stroke="#0f3038" opacity=".45" stroke-width="2"/>
+      <path d="M1 0V112M21 0V112M41 0V112M61 0V112" stroke="#d3e2d6" opacity=".45" stroke-width="2.7"/>
+    </pattern>
+    <radialGradient id="leaves" cx=".22" cy=".15" r=".81"><stop offset="0.0" stop-color="#a6b584"/><stop offset="0.333" stop-color="#5c806b"/><stop offset="0.667" stop-color="#204638"/><stop offset="1.0" stop-color="#0a2c2d"/></radialGradient>
+    <radialGradient id="sunrise" cx=".04" cy="0" r=".58"><stop offset="0.0" stop-color="#fff0c1" stop-opacity=".51"/><stop offset="0.5" stop-color="#ffc98f" stop-opacity=".12"/><stop offset="1.0" stop-color="#ffb878" stop-opacity="0"/></radialGradient>
+    <g id="tree"><ellipse cx="9" cy="0" rx="18" ry="6" fill="#072021" opacity=".58"/><path d="M0 0V-16" stroke="#1a3230" stroke-width="2"/><ellipse cx="0" cy="-18" rx="9" ry="14" fill="url(#leaves)"/></g>
+    <filter id="surface" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".725" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="grain" width="128" height="128" patternUnits="userSpaceOnUse">
+      <rect width="128" height="128" filter="url(#surface)"/>
+    </pattern>
+  </defs>
+   <rect width="1200" height="760" fill="url(#night)"/>
+  <rect width="1200" height="760" fill="url(#light)"/>
+  <g transform="matrix(1 .38 -.82 .53 600 466)">
+    <path d="M-880 -1200V1200M-1200 -880H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M-660 -1200V1200M-1200 -660H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M-440 -1200V1200M-1200 -440H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M-220 -1200V1200M-1200 -220H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M0 -1200V1200M-1200 0H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M220 -1200V1200M-1200 220H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M440 -1200V1200M-1200 440H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M660 -1200V1200M-1200 660H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <path d="M880 -1200V1200M-1200 880H1200" stroke="#b6cec3" opacity=".32" stroke-width="1.4" stroke-dasharray="14 12"/>
+    <rect x="-637" y="-637" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-637" y="-417" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-637" y="-197" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-637" y="23" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-637" y="243" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-637" y="463" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-637" y="683" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-417" y="-637" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-417" y="-417" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-417" y="-197" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-417" y="23" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-417" y="243" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-417" y="463" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-417" y="683" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-197" y="-637" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-197" y="-417" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-197" y="-197" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-197" y="23" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-197" y="243" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-197" y="463" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="-197" y="683" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="23" y="-637" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="23" y="-417" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="23" y="-197" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="23" y="23" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="23" y="243" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="23" y="463" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="23" y="683" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="243" y="-637" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="243" y="-417" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="243" y="-197" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="243" y="23" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="243" y="243" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="243" y="463" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="243" y="683" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="463" y="-637" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="463" y="-417" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="463" y="-197" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="463" y="23" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="463" y="243" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="463" y="463" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="463" y="683" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="683" y="-637" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="683" y="-417" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="683" y="-197" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="683" y="23" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="683" y="243" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="683" y="463" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+    <rect x="683" y="683" width="174" height="174" rx="12" fill="url(#slab)" stroke="#aac4af" stroke-width="1.4" opacity=".65"/>
+  </g>
+  <g transform="matrix(1 .38 -.82 .53 600 466)" fill="none">
+    <path d="M-940 215H-502Q-440 215-440 158V53Q-440 0-387 0H-58Q0 0 0-56V-168Q0-220 52-220H178Q220-220 220-271V-406Q220-440 259-440H1200" stroke="#ff7d37" stroke-width="41" opacity="0.58" filter="url(#blur22)"/>
+    <path d="M-940 215H-502Q-440 215-440 158V53Q-440 0-387 0H-58Q0 0 0-56V-168Q0-220 52-220H178Q220-220 220-271V-406Q220-440 259-440H1200" stroke="#ffa04c" stroke-width="16" opacity="0.78" filter="url(#blur4)"/>
+    <path d="M-940 215H-502Q-440 215-440 158V53Q-440 0-387 0H-58Q0 0 0-56V-168Q0-220 52-220H178Q220-220 220-271V-406Q220-440 259-440H1200" stroke="#ffba67" stroke-width="8" opacity="0.95"/>
+    <path d="M-940 215H-502Q-440 215-440 158V53Q-440 0-387 0H-58Q0 0 0-56V-168Q0-220 52-220H178Q220-220 220-271V-406Q220-440 259-440H1200" stroke="#fff5c3" stroke-width="3" opacity="1"/>
+    <circle cx="-440" cy="107" r="22" stroke="#ffc37c" stroke-width="2"/><circle cx="-440" cy="107" r="12" fill="#fff9cd" stroke="#feaa50" stroke-width="4"/>
+    <circle cx="-173" cy="0" r="22" stroke="#ffc37c" stroke-width="2"/><circle cx="-173" cy="0" r="12" fill="#fff9cd" stroke="#feaa50" stroke-width="4"/>
+    <circle cx="0" cy="-96" r="22" stroke="#ffc37c" stroke-width="2"/><circle cx="0" cy="-96" r="12" fill="#fff9cd" stroke="#feaa50" stroke-width="4"/>
+    <circle cx="138" cy="-220" r="22" stroke="#ffc37c" stroke-width="2"/><circle cx="138" cy="-220" r="12" fill="#fff9cd" stroke="#feaa50" stroke-width="4"/>
+    <circle cx="330" cy="-440" r="22" stroke="#ffc37c" stroke-width="2"/><circle cx="330" cy="-440" r="12" fill="#fff9cd" stroke="#feaa50" stroke-width="4"/>
+  </g>
+    <path d="M527.74 96.01L669.74 149.97L550.02 227.35L408.02 173.39Z" fill="#1e4542" stroke="#778e7a" stroke-width="2"/>
+    <path d="M166.94 329.21L308.94 383.17L189.22 460.55L47.22 406.59Z" fill="#1e4542" stroke="#778e7a" stroke-width="2"/>
+    <path d="M1148.14 146.61L1290.14 200.57L1170.42 277.95L1028.42 223.99Z" fill="#1e4542" stroke="#778e7a" stroke-width="2"/>
+    <path d="M1187.74 346.81L1329.74 400.77L1210.02 478.15L1068.02 424.19Z" fill="#1e4542" stroke="#778e7a" stroke-width="2"/>
+    <use xlink:href="#tree" transform="translate(391.68 -12.08) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(416.68 -2.58) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(441.68 6.92) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(466.68 16.42) scale(1.14)"/>
+    <g>
+      <g transform="translate(-8.3 -83.01) matrix(1 .38 0 1 0 0)">
+        <rect width="63" height="78" fill="url(#glass10)"/><rect width="63" height="78" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(149 -120.02) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="78" fill="url(#glass11)"/><rect width="115" height="78" fill="url(#win11)"/>
+      </g>
+      <path d="M54.7 -59.07v78M-8.3 -83.01v78" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M86 -143.96L149 -120.02L54.7 -59.07L-8.3 -83.01Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M87.08 -138.5L138.08 -119.12L53.62 -64.53L2.62 -83.91Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M87.8 -134.86L130.8 -118.52L52.9 -68.17L9.9 -84.51Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(491.68 25.92) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(848.84 45.5) scale(0.83)"/>
+    <g>
+      <g transform="translate(58.94 -16.31) matrix(1 .38 0 1 0 0)">
+        <rect width="51" height="52" fill="url(#glass10)"/><rect width="51" height="52" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(207.52 -60) matrix(-.82 .53 0 1 0 0)">
+        <rect width="119" height="52" fill="url(#glass11)"/><rect width="119" height="52" fill="url(#win11)"/>
+      </g>
+      <path d="M109.94 3.07v52M58.94 -16.31v52" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M156.52 -79.38L207.52 -60L109.94 3.07L58.94 -16.31Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M157.6 -73.92L196.6 -59.1L108.86 -2.39L69.86 -17.21Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M158.32 -70.28L189.32 -58.5L108.14 -6.03L77.14 -17.81Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(829.16 58.22) scale(1)"/>
+    <g>
+      <g transform="translate(1003.48 -76.58) matrix(1 .38 0 1 0 0)">
+        <rect width="116" height="95" fill="url(#glass10)"/><rect width="116" height="95" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(1222.8 -99.28) matrix(-.82 .53 0 1 0 0)">
+        <rect width="126" height="95" fill="url(#glass11)"/><rect width="126" height="95" fill="url(#win11)"/>
+      </g>
+      <path d="M1119.48 -32.5v95M1003.48 -76.58v95" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M1106.8 -143.36L1222.8 -99.28L1119.48 -32.5L1003.48 -76.58Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M1107.88 -137.9L1211.88 -98.38L1118.4 -37.96L1014.4 -77.48Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M1108.6 -134.26L1204.6 -97.78L1117.68 -41.6L1021.68 -78.08Z" fill="url(#roof)"/>
+    </g>
+    <path d="M1113.04 -126.84L1155.04 -110.88L1133.72 -97.1L1091.72 -113.06Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(809.48 70.94) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(448.44 78.5) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(789.8 83.66) scale(0.83)"/>
+    <g>
+      <g transform="translate(612.1 -29.41) matrix(1 .38 0 1 0 0)">
+        <rect width="116" height="75" fill="url(#glass10)"/><rect width="116" height="75" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(822.4 -46.28) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="75" fill="url(#glass11)"/><rect width="115" height="75" fill="url(#win11)"/>
+      </g>
+      <path d="M728.1 14.67v75M612.1 -29.41v75" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M706.4 -90.36L822.4 -46.28L728.1 14.67L612.1 -29.41Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M707.48 -84.9L811.48 -45.38L727.02 9.21L623.02 -30.31Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M708.2 -81.26L804.2 -44.78L726.3 5.57L630.3 -30.91Z" fill="url(#roof)"/>
+    </g>
+    <path d="M712.64 -73.84L754.64 -57.88L733.32 -44.1L691.32 -60.06Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(428.76 91.22) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(770.12 96.38) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(409.08 103.94) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(530.36 104.58) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(750.44 109.1) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(554.36 113.7) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(389.4 116.66) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(509.04 118.36) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(533.04 127.48) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1068.84 129.1) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(369.72 129.38) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(602.36 131.94) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(487.72 132.14) scale(1)"/>
+    <g>
+      <g transform="translate(202.68 0.42) matrix(1 .38 0 1 0 0)">
+        <rect width="132" height="84" fill="url(#glass10)"/><rect width="132" height="84" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(438 -16.2) matrix(-.82 .53 0 1 0 0)">
+        <rect width="126" height="84" fill="url(#glass11)"/><rect width="126" height="84" fill="url(#win11)"/>
+      </g>
+      <path d="M334.68 50.58v84M202.68 0.42v84" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M306 -66.36L438 -16.2L334.68 50.58L202.68 0.42Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M307.08 -60.9L427.08 -15.3L333.6 45.12L213.6 -0.48Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M307.8 -57.26L419.8 -14.7L332.88 41.48L220.88 -1.08Z" fill="url(#roof)"/>
+    </g>
+    <path d="M312.24 -49.84L354.24 -33.88L332.92 -20.1L290.92 -36.06Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(626.36 141.06) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(511.72 141.26) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1049.16 141.82) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(350.04 142.1) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(806.68 145.62) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(581.04 145.72) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(650.36 150.18) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1029.48 154.54) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(605.04 154.84) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(831.68 155.12) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1150.76 155.18) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(559.72 159.5) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(445.08 159.7) scale(1.14)"/>
+    <g>
+      <g transform="translate(-188.7 23.59) matrix(1 .38 0 1 0 0)">
+        <rect width="132" height="88" fill="url(#glass10)"/><rect width="132" height="88" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(37.6 12.8) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="88" fill="url(#glass11)"/><rect width="115" height="88" fill="url(#win11)"/>
+      </g>
+      <path d="M-56.7 73.75v88M-188.7 23.59v88" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M-94.4 -37.36L37.6 12.8L-56.7 73.75L-188.7 23.59Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M-93.32 -31.9L26.68 13.7L-57.78 68.29L-177.78 22.69Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M-92.6 -28.26L19.4 14.3L-58.5 64.65L-170.5 22.09Z" fill="url(#roof)"/>
+    </g>
+    <path d="M-88.16 -20.84L-46.16 -4.88L-67.48 8.9L-109.48 -7.06Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(668.44 162.1) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(629.04 163.96) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1174.76 164.3) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(856.68 164.62) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1009.8 167.26) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(583.72 168.62) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(469.08 168.82) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1129.44 168.96) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(423.76 173.48) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(881.68 174.12) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(648.76 174.82) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(607.72 177.74) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1153.44 178.08) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(406.28 178.62) scale(1.14)"/>
+    <g>
+      <g transform="translate(823.08 70.02) matrix(1 .38 0 1 0 0)">
+        <rect width="116" height="65" fill="url(#glass10)"/><rect width="116" height="65" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(1042.4 47.32) matrix(-.82 .53 0 1 0 0)">
+        <rect width="126" height="65" fill="url(#glass11)"/><rect width="126" height="65" fill="url(#win11)"/>
+      </g>
+      <path d="M939.08 114.1v65M823.08 70.02v65" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M926.4 3.24L1042.4 47.32L939.08 114.1L823.08 70.02Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M927.48 8.7L1031.48 48.22L938 108.64L834 69.12Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M928.2 12.34L1024.2 48.82L937.28 105L841.28 68.52Z" fill="url(#roof)"/>
+    </g>
+    <path d="M932.64 19.76L974.64 35.72L953.32 49.5L911.32 33.54Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(990.12 179.98) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(447.76 182.6) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1108.12 182.74) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(906.68 183.62) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(517.08 187.06) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(629.08 187.54) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(431.28 188.12) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1132.12 191.86) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(970.44 192.7) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(931.68 193.12) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(268.04 195.1) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(541.08 196.18) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1201.44 196.32) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(456.28 197.62) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(609.4 200.26) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(495.76 200.84) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(565.08 205.3) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(481.28 207.12) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(248.36 207.82) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(519.76 209.96) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1180.12 210.1) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1065.48 210.3) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(5.88 211.62) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(589.72 212.98) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(506.28 216.62) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(543.76 219.08) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1204.12 219.22) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1089.48 219.42) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(228.68 220.54) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(30.88 221.12) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1044.16 224.08) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(570.04 225.7) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(531.28 226.12) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(55.88 230.62) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1068.16 233.2) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(209 233.26) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1137.48 237.66) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(80.88 240.12) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(189.32 245.98) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1161.48 246.78) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(105.88 249.62) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1116.16 251.44) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1185.48 255.9) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(169.64 258.7) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(130.88 259.12) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1140.16 260.56) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1164.16 269.68) scale(1)"/>
+    <g>
+      <g transform="translate(640.76 156.94) matrix(1 .38 0 1 0 0)">
+        <rect width="119" height="99" fill="url(#glass20)"/><rect width="119" height="99" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(864.72 134.32) matrix(-.82 .53 0 1 0 0)">
+        <rect width="128" height="99" fill="url(#glass21)"/><rect width="128" height="99" fill="url(#win21)"/>
+      </g>
+      <path d="M759.76 202.16v99M640.76 156.94v99" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M745.72 89.1L864.72 134.32L759.76 202.16L640.76 156.94Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M746.8 94.56L853.8 135.22L758.68 196.7L651.68 156.04Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M747.52 98.2L846.52 135.82L757.96 193.06L658.96 155.44Z" fill="url(#roof)"/>
+    </g>
+    <path d="M751.96 105.62L793.96 121.58L772.64 135.36L730.64 119.4Z" fill="#5b7a79" stroke="#385454"/>
+    <g>
+      <g transform="translate(266.86 159.97) matrix(1 .38 0 1 0 0)">
+        <rect width="131" height="118" fill="url(#glass10)"/><rect width="131" height="118" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(488.06 151.45) matrix(-.82 .53 0 1 0 0)">
+        <rect width="110" height="118" fill="url(#glass11)"/><rect width="110" height="118" fill="url(#win11)"/>
+      </g>
+      <path d="M397.86 209.75v118M266.86 159.97v118" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M357.06 101.67L488.06 151.45L397.86 209.75L266.86 159.97Z" fill="url(#sun)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M358.14 107.13L477.14 152.35L396.78 204.29L277.78 159.07Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M358.86 110.77L469.86 152.95L396.06 200.65L285.06 158.47Z" fill="url(#roof)"/>
+    </g>
+    <g>
+      <g transform="translate(305.08 132.82) matrix(1 .38 0 1 0 0)">
+        <rect width="89" height="24" fill="url(#glass10)"/><rect width="89" height="24" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(449.84 130.6) matrix(-.82 .53 0 1 0 0)">
+        <rect width="68" height="24" fill="url(#glass11)"/><rect width="68" height="24" fill="url(#win11)"/>
+      </g>
+      <path d="M394.08 166.64v24M305.08 132.82v24" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M360.84 96.78L449.84 130.6L394.08 166.64L305.08 132.82Z" fill="url(#sun)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M361.92 102.24L438.92 131.5L393 161.18L316 131.92Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M362.64 105.88L431.64 132.1L392.28 157.54L323.28 131.32Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(1108.44 329.3) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(169.56 337.78) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1088.76 342.02) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(846.28 345.82) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(193.56 346.9) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(148.24 351.56) scale(0.88)"/>
+    <g>
+      <g transform="translate(-158.12 255.62) matrix(1 .38 0 1 0 0)">
+        <rect width="90" height="62" fill="url(#glass20)"/><rect width="90" height="62" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(35.2 223.04) matrix(-.82 .53 0 1 0 0)">
+        <rect width="126" height="62" fill="url(#glass21)"/><rect width="126" height="62" fill="url(#win21)"/>
+      </g>
+      <path d="M-68.12 289.82v62M-158.12 255.62v62" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M-54.8 188.84L35.2 223.04L-68.12 289.82L-158.12 255.62Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M-53.72 194.3L24.28 223.94L-69.2 284.36L-147.2 254.72Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M-53 197.94L17 224.54L-69.92 280.72L-139.92 254.12Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(1069.08 354.74) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(871.28 355.32) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1190.36 355.38) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(172.24 360.68) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(708.04 362.3) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1214.36 364.5) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(896.28 364.82) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(241.56 365.14) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(126.92 365.34) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1049.4 367.46) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1169.04 369.16) scale(0.88)"/>
+    <g>
+      <g transform="translate(888.06 173.29) matrix(1 .38 0 1 0 0)">
+        <rect width="97" height="164" fill="url(#glass10)"/><rect width="97" height="164" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(1063.78 159.27) matrix(-.82 .53 0 1 0 0)">
+        <rect width="96" height="164" fill="url(#glass11)"/><rect width="96" height="164" fill="url(#win11)"/>
+      </g>
+      <path d="M985.06 210.15v164M888.06 173.29v164" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M966.78 122.41L1063.78 159.27L985.06 210.15L888.06 173.29Z" fill="url(#sun)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M967.86 127.87L1052.86 160.17L983.98 204.69L898.98 172.39Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M968.58 131.51L1045.58 160.77L983.26 201.05L906.26 171.79Z" fill="url(#roof)"/>
+    </g>
+    <g>
+      <g transform="translate(926.28 146.14) matrix(1 .38 0 1 0 0)">
+        <rect width="55" height="24" fill="url(#glass10)"/><rect width="55" height="24" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(1025.56 138.42) matrix(-.82 .53 0 1 0 0)">
+        <rect width="54" height="24" fill="url(#glass11)"/><rect width="54" height="24" fill="url(#win11)"/>
+      </g>
+      <path d="M981.28 167.04v24M926.28 146.14v24" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M970.56 117.52L1025.56 138.42L981.28 167.04L926.28 146.14Z" fill="url(#sun)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M971.64 122.98L1014.64 139.32L980.2 161.58L937.2 145.24Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M972.36 126.62L1007.36 139.92L979.48 157.94L944.48 144.64Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(265.56 374.26) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(921.28 374.32) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(150.92 374.46) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(688.36 375.02) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1193.04 378.28) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(445.88 378.82) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(220.24 378.92) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1029.72 380.18) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1147.72 382.94) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(289.56 383.38) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(946.28 383.82) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(668.68 387.74) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(244.24 388.04) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(470.88 388.32) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1171.72 392.06) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(198.92 392.7) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(84.28 392.9) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1010.04 392.9) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(971.28 393.32) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(307.64 395.3) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(268.24 397.16) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(495.88 397.82) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(649 400.46) scale(1)"/>
+    <g>
+      <g transform="translate(489.5 103.89) matrix(1 .38 0 1 0 0)">
+        <rect width="106" height="257" fill="url(#glass00)"/><rect width="106" height="257" fill="url(#win00)"/>
+      </g>
+      <g transform="translate(684.06 86.93) matrix(-.82 .53 0 1 0 0)">
+        <rect width="108" height="257" fill="url(#glass01)"/><rect width="108" height="257" fill="url(#win01)"/>
+      </g>
+      <path d="M595.5 144.17v257M489.5 103.89v257" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M578.06 46.65L684.06 86.93L595.5 144.17L489.5 103.89Z" fill="url(#sun)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M579.14 52.11L673.14 87.83L594.42 138.71L500.42 102.99Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M579.86 55.75L665.86 88.43L593.7 135.07L507.7 102.39Z" fill="url(#roof)"/>
+    </g>
+    <g>
+      <g transform="translate(527.72 76.74) matrix(1 .38 0 1 0 0)">
+        <rect width="64" height="24" fill="url(#glass00)"/><rect width="64" height="24" fill="url(#win00)"/>
+      </g>
+      <g transform="translate(645.84 66.08) matrix(-.82 .53 0 1 0 0)">
+        <rect width="66" height="24" fill="url(#glass01)"/><rect width="66" height="24" fill="url(#win01)"/>
+      </g>
+      <path d="M591.72 101.06v24M527.72 76.74v24" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M581.84 41.76L645.84 66.08L591.72 101.06L527.72 76.74Z" fill="url(#sun)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M582.92 47.22L634.92 66.98L590.64 95.6L538.64 75.84Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M583.64 50.86L627.64 67.58L589.92 91.96L545.92 75.24Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(222.92 401.82) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(108.28 402.02) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(62.96 406.68) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(520.88 407.32) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(287.96 408.02) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1219.72 410.3) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1105.08 410.5) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(246.92 410.94) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(45.48 411.82) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(629.32 413.18) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(86.96 415.8) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(545.88 416.82) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1129.08 419.62) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(156.28 420.26) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(268.28 420.74) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(70.48 421.32) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1083.76 424.28) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(609.64 425.9) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(570.88 426.32) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(180.28 429.38) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(95.48 430.82) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1107.76 433.4) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(248.6 433.46) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(134.96 434.04) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1177.08 437.86) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(204.28 438.5) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(120.48 440.32) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(158.96 443.16) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(928.04 445.9) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(228.92 446.18) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1201.08 446.98) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(145.48 449.82) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1155.76 451.64) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(182.96 452.28) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(908.36 458.62) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(209.24 458.9) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(170.48 459.32) scale(1)"/>
+    <g>
+      <g transform="translate(721.38 366.39) matrix(1 .38 0 1 0 0)">
+        <rect width="104" height="54" fill="url(#glass10)"/><rect width="104" height="54" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(890.98 363.51) matrix(-.82 .53 0 1 0 0)">
+        <rect width="80" height="54" fill="url(#glass11)"/><rect width="80" height="54" fill="url(#win11)"/>
+      </g>
+      <path d="M825.38 405.91v54M721.38 366.39v54" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M786.98 323.99L890.98 363.51L825.38 405.91L721.38 366.39Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M788.06 329.45L880.06 364.41L824.3 400.45L732.3 365.49Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M788.78 333.09L872.78 365.01L823.58 396.81L739.58 364.89Z" fill="url(#roof)"/>
+    </g>
+    <path d="M793.22 340.51L835.22 356.47L813.9 370.25L771.9 354.29Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(1179.76 460.76) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1203.76 469.88) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(888.68 471.34) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(527.64 478.9) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(869 484.06) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(507.96 491.62) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(849.32 496.78) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(488.28 504.34) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(829.64 509.5) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(127.24 511.9) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(468.6 517.06) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(107.56 524.62) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(448.92 529.78) scale(0.88)"/>
+    <g>
+      <g transform="translate(-109.5 460.99) matrix(1 .38 0 1 0 0)">
+        <rect width="63" height="51" fill="url(#glass10)"/><rect width="63" height="51" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(47.8 423.98) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="51" fill="url(#glass11)"/><rect width="115" height="51" fill="url(#win11)"/>
+      </g>
+      <path d="M-46.5 484.93v51M-109.5 460.99v51" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M-15.2 400.04L47.8 423.98L-46.5 484.93L-109.5 460.99Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M-14.12 405.5L36.88 424.88L-47.58 479.47L-98.58 460.09Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M-13.4 409.14L29.6 425.48L-48.3 475.83L-91.3 459.49Z" fill="url(#roof)"/>
+    </g>
+    <g>
+      <g transform="translate(279.86 422.31) matrix(1 .38 0 1 0 0)">
+        <rect width="115" height="71" fill="url(#glass20)"/><rect width="115" height="71" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(454.72 427.32) matrix(-.82 .53 0 1 0 0)">
+        <rect width="73" height="71" fill="url(#glass21)"/><rect width="73" height="71" fill="url(#win21)"/>
+      </g>
+      <path d="M394.86 466.01v71M279.86 422.31v71" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M339.72 383.62L454.72 427.32L394.86 466.01L279.86 422.31Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M340.8 389.08L443.8 428.22L393.78 460.55L290.78 421.41Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M341.52 392.72L436.52 428.82L393.06 456.91L298.06 420.81Z" fill="url(#roof)"/>
+    </g>
+    <path d="M345.96 400.14L387.96 416.1L366.64 429.88L324.64 413.92Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(87.88 537.34) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(429.24 542.5) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(885.88 546.02) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(68.2 550.06) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(910.88 555.52) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(48.52 562.78) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(935.88 565.02) scale(0.88)"/>
+    <g>
+      <g transform="translate(-42.26 527.69) matrix(1 .38 0 1 0 0)">
+        <rect width="51" height="25" fill="url(#glass10)"/><rect width="51" height="25" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(106.32 484) matrix(-.82 .53 0 1 0 0)">
+        <rect width="119" height="25" fill="url(#glass11)"/><rect width="119" height="25" fill="url(#win11)"/>
+      </g>
+      <path d="M8.74 547.07v25M-42.26 527.69v25" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M55.32 464.62L106.32 484L8.74 547.07L-42.26 527.69Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M56.4 470.08L95.4 484.9L7.66 541.61L-31.34 526.79Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M57.12 473.72L88.12 485.5L6.94 537.97L-24.06 526.19Z" fill="url(#roof)"/>
+    </g>
+    <g>
+      <g transform="translate(925.68 368.48) matrix(1 .38 0 1 0 0)">
+        <rect width="122" height="159" fill="url(#glass00)"/><rect width="122" height="159" fill="url(#win00)"/>
+      </g>
+      <g transform="translate(1132.14 360.25) matrix(-.82 .53 0 1 0 0)">
+        <rect width="103" height="159" fill="url(#glass01)"/><rect width="103" height="159" fill="url(#win01)"/>
+      </g>
+      <path d="M1047.68 414.84v159M925.68 368.48v159" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M1010.14 313.89L1132.14 360.25L1047.68 414.84L925.68 368.48Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M1011.22 319.35L1121.22 361.15L1046.6 409.38L936.6 367.58Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M1011.94 322.99L1113.94 361.75L1045.88 405.74L943.88 366.98Z" fill="url(#roof)"/>
+    </g>
+    <path d="M1016.38 330.41L1058.38 346.37L1037.06 360.15L995.06 344.19Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(960.88 574.52) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(28.84 575.5) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(485.48 579.02) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(985.88 584.02) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(510.48 588.52) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1010.88 593.52) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(535.48 598.02) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(560.48 607.52) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(85.08 612.02) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(585.48 617.02) scale(1)"/>
+    <g>
+      <g transform="translate(509.68 515.8) matrix(1 .38 0 1 0 0)">
+        <rect width="105" height="64" fill="url(#glass10)"/><rect width="105" height="64" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(681.92 512.24) matrix(-.82 .53 0 1 0 0)">
+        <rect width="82" height="64" fill="url(#glass11)"/><rect width="82" height="64" fill="url(#win11)"/>
+      </g>
+      <path d="M614.68 555.7v64M509.68 515.8v64" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M576.92 472.34L681.92 512.24L614.68 555.7L509.68 515.8Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M578 477.8L671 513.14L613.6 550.24L520.6 514.9Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M578.72 481.44L663.72 513.74L612.88 546.6L527.88 514.3Z" fill="url(#roof)"/>
+    </g>
+    <path d="M583.16 488.86L625.16 504.82L603.84 518.6L561.84 502.64Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(110.08 621.52) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(610.48 626.52) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(135.08 631.02) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(160.08 640.52) scale(1)"/>
+    <g>
+      <g transform="translate(110.5 541.59) matrix(1 .38 0 1 0 0)">
+        <rect width="132" height="54" fill="url(#glass10)"/><rect width="132" height="54" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(336.8 530.8) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="54" fill="url(#glass11)"/><rect width="115" height="54" fill="url(#win11)"/>
+      </g>
+      <path d="M242.5 591.75v54M110.5 541.59v54" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M204.8 480.64L336.8 530.8L242.5 591.75L110.5 541.59Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M205.88 486.1L325.88 531.7L241.42 586.29L121.42 540.69Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M206.6 489.74L318.6 532.3L240.7 582.65L128.7 540.09Z" fill="url(#roof)"/>
+    </g>
+    <path d="M211.04 497.16L253.04 513.12L231.72 526.9L189.72 510.94Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(967.64 646.1) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(185.08 650.02) scale(0.83)"/>
+    <g>
+      <g transform="translate(1131.3 575.19) matrix(1 .38 0 1 0 0)">
+        <rect width="116" height="38" fill="url(#glass10)"/><rect width="116" height="38" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(1341.6 558.32) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="38" fill="url(#glass11)"/><rect width="115" height="38" fill="url(#win11)"/>
+      </g>
+      <path d="M1247.3 619.27v38M1131.3 575.19v38" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M1225.6 514.24L1341.6 558.32L1247.3 619.27L1131.3 575.19Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M1226.68 519.7L1330.68 559.22L1246.22 613.81L1142.22 574.29Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M1227.4 523.34L1323.4 559.82L1245.5 610.17L1149.5 573.69Z" fill="url(#roof)"/>
+    </g>
+    <path d="M1231.84 530.76L1273.84 546.72L1252.52 560.5L1210.52 544.54Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(947.96 658.82) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(210.08 659.52) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(928.28 671.54) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(567.24 679.1) scale(1.14)"/>
+    <g>
+      <g transform="translate(756.32 558.76) matrix(1 .38 0 1 0 0)">
+        <rect width="132" height="71" fill="url(#glass10)"/><rect width="132" height="71" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(957.2 564.4) matrix(-.82 .53 0 1 0 0)">
+        <rect width="84" height="71" fill="url(#glass11)"/><rect width="84" height="71" fill="url(#win11)"/>
+      </g>
+      <path d="M888.32 608.92v71M756.32 558.76v71" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M825.2 514.24L957.2 564.4L888.32 608.92L756.32 558.76Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M826.28 519.7L946.28 565.3L887.24 603.46L767.24 557.86Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M827 523.34L939 565.9L886.52 599.82L774.52 557.26Z" fill="url(#roof)"/>
+    </g>
+    <path d="M831.44 530.76L873.44 546.72L852.12 560.5L810.12 544.54Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(908.6 684.26) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(547.56 691.82) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(888.92 696.98) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(527.88 704.54) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(869.24 709.7) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(166.84 712.1) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(508.2 717.26) scale(1.14)"/>
+    <g>
+      <g transform="translate(-44.48 665.76) matrix(1 .38 0 1 0 0)">
+        <rect width="63" height="30" fill="url(#glass20)"/><rect width="63" height="30" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(87.4 645.18) matrix(-.82 .53 0 1 0 0)">
+        <rect width="84" height="30" fill="url(#glass21)"/><rect width="84" height="30" fill="url(#win21)"/>
+      </g>
+      <path d="M18.52 689.7v30M-44.48 665.76v30" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M24.4 621.24L87.4 645.18L18.52 689.7L-44.48 665.76Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M25.48 626.7L76.48 646.08L17.44 684.24L-33.56 664.86Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M26.2 630.34L69.2 646.68L16.72 680.6L-26.28 664.26Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(147.16 724.82) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1187.64 729.7) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(488.52 729.98) scale(0.83)"/>
+    <g>
+      <g transform="translate(321.48 623.02) matrix(1 .38 0 1 0 0)">
+        <rect width="132" height="62" fill="url(#glass20)"/><rect width="132" height="62" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(556.8 606.4) matrix(-.82 .53 0 1 0 0)">
+        <rect width="126" height="62" fill="url(#glass21)"/><rect width="126" height="62" fill="url(#win21)"/>
+      </g>
+      <path d="M453.48 673.18v62M321.48 623.02v62" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M424.8 556.24L556.8 606.4L453.48 673.18L321.48 623.02Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M425.88 561.7L545.88 607.3L452.4 667.72L332.4 622.12Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M426.6 565.34L538.6 607.9L451.68 664.08L339.68 621.52Z" fill="url(#roof)"/>
+    </g>
+    <path d="M431.04 572.76L473.04 588.72L451.72 602.5L409.72 586.54Z" fill="#5b7a79" stroke="#385454"/>
+    <use xlink:href="#tree" transform="translate(127.48 737.54) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1167.96 742.42) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(468.84 742.7) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(925.48 746.22) scale(0.83)"/>
+    <g>
+      <g transform="translate(976.32 673.36) matrix(1 .38 0 1 0 0)">
+        <rect width="90" height="40" fill="url(#glass10)"/><rect width="90" height="40" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(1135.2 663.04) matrix(-.82 .53 0 1 0 0)">
+        <rect width="84" height="40" fill="url(#glass11)"/><rect width="84" height="40" fill="url(#win11)"/>
+      </g>
+      <path d="M1066.32 707.56v40M976.32 673.36v40" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M1045.2 628.84L1135.2 663.04L1066.32 707.56L976.32 673.36Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M1046.28 634.3L1124.28 663.94L1065.24 702.1L987.24 672.46Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M1047 637.94L1117 664.54L1064.52 698.46L994.52 671.86Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(107.8 750.26) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(1148.28 755.14) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(950.48 755.72) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(787.24 762.7) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(88.12 762.98) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(975.48 765.22) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(1128.6 767.86) scale(1)"/>
+    <g>
+      <g transform="translate(-2.66 733.89) matrix(1 .38 0 1 0 0)">
+        <rect width="51" height="19" fill="url(#glass10)"/><rect width="51" height="19" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(145.92 690.2) matrix(-.82 .53 0 1 0 0)">
+        <rect width="119" height="19" fill="url(#glass11)"/><rect width="119" height="19" fill="url(#win11)"/>
+      </g>
+      <path d="M48.34 753.27v19M-2.66 733.89v19" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M94.92 670.82L145.92 690.2L48.34 753.27L-2.66 733.89Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M96 676.28L135 691.1L47.26 747.81L8.26 732.99Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M96.72 679.92L127.72 691.7L46.54 744.17L15.54 732.39Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(1000.48 774.72) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(767.56 775.42) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(68.44 775.7) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(525.08 779.22) scale(1.14)"/>
+    <use xlink:href="#tree" transform="translate(1108.92 780.58) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1025.48 784.22) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(747.88 788.14) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(550.08 788.72) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1089.24 793.3) scale(0.88)"/>
+    <use xlink:href="#tree" transform="translate(1050.48 793.72) scale(0.83)"/>
+    <use xlink:href="#tree" transform="translate(386.84 795.7) scale(0.88)"/>
+    <g>
+      <g transform="translate(550.5 735.79) matrix(1 .38 0 1 0 0)">
+        <rect width="90" height="27" fill="url(#glass10)"/><rect width="90" height="27" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(734.8 709.04) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="27" fill="url(#glass11)"/><rect width="115" height="27" fill="url(#win11)"/>
+      </g>
+      <path d="M640.5 769.99v27M550.5 735.79v27" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M644.8 674.84L734.8 709.04L640.5 769.99L550.5 735.79Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M645.88 680.3L723.88 709.94L639.42 764.53L561.42 734.89Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M646.6 683.94L716.6 710.54L638.7 760.89L568.7 734.29Z" fill="url(#roof)"/>
+    </g>
+    <use xlink:href="#tree" transform="translate(575.08 798.22) scale(0.83)"/>
+    <g>
+      <g transform="translate(1170.9 779.39) matrix(1 .38 0 1 0 0)">
+        <rect width="116" height="34" fill="url(#glass20)"/><rect width="116" height="34" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(1381.2 762.52) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="34" fill="url(#glass21)"/><rect width="115" height="34" fill="url(#win21)"/>
+      </g>
+      <path d="M1286.9 823.47v34M1170.9 779.39v34" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M1265.2 718.44L1381.2 762.52L1286.9 823.47L1170.9 779.39Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M1266.28 723.9L1370.28 763.42L1285.82 818.01L1181.82 778.49Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M1267 727.54L1363 764.02L1285.1 814.37L1189.1 777.89Z" fill="url(#roof)"/>
+    </g>
+    <path d="M1271.44 734.96L1313.44 750.92L1292.12 764.7L1250.12 748.74Z" fill="#5b7a79" stroke="#385454"/>
+    <g>
+      <g transform="translate(761.48 776.22) matrix(1 .38 0 1 0 0)">
+        <rect width="63" height="76" fill="url(#glass20)"/><rect width="63" height="76" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(927.8 733.38) matrix(-.82 .53 0 1 0 0)">
+        <rect width="126" height="76" fill="url(#glass21)"/><rect width="126" height="76" fill="url(#win21)"/>
+      </g>
+      <path d="M824.48 800.16v76M761.48 776.22v76" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M864.8 709.44L927.8 733.38L824.48 800.16L761.48 776.22Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M865.88 714.9L916.88 734.28L823.4 794.7L772.4 775.32Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M866.6 718.54L909.6 734.88L822.68 791.06L779.68 774.72Z" fill="url(#roof)"/>
+    </g>
+    <g>
+      <g transform="translate(370.1 826.39) matrix(1 .38 0 1 0 0)">
+        <rect width="63" height="53" fill="url(#glass20)"/><rect width="63" height="53" fill="url(#win20)"/>
+      </g>
+      <g transform="translate(527.4 789.38) matrix(-.82 .53 0 1 0 0)">
+        <rect width="115" height="53" fill="url(#glass21)"/><rect width="115" height="53" fill="url(#win21)"/>
+      </g>
+      <path d="M433.1 850.33v53M370.1 826.39v53" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M464.4 765.44L527.4 789.38L433.1 850.33L370.1 826.39Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M465.48 770.9L516.48 790.28L432.02 844.87L381.02 825.49Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M466.2 774.54L509.2 790.88L431.3 841.23L388.3 824.89Z" fill="url(#roof)"/>
+    </g>
+    <g>
+      <g transform="translate(837.74 837.09) matrix(1 .38 0 1 0 0)">
+        <rect width="51" height="50" fill="url(#glass10)"/><rect width="51" height="50" fill="url(#win10)"/>
+      </g>
+      <g transform="translate(986.32 793.4) matrix(-.82 .53 0 1 0 0)">
+        <rect width="119" height="50" fill="url(#glass11)"/><rect width="119" height="50" fill="url(#win11)"/>
+      </g>
+      <path d="M888.74 856.47v50M837.74 837.09v50" stroke="#c6dfd0" stroke-width="1.7" opacity=".54"/>
+      <path d="M935.32 774.02L986.32 793.4L888.74 856.47L837.74 837.09Z" fill="url(#roof)" stroke="#ebefda" stroke-width=".92"/>
+      <path d="M936.4 779.48L975.4 794.3L887.66 851.01L848.66 836.19Z" fill="url(#slab)" opacity=".55" stroke="#334953"/>
+      <path d="M937.12 783.12L968.12 794.9L886.94 847.37L855.94 835.59Z" fill="url(#roof)"/>
+    </g>
+  <rect width="1200" height="760" fill="url(#sunrise)"/>
+  <rect width="1200" height="760" fill="url(#vignette)"/>
+  <rect width="1200" height="760" fill="url(#grain)" opacity="0.1"/>
+</svg>

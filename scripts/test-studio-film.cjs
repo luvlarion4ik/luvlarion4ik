@@ -48,7 +48,7 @@ async function run() {
     for (const [path, name] of [['', 'keys'], ['website/', 'web'], ['private-ai/', 'chip'], ['shop/', 'copper'], ['compute/', 'compute-loop']]) {
       await page.goto(new URL(path, base).href);
       assert.equal(await film.count(), 1, path);
-      assert.match(await film.getAttribute('poster'), new RegExp(name + (path === 'compute/' ? '[.]jpg' : '[.]webp')));
+      assert.match(await film.getAttribute('poster'), !path ? /showcase-keyway[.]svg/ : new RegExp(name + (path === 'compute/' ? '[.]jpg' : '[.]webp')));
       await show();
       assert.equal(await film.getAttribute('src'), null, 'Reduced motion must start on poster');
       if (!await film.evaluate(v => v.canPlayType('video/mp4; codecs="avc1.42E01E"'))) {

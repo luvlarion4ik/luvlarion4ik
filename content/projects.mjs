@@ -1,6 +1,7 @@
 import { auraCopy, auraCover } from './aurawatch.mjs';
 import { esc } from './site.mjs';
 import { cases } from './work.mjs';
+import { projectStory } from './home-case-reel.mjs';
 
 const copy = {
   ru: {
@@ -26,7 +27,7 @@ const copy = {
     view: 'Вид портфолио',
     gallery: 'Галерея',
     list: 'Список',
-    preview: 'Другой экран',
+    preview: 'Интерфейс',
     matching: 'Найдено проектов',
   },
   en: {
@@ -150,18 +151,20 @@ export function renderProjects(lang, home, asset) {
   const t = copy[lang];
   const [orient, kitchens, ...demos] = cases[lang];
   const aura = auraCopy[lang];
+  const galleryItem = project => {
+    const { name, summary, image, size, alt, service } = projectStory(project, lang);
+    const preview = project.gallery ?? project;
+    return {
+      ...project, name, image, size, alt, result: summary,
+      type: project.concept ? project.type : service,
+      category: project.concept ? 'demo' : 'client',
+      label: project.concept ? t.demo : undefined,
+      preview: { image: preview.image, size: preview.size },
+    };
+  };
   const projects = [
-    {
-      ...orient,
-      category: 'client',
-      preview: { image: 'work/orient-compact.webp', size: [760, 475] },
-    },
-    {
-      ...kitchens,
-      ...kitchens.gallery,
-      category: 'client',
-      preview: { image: kitchens.image, size: kitchens.size },
-    },
+    galleryItem(orient),
+    galleryItem(kitchens),
     {
       id: 'aurawatch',
       name: 'AuraWatch',
@@ -179,7 +182,7 @@ export function renderProjects(lang, home, asset) {
         screen: 'aurawatch/media/watch-chat.png',
       },
     },
-    ...demos.map(project => ({ ...project, category: 'demo', label: t.demo })),
+    ...demos.map(galleryItem),
   ];
 
   return `<div class="projects" data-project-intro="gallery">

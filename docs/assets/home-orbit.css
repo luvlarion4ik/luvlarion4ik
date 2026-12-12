@@ -122,7 +122,7 @@
 }
 @media (max-height: 520px) { .studio-orbit-rail { display: none; } }
 @media (max-width: 700px), (max-width: 950px) and (orientation: portrait) {
-  .oc { --oc-w: clamp(5.9rem, 19vw, 10rem); font-size: clamp(.46rem, calc(var(--oc-w) * .058), .72rem); }
+  .oc { --oc-w: clamp(6.65rem, 21vw, 10rem); font-size: clamp(.46rem, calc(var(--oc-w) * .058), .72rem); }
   .studio-cover-window .studio-orbit {inset:0}
   .studio-orbit-rail {min-width:0;gap:.22rem;grid-template-columns:minmax(0,1fr)}
   .studio-orbit-names {
@@ -149,12 +149,36 @@
   .oc { transition: none; }
 }
 
+@media (min-width: 530px) and (max-width: 700px) and (max-height: 520px) and (orientation: landscape) {
+  .studio-cover-layout { grid-template-rows: 1fr; padding-block: .55rem; gap: .8rem; }
+}
+@media (min-width: 701px) and (min-height: 521px) and (max-height: 560px) {
+  .studio-cover-layout { --orbit-clearance: 4rem; }
+  .studio-orbit-rail { gap: .25rem; }
+  .studio-orbit-detail { display: none; }
+}
+
 /* The original SVG defines the silhouette, including the L cutout. */
-.studio-orbit-logo {
+.studio-logo-body {
+  position: absolute;
+  top: var(--logo-y);
+  left: var(--logo-x);
+  width: var(--logo-size);
+  height: var(--logo-size);
+  z-index: 5;
+  transform-style: preserve-3d;
+  transform: translate(-50%, -50%);
+}
+.studio-logo-body > * {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, var(--orb-deep), var(--orb-soft) 26%, var(--orb-deep) 36%, #271d22 71%, var(--orb-deep));
+}
+.studio-logo-body > .studio-orbit-logo {
   background:
     linear-gradient(115deg, transparent calc(var(--logo-light) - 25%), #fffbf47a var(--logo-light), transparent calc(var(--logo-light) + 25%)),
-    linear-gradient(138deg, var(--orb-hi), var(--orb) 44%, var(--orb-deep) 82%, var(--orb-soft));
-  position: absolute; top: var(--logo-y); left: var(--logo-x); translate: -50% -50%; width: var(--logo-size); height: var(--logo-size); z-index: 5; pointer-events: none;
+    linear-gradient(150deg, var(--orb-soft), var(--orb-hi) 18%, var(--orb) 43%, var(--orb-deep) 68%, var(--orb-soft) 94%, var(--orb-hi));
+  transform: translateZ(.1px);
 }
 [data-logo3d] .studio-cover-art { visibility: hidden; }
 
@@ -192,3 +216,14 @@
 }
 .studio-orbit-names button:hover { color: #fff3e6; }
 .studio-orbit-names button:focus-visible { outline: 2px solid var(--orb); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A single reveal on first paint. Only scrolling moves the orbit itself. */
+  [data-orbit-ready][data-logo3d] .studio-orbit {
+    animation: studio-orbit-in 560ms cubic-bezier(.23, 1, .32, 1);
+  }
+  @keyframes studio-orbit-in {
+    from { transform: translateY(18px); }
+    to { transform: none; }
+  }
+}

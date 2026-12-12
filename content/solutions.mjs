@@ -454,7 +454,7 @@ export function renderCompanySolutions(lang, icons, pricingOverrides = {}) {
         ${startingPriceLine(lang, price, scope)}
         <div class="solution-actions">
           ${estimateLink(action || pick(lang, 'Посчитать проект', 'Estimate this project'), solution.service, solution.tier, null, 'button')}
-          ${solution.example ? `<a class="link" href="${solution.example[1]}">${solution.example[0]}</a>` : ''}
+          ${solution.example ? `<a class="link" href="${solution.example[1]}">${exampleTitle(lang, solution.example)}</a>` : ''}
         </div>
         ${solution.audit ? `<div class="solution-audit">
           ${startingPriceLine(lang, auditPrice, pick(lang, 'Аудит данных', 'Data audit'))}
@@ -749,7 +749,7 @@ export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset 
     <div class="actions">
       <a class="button" href="${markup(estimate)}"${goal ? ` data-goal="${goal}_quote"` : ''}>${contactLabel}</a>
       ${service === 'landing' ? `<a class="link" href="${markup(home)}?service=design&amp;tier=medium#quiz" data-goal="offer_website_redesign">${pick(lang, 'Рассчитать редизайн', 'Estimate a redesign')}</a>` : ''}
-      ${example ? `<a class="link offer-example" href="${markup(new URL(example[1], home))}" data-goal="${goal}_case">${pick(lang, 'Пример', 'Example')} · ${example[0]}</a>` : ''}
+      ${example ? `<a class="link offer-example" href="${markup(new URL(example[1], home))}" data-goal="${goal}_case">${pick(lang, 'Пример', 'Example')} · ${exampleTitle(lang, example)}</a>` : ''}
     </div>`;
   return `<div class="wrap sub offer-page">
     ${film ? `<div class="offer-intro"><div>${intro}</div>${film}</div>` : intro}
@@ -762,4 +762,8 @@ export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset 
     <h2>${pick(lang, 'Частые вопросы', 'Frequently asked questions')}</h2>
     <dl>${faq.map(([question, answer]) => `<dt>${question}</dt><dd>${answer}</dd>`).join('')}</dl>
   </div>`;
+}
+
+function exampleTitle(lang, [name, path]) {
+  return lang === 'ru' && path === 'work/kitchens/' ? 'Салон «Интерьер»' : name;
 }

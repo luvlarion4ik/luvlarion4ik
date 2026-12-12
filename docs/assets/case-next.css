@@ -20,3 +20,47 @@
   .cd-next-image { grid-column: 1 / -1; }
   .cd-next-copy { gap: .45rem; }
 }
+
+.case-screens { display: none; }
+@media (max-width: 760px) {
+  .wrap.sub.case-detail[data-cv="3"] { padding-top: 2rem; }
+  @supports selector(:has(*)) {
+    .case-screens {
+      display: inline-flex;
+      max-width: 100%;
+      min-width: 0;
+      margin: 1.5rem 0 0;
+      padding: .2rem;
+      border: 1px solid var(--rule);
+      border-radius: 2rem;
+    }
+    .case-screens label { position: relative; cursor: pointer; }
+    .case-screens input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .case-screens span {
+      display: grid;
+      min-height: 2.75rem;
+      padding: .5rem clamp(.62rem, 3.8vw, 1.25rem);
+      align-items: center;
+      border-radius: 2rem;
+      font-size: .92rem;
+    }
+    .case-screens :checked + span { background: var(--ink); color: var(--paper); }
+    .case-screens :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .case-detail[data-cv="3"] .case-device-pair { display: block; margin-top: .75rem; padding: .8rem; }
+    .case-detail .case-screens:has([value="mobile"]:checked) + .case-device-pair img:first-child,
+    .case-detail .case-screens:has([value="desktop"]:checked) + .case-device-pair img:last-child { display: none; }
+    .case-detail .case-screens:has([value="mobile"]:checked) + .case-device-pair img:last-child {
+      display: block;
+      position: static;
+      width: min(100%, 17rem);
+      height: auto;
+      margin: auto;
+      border-radius: .9rem;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .case-screens span { transition: background-color .18s, color .18s; }
+      .case-screens + .case-device-pair img { animation: screen-reveal .32s ease-out; }
+      @keyframes screen-reveal { from { opacity: .25; transform: translateY(4px); } }
+    }
+  }
+}

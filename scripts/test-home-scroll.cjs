@@ -340,9 +340,34 @@ async function testOpening(browser, size) {
   }
 }
 
+// A short window can still fit the entire opening. Keep the scroll handoff
+// available even when the chapter buttons reflow or the phone turns sideways.
+async function testShortOpening(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 620 }, reducedMotion: 'no-preference' });
+  try {
+    const page = await openHome(context);
+    for (const [width, height] of [[375, 620], [320, 568], [844, 390], [1366, 550]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(() => Number(document.querySelector('[data-studio-cover]').dataset.studioTravel) > 200,
+        null, { timeout: 1750 });
+      const { start, travel, bottom } = await page.locator(cover).evaluate(section => ({
+        start: Number(section.dataset.studioStart),
+        travel: Number(section.dataset.studioTravel),
+        bottom: section.querySelector('.studio-cover-panel').getBoundingClientRect().bottom,
+      }));
+      assert(bottom <= height + 1, 'Keep the entire pinned scene in view');
+      await scrollTo(page, start + travel * .97);
+      await page.locator('.studio-cover-case:not([inert])').waitFor({ timeout: 1750 });
+      await scrollTo(page, 0);
+      await page.locator('[data-studio-orbit]').waitFor({ timeout: 1750 });
+    }
+  } finally { await context.close(); }
+}
+
 async function run() {
   const browser = await playwright[engine].launch();
   try {
+    await testShortOpening(browser);
     await testOpening(browser, viewport);
     await testOpening(browser, compactViewport);
     await testScroll(browser, viewport);
