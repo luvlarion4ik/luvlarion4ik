@@ -40,12 +40,12 @@ async function openHome(context, quality = 'logo', deferOrbit = false) {
   page.on('pageerror', error => errors.push(error.message));
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
-    // The WebGL mark is the default. Exercise the older ribbon separately.
+    // The SVG mark is the default. Exercise the older ribbon separately.
     if (url.origin !== base.origin || quality !== 'logo' && url.pathname.endsWith('/home-logo3d.js') ||
         !['logo', 'geometry'].includes(quality) && isScene(url.pathname) ||
         quality === 'overview' && isDetailSheet(url.pathname)) return route.abort();
     if (deferOrbit && url.pathname.endsWith('/home-orbit.js')) {
-      // The logo can receive a frame before the orbit measures the layout.
+      // Exercise progress updates before the orbit measures the layout.
       await page.locator(cover + '[data-studio-scroll-ready]').waitFor({ state: 'attached' });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     }
@@ -254,6 +254,10 @@ async function testReducedMotion(browser) {
   try {
     const requests = requestedPaths(context);
     const page = await openHome(context);
+    const logo = page.locator('.studio-orbit-logo');
+    await page.locator('[data-orbit-go="4"]').click();
+    assert.equal(await logo.evaluate(el => parseFloat(el.style.getPropertyValue('--logo-light'))), -30,
+      'Reduced motion must keep the light still even at the middle chapter');
     const last = await selectLastChapter(page);
     assert.equal(await last.getAttribute('aria-current'), 'true');
     assert.equal(await page.evaluate(() => scrollY), 0);
@@ -278,24 +282,39 @@ async function testOpening(browser, size) {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'no-preference' });
   try {
     const requests = requestedPaths(context);
+    if (size === compactViewport) await context.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+        return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
+      };
+    });
     const page = await openHome(context, 'logo', size === compactViewport);
     await page.locator('[data-orbit-ready]').waitFor();
-    const logo = page.locator('.studio-orbit-logo');
+    const logo = page.locator('div.studio-orbit-logo');
+    await logo.waitFor();
+    const mask = await logo.evaluate(el => {
+      const css = getComputedStyle(el);
+      return [css.maskImage || css.webkitMaskImage, css.maskSize || css.webkitMaskSize,
+        css.maskRepeat || css.webkitMaskRepeat, css.maskPosition || css.webkitMaskPosition];
+    });
+    assert(mask[0].includes('/assets/brand/mark.svg'), 'Use the official D with its L cutout');
+    assert.deepEqual(mask.slice(1), ['contain', 'no-repeat', '50% 50%']);
+    const light = () => logo.evaluate(el => parseFloat(el.style.getPropertyValue('--logo-light')));
+    assert.equal(await light(), -30);
     const { start, travel } = await page.locator(cover).evaluate(section => ({
       start: Number(section.dataset.studioStart), travel: Number(section.dataset.studioTravel),
     }));
     assert(travel > 200);
     const at = progress => scrollTo(page, Math.round(start + travel * progress));
+    await at(turnEnd / 2);
+    assert(Math.abs(await light() - 130) < 1, 'The highlight should travel across the mark');
     if (size === viewport) {
       const last = await selectLastChapter(page);
       await page.waitForFunction(() => Number(document.querySelector('[data-studio-cover]').dataset.studioProgress) >= .739);
       assert(await last.evaluate(button => button.getBoundingClientRect().bottom <= innerHeight));
     } else await at(turnEnd);
-    const supportsLogo = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
-    if (supportsLogo) {
-      await logo.waitFor();
-      assert(!requests.some(isScene), 'The live logo must not also load the fallback scene');
-    }
+    assert(Math.abs(await light() + 30) < 1, 'The highlight should return to its starting point');
+    assert(!requests.some(isScene), 'The SVG mark must not also load the fallback scene');
     const orbit = page.locator('[data-studio-orbit]');
     assert.equal(await orbit.evaluate(element => getComputedStyle(element).opacity), '1');
     for (const progress of [.77, .81, .84, .87, .92, .85, .79]) {
@@ -314,17 +333,8 @@ async function testOpening(browser, size) {
     await at(.22);
     await orbit.waitFor();
     await page.waitForFunction(() => document.querySelector('[data-orbit-go="2"]').getAttribute('aria-current') === 'true');
-    if (supportsLogo) {
-      const lost = await logo.evaluate(el => {
-        const extension = el.getContext('webgl2').getExtension('WEBGL_lose_context');
-        extension?.loseContext();
-        return !!extension;
-      });
-      if (lost) {
-        await logo.waitFor({ state: 'detached' });
-        await page.locator(canvas).waitFor();
-      }
-    }
+    await at(0);
+    assert.equal(await light(), -30);
   } finally {
     await context.close();
   }

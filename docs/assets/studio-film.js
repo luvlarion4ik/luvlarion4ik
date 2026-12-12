@@ -8,7 +8,7 @@ for (const stage of document.querySelectorAll('[data-studio-film]')) {
   const data = matchMedia('(prefers-reduced-data: reduce)');
   const connection = navigator.connection;
   let visible = false;
-  let preference;
+  let preference = stage.hasAttribute('data-manual-play') ? false : undefined;
   film.muted = true;
   control.hidden = false;
 

@@ -55,8 +55,7 @@ function renderPackageBuilder(lang, home) {
 }
 
 
-// A ring of live product cards that travels around the copper ring while the
-// visitor scrolls the opening. All art is HTML, so it costs no extra requests.
+// Nine product screens share the same order as the chapter controls.
 function renderOrbit(lang, asset) {
   const l = (ru, en) => lang === "ru" ? ru : en;
   const chapters = [
@@ -100,13 +99,19 @@ function renderOrbit(lang, asset) {
   };
   const orbit = `<div class="studio-orbit" data-studio-orbit aria-hidden="true">
     <svg class="studio-orbit-thread" data-orbit-thread focusable="false"><defs><linearGradient id="studio-orbit-copper" x1="0" x2="1" y1="1" y2="0"><stop offset="0" class="orbit-stop-a"/><stop offset=".55" class="orbit-stop-b"/><stop offset="1" class="orbit-stop-c"/></linearGradient></defs>
+      <g data-orbit-contours>${Array.from({ length: 28 }, (_, i) =>
+        `<ellipse cx="0" cy="0" rx="${1.04 + .013 * i}" ry="${1.04 + .022 * i}" transform="rotate(${-i * .78})" vector-effect="non-scaling-stroke" opacity="${((1 - i / 28) * .27).toFixed(3)}"/>`
+      ).join("")}</g>
       <ellipse class="orbit-line orbit-line-dash" data-orbit-line="dash"/><ellipse class="orbit-line orbit-line-main" data-orbit-line="main"/>
       <circle class="orbit-glint" data-orbit-glint r="3.4"/></svg>
     ${chapters.map(({ id }, index) => `<div class="oc oc-${id}" data-orbit-card="${index}">${card[id]}</div>`).join("")}
   </div>`;
   const rail = `<div class="studio-orbit-rail" data-orbit-rail>
     <ol class="studio-orbit-names" aria-label="${l("Направления работы", "What we build")}">${chapters.map(({ name, line }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}"><button type="button" data-orbit-go="${index}">${esc(name)}</button></li>`).join("")}</ol>
-    <p data-orbit-line-text>${esc(chapters[0].line)}</p>
+    <div class="studio-orbit-detail">
+      <span class="orbit-count" aria-hidden="true"><b data-orbit-number>01</b> / ${String(chapters.length).padStart(2, '0')}</span>
+      <p data-orbit-line-text>${esc(chapters[0].line)}</p>
+    </div>
     <i class="studio-orbit-progress"><b data-orbit-bar></b></i>
   </div>`;
   return { orbit, rail };
@@ -121,14 +126,12 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
     <div class="studio-cover-panel">
       <div class="wrap studio-cover-layout">
         <div class="studio-cover-copy">
-          <p class="studio-cover-label">${l("Студия разработки", "Development studio")}</p>
-          <h1 id="studio-cover-title"><span>${l("Сайты, боты", "Websites, bots")}</span> <em>${l("и системы", "and systems")}</em></h1>
-          <p class="studio-cover-intro">${l("Создаём сайты и приложения. Подключаем онлайн-запись, оплату, CRM и ИИ-ассистентов.", "We build websites and apps with online booking, payments, CRM integration and AI assistants.")}</p>
+          <h1 id="studio-cover-title"><span>${l("Разработка", "Development")}</span> <em>${l("для бизнеса", "for business")}</em></h1>
+          <p class="studio-cover-intro">${l("Создаём сайты, ботов и приложения. Подключаем оплату, CRM и ИИ-ассистентов.", "We build websites, bots and apps with payments, CRM integration and AI assistants.")}</p>
           <div class="studio-cover-links">
             <a class="studio-cover-primary" href="#studio-offers" data-goal="hero_pricing">${l("Форматы и цены", "Formats and pricing")} <span aria-hidden="true">↓</span></a>
             <a class="studio-cover-secondary" href="${home}projects/">${l("Смотреть проекты", "Explore projects")} <span aria-hidden="true">↗</span></a>
           </div>
-          ${rail}
         </div>
         <div class="studio-cover-window">
           <div class="studio-cover-art" data-renderer="${asset}ribbon/ribbon-renderer.js" data-scene="${asset}ribbon/copper-scene.bin" aria-hidden="true"
@@ -145,6 +148,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
             <div class="studio-cover-credit"><strong>${esc(featured.name)}</strong><span>${l("Открыть кейс", "Open case")} <i aria-hidden="true">↗</i></span></div>
           </a>
         </div>
+        ${rail}
       </div>
     </div>
   </section>`;

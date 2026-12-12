@@ -387,6 +387,11 @@
       const current = categories.contains(button) ? parent : filter;
       button.setAttribute('aria-pressed', String(button.dataset.filter === current));
     }
+    const active = categories.querySelector('[aria-pressed=true]');
+    if (active && categories.scrollWidth > categories.clientWidth) {
+      const left = active.offsetLeft - (categories.clientWidth - active.offsetWidth) / 2;
+      categories.scrollTo({ left, behavior: 'instant' });
+    }
   }
 
   const panels = [[categoryButton, directory], [refine, options]];
@@ -474,9 +479,6 @@
       showPanel(null);
       if (directory.contains(f)) categoryButton.focus({ preventScroll: true });
       browse();
-      const active = categories.querySelector('[aria-pressed=true]');
-      const left = active.offsetLeft - (categories.clientWidth - active.offsetWidth) / 2;
-      categories.scrollTo({ left, behavior: 'instant' });
     }
     if (event.target.closest('[data-reset-filters], [data-reset-catalog]')) {
       resetBrowse();

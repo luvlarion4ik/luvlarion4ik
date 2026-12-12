@@ -46,9 +46,12 @@ async function exercise(browser, width, height, reducedMotion) {
       await click('[data-categories]');
       await click(`#shop-categories [data-filter="${id}"]`);
       assert.deepEqual(await page.locator('[data-grid]:visible').evaluateAll(grids => grids.map(g => g.dataset.grid)), [id]);
-      const top = await first('.shop-toolbar').boundingBox();
-      const group = await first(`[data-group="${id}"]`).boundingBox();
-      assert(group.y >= top.y + top.height - 1 && group.y < height);
+      // Compare both rectangles in the same frame after WebKit has applied the scroll.
+      await page.waitForFunction(id => {
+        const toolbar = document.querySelector('.shop-toolbar').getBoundingClientRect();
+        const group = document.querySelector(`[data-group="${id}"]`).getBoundingClientRect();
+        return group.top >= toolbar.bottom - 1 && group.top < innerHeight;
+      }, id);
     }
     await click('[data-refine]');
     await page.keyboard.press('Tab');

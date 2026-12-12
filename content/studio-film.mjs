@@ -1,5 +1,6 @@
 const films = {
-  'website/': { id: 'keys', ru: 'Анимация клавиатуры', en: 'Keyboard animation' },
+  'website/': { id: 'web', ru: 'Сайт Orient Logic на ноутбуке и телефоне', en: 'Orient Logic on desktop and mobile' },
+  '': { id: 'keys', manual: true, ru: 'Анимация клавиатуры', en: 'Keyboard animation' },
   'private-ai/': { id: 'chip', ru: 'Анимация процессора', en: 'Processor animation' },
 };
 
@@ -15,7 +16,7 @@ export function renderStudioFilm(lang, route, asset) {
   const film = films[route];
   if (!film) return '';
   const src = `${asset}films/${film.id}`;
-  return `<div class="studio-film" data-studio-film>
+  return `<div class="studio-film" data-studio-film${film.manual ? ' data-manual-play' : ''}>
     <video preload="none" data-src="${src}.mp4" poster="${src}.webp" width="1104" height="760" muted playsinline loop aria-hidden="true"></video>
     ${filmControl(film[lang])}
   </div>`;

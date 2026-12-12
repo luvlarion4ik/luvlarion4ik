@@ -13,6 +13,8 @@
   const caseLink = cover.querySelector('.studio-cover-case');
   const bar = cover.querySelector('[data-orbit-bar]');
   const svg = orbit.querySelector('[data-orbit-thread]');
+  const contours = svg.querySelector('[data-orbit-contours]');
+  const number = cover.querySelector('[data-orbit-number]');
   const dash = svg.querySelector('[data-orbit-line="dash"]');
   const main = svg.querySelector('[data-orbit-line="main"]');
   const glint = svg.querySelector('[data-orbit-glint]');
@@ -60,7 +62,7 @@
     const ring = surface?.getBoundingClientRect();
     const copyRight = wide ? copyBox.right - box.left : 0;
     const cx = logo ? (box.width + copyRight) / 2 : ring.left - box.left + ring.width * (wide ? .653 : .48);
-    const cy = logo ? box.height * .48 : ring.top - box.top + ring.height * .45;
+    const cy = logo ? box.height * .47 : ring.top - box.top + ring.height * .45;
     const roomX = Math.min(cx - (logo ? copyRight : 0), box.width - cx);
     const roomY = Math.min(cy, box.height - cy);
     const unit = Math.min(1, roomX / (cardWidth * 2.25), roomY / (cardHeight * 1.65));
@@ -73,6 +75,7 @@
     svg.setAttribute('height', box.height);
     svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
     const turn = `rotate(${(TILT * 180 / Math.PI).toFixed(2)} ${cx.toFixed(1)} ${cy.toFixed(1)})`;
+    contours?.setAttribute('transform', `${turn} translate(${cx} ${cy}) scale(${rx} ${ry})`);
     for (const [line, scale] of [[main, 1], [dash, 1.12]]) {
       line.setAttribute('cx', cx.toFixed(1));
       line.setAttribute('cy', cy.toFixed(1));
@@ -108,7 +111,7 @@
       let opacity = .46 + .54 * Math.pow(depth, .85);
       // Keep neighbouring screens apart on small orbits.
       const narrow = compact.matches || geometry.rx < 170;
-      opacity *= smooth(clamp((depth - (narrow ? .69 : .32)) / .32));
+      opacity *= narrow ? smooth(clamp((depth - .67) / .32)) : .73 + .27 * smooth(clamp((depth - .15) / .65));
       const left = x - geometry.cardWidth * scale * .5;
       opacity *= smooth(clamp((left - geometry.copyRight) / (geometry.cardWidth * .55)));
       const yaw = -Math.cos(angle) * 9;
@@ -125,11 +128,18 @@
     const index = !caseLink.inert ? count : Math.round(q * (count - 1));
     if (index !== active) {
       active = index;
+      if (number) number.textContent = String(Math.min(index + 1, count)).padStart(2, '0');
       names.forEach((name, i) => {
         name.classList.toggle('is-active', i === index);
         if (i === index) goButtons[i].setAttribute('aria-current', 'true');
         else goButtons[i].removeAttribute('aria-current');
       });
+      const currentButton = goButtons[index];
+      if (currentButton && compact.matches) {
+        const list = currentButton.closest('ol');
+        const left = currentButton.offsetLeft + (currentButton.offsetWidth - list.clientWidth) / 2;
+        list.scrollTo({ left, behavior: motion.matches ? 'smooth' : 'instant' });
+      }
       if (caption && lines[index]) {
         caption.textContent = lines[index];
         captionAnimation?.cancel();
@@ -138,7 +148,7 @@
         }
       }
     }
-    if (bar) bar.style.transform = `scaleX(${clamp(q).toFixed(3)})`;
+    if (bar) bar.style.transform = `scaleX(${((1 + clamp(q) * (count - 1)) / count).toFixed(3)})`;
   }
 
   function tick(time) {
@@ -146,7 +156,7 @@
     if (!visible || document.hidden || gone) { last = 0; return; }
     const elapsed = last ? Math.min(64, time - last) : 16;
     last = time;
-    const ease = 1 - Math.exp(-elapsed / 110);
+    const ease = 1 - Math.exp(-elapsed / 62);
     shown += (target - shown) * ease;
     if (Math.abs(target - shown) < .0004) shown = target;
     pointer.x += (pointer.tx - pointer.x) * ease;

@@ -13,7 +13,7 @@ async function run() {
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', route => new URL(route.request().url()).origin === base.origin
       ? route.continue() : route.abort());
-    for (const [path, name] of [['website/', 'keys'], ['private-ai/', 'chip'], ['shop/', 'copper']]) {
+    for (const [path, name] of [['website/', 'web'], ['private-ai/', 'chip'], ['shop/', 'copper']]) {
       await page.goto(new URL(path, base).href);
       const film = page.locator('[data-studio-film] video');
       const control = page.locator('[data-studio-film] button');
@@ -48,6 +48,18 @@ async function run() {
       await playing();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await pause();
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(base.href);
+    const keyway = page.locator('#products [data-studio-film]');
+    await keyway.scrollIntoViewIfNeeded();
+    const keyboard = keyway.locator('video');
+    assert.match(await keyboard.getAttribute('poster'), /keys\.webp/);
+    await page.waitForTimeout(200);
+    assert.equal(await keyboard.getAttribute('src'), null, 'Keyway waits for a user request');
+    if (await keyway.locator('button').isVisible()) {
+      await keyway.locator('button').click();
+      await keyway.locator('button[aria-pressed=true]').waitFor();
     }
     assert.deepEqual(errors, []);
     console.log(engine, 'studio films passed');
