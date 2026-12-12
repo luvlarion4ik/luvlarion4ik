@@ -60,7 +60,7 @@ export function createHandler({ now = () => Date.now(), fetchImpl = (...args) =>
   }
 
   async function analyze(env, input) {
-    const lang = input.lang === 'en' ? 'en' : 'ru';
+    const lang = ['en', 'de', 'fr', 'es'].includes(input.lang) ? input.lang : 'ru';
     const user = `<brief>${JSON.stringify(input.brief ?? {})}</brief>\n<variants>${JSON.stringify(input.variants ?? {})}</variants>\n<economy>${JSON.stringify(input.economy ?? {})}</economy>`;
     const messages = [{ role: 'system', content: analyzeSystem({ catalog, sales }, lang) }, { role: 'user', content: user }];
     let last;

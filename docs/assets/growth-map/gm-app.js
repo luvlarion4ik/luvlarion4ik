@@ -4,7 +4,7 @@
   const root = document.querySelector('[data-gm-app]');
   if (!root) return;
 
-  const { catalog, engine, icons, createCanvas, createPanel, t: translate, local, example: exampleFor } = window.DevlarionGM;
+  const { catalog, engine, icons, createCanvas, createPanel, t: translate, example: exampleFor } = window.DevlarionGM;
   const locale = document.documentElement.lang;
   const lang = locale === 'ru' ? 'ru' : 'en';
   const t = (key, values) => translate(key, lang, values);
@@ -47,8 +47,9 @@
   const localDemoRate = localDemo && exchangeRates[localDemo.brief.currency]?.rate;
   const demoBrief = localDemoRate > 0
     ? { ...localDemo.brief, check: localDemo.brief.check / localDemoRate }
-    : { ...engine.demoBrief, name: t('mode.demo.name') };
+    : { ...engine.parseText(t('auto.example4.text'), catalog, lang).brief, name: t('mode.demo.name') };
   const demo = engine.buildAll(demoBrief, catalog);
+  const sample = engine.economy(demoBrief, demo.now, catalog);
   const toolIcons = {
     undo: 'undo', redo: 'redo', layout: 'layout', fit: 'fit',
     minus: 'minus', plus: 'plus', '3d': 'cube', list: 'list',
@@ -71,8 +72,10 @@
   let shared = false;
   let comparison;
   let historyByVariant = {};
-  let scanIndex = 0;
-  let scanTimers = [];
+  let description = '';
+  let parseFailed = false;
+  let aiFailed = false;
+  let parseRequest = 0;
   let saveTimer, economyTimer;
   let storageWarned = false;
   let guideShown = false;
@@ -86,7 +89,6 @@
   let aiTextConsent = aiPref('devlarion-gm-ai-text', false);
   let aiPending = false;
   let aiAbort = null;
-  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   let captchaScript;
   function loadCaptcha() {
     if (window.ddgcaptcha) return Promise.resolve(window.ddgcaptcha);
@@ -187,7 +189,7 @@
     }
   }
   const briefFields = ['category', 'niche', 'nicheCustom', 'models', 'items', 'check', 'cycle', 'size', 'revenueBand', 'leads',
-    'repeatBand', 'sources', 'mainSource', 'intake', 'payment', 'pains', 'wishes', 'timing'];
+    'repeatBand', 'dropPct', 'closePct', 'marginPct', 'sources', 'mainSource', 'intake', 'payment', 'pains', 'wishes', 'timing'];
   const publicBrief = brief => Object.fromEntries(briefFields.filter(key => brief[key] !== undefined && brief[key] !== null && brief[key] !== '')
     .map(key => [key, brief[key]]));
   function cleanAiBrief(raw) {
@@ -234,6 +236,10 @@
   function analyzePayload(generated, previous) {
     const { economies } = engine.compare(generated.brief, generated.variants, catalog, { lang, money, pricing });
     const brief = publicBrief(generated.brief);
+    brief.estimatedFields = [...economies.now.defaultsUsed];
+    if (brief.dropPct == null) brief.estimatedFields.push('dropPct');
+    if (brief.closePct == null && generated.brief.locationFacts?.conversion == null) brief.estimatedFields.push('closePct');
+    if (brief.marginPct == null) brief.estimatedFields.push('marginPct');
     brief.locationMetrics = publicLocationMetrics(generated.brief.locations);
     if (previous && brief.locationMetrics &&
         JSON.stringify(previous.brief.locations) !== JSON.stringify(generated.brief.locations)) {
@@ -250,7 +256,7 @@
       lostLeads: Math.round(row.projectedLostLeads), hours: Math.round(row.hours || 0),
     });
     const payload = {
-      lang, currency: 'RUB', brief,
+      lang: locale, currency: 'RUB', brief,
       variants: Object.fromEntries(variants.map(key => [key, [...new Set(generated.variants[key].nodes.map(node => node.block))]])),
       economy: { ...Object.fromEntries(variants.map(key => [key, pick(economies[key])])), leaking: Math.round(economies.now.leaking) },
     };
@@ -276,7 +282,7 @@
       pitch: Object.fromEntries(['base', 'boost', 'auto'].map(key => [key, result.variants[key]?.pitch])),
       notes: Object.assign({}, ...['base', 'boost', 'auto'].map(key => result.variants[key]?.notes || {})),
     }, catalog);
-    if (!ai) return;
+    if (!ai?.reasons.length) return;
     for (const key of ['base', 'boost', 'auto']) {
       if (generated.variants[key].edited) continue;
       generated.variants[key] = { ...rebuilt[key], nodes: rebuilt[key].nodes.map(node => ({ ...node, note: ai.notes[node.block] || '' })) };
@@ -376,42 +382,21 @@
 
   // Verdict: the answer to "where am I losing money" comes before the map. Numbers are the engine's.
   const verdictBox = root.querySelector('[data-gm-verdict]');
-  const blockById = Object.fromEntries((Array.isArray(catalog.blocks) ? catalog.blocks : Object.values(catalog.blocks)).map(block => [block.id, block]));
+  let lastPlan = '';
   function renderVerdict() {
-    if (!verdictBox) return;
-    const on = phase === 'map' && !!doc && !!comparison;
-    verdictBox.hidden = !on;
-    if (!on) return;
-    const e = comparison.economies, now = e.now;
-    const count = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-    const esc = value => String(value).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-    const nowVariant = doc.variants.now;
-    const leakFrom = [...new Set(nowVariant.edges.filter(edge => edge.leak).map(edge => edge.from))]
-      .map(id => nowVariant.nodes.find(node => node.id === id)).filter(Boolean)
-      .map(node => local(blockById[node.block]?.title, lang)).filter(Boolean);
-    const where = [...new Set(leakFrom)].slice(0, 4);
-    const pct = value => (value > 0 ? '+' : '') + count.format(Math.round(value * 100)) + '%';
-    const price = row => row.price.quote || !row.price.max ? t('cmp.quote')
-      : row.price.min === row.price.max ? money(row.price.min) : t('eco.range', { min: money(row.price.min), max: money(row.price.max).replace(/^≈\s*/, '') });
-    const cards = ['base', 'boost', 'auto'].map(key => {
-      const row = e[key];
-      const payback = row.payback && !row.price.quote ? t('verdict.payback', { n: t('cmp.months', { n: count.format(row.payback) }).replace(/^≈\s*/, '') }) : t('verdict.noPayback');
-      return '<button type="button" class="gm-path" data-gm-variant="' + key + '" aria-pressed="' + (doc.active === key) + '">' +
-        '<span class="gm-path-name">' + esc(t('v.' + key)) + (key === 'boost' ? ' <small>' + esc(t('v.recommended')) + '</small>' : '') + '</span>' +
-        '<strong>' + pct(row.growth) + '</strong>' +
-        '<span>' + esc(payback) + '</span><span>' + esc(t('verdict.price', { price: price(row) })) + '</span></button>';
-    }).join('');
-    verdictBox.innerHTML = '<div class="gm-verdict-main"><p class="gm-verdict-label">' + esc(t('verdict.label')) + '</p>' +
-      '<p class="gm-verdict-sum"><span>' + esc(money(Math.max(0, now.leaking))) + '</span> <small>' + esc(t('verdict.unit')) + '</small></p>' +
-      '<p class="gm-verdict-text">' + esc(t('verdict.text')) + '</p>' +
-      '<p class="gm-verdict-meta">' + esc(t('verdict.leads', { n: count.format(Math.round(now.lostLeads)), year: money(Math.max(0, now.leaking) * 12).replace(/^≈\s*/, '') })) + '</p>' +
-      (example || (lang !== 'ru' && doc.id.startsWith('gm_seo_'))
-        ? '<p class="gm-verdict-meta">' + esc(t('verdict.example')) + '</p>' : '') + '</div>' +
-      (where.length ? '<div class="gm-verdict-where"><p class="gm-verdict-label">' + esc(t('verdict.where')) + '</p><ul>' + where.map(name => '<li>' + esc(name) + '</li>').join('') + '</ul></div>' : '') +
-      '<div class="gm-verdict-paths"><p class="gm-verdict-label">' + esc(t('verdict.paths')) + '</p><div>' + cards + '</div></div>' +
-      '<div class="gm-verdict-cta"><a class="gm-cta-main" href="https://t.me/LuvLarion4ik?text=' +
-      encodeURIComponent(t('verdict.cta.msg', { sum: money(Math.max(0, now.leaking)).replace(/^≈\s*/, '') })) + '" target="_blank" rel="noopener">' +
-      esc(t('verdict.cta.talk')) + '</a><a class="gm-cta-alt" href="../start/">' + esc(t('verdict.cta.start')) + '</a></div>';
+    verdictBox.hidden = phase !== 'map' || !doc || !comparison;
+    if (verdictBox.hidden) {
+      verdictBox.replaceChildren();
+      lastPlan = '';
+      return;
+    }
+    const html = panel.planHtml();
+    if (html === lastPlan) return;
+    const expanded = verdictBox.querySelector('details')?.open;
+    const focused = verdictBox.contains(document.activeElement) && document.activeElement.dataset.gmVariant;
+    verdictBox.innerHTML = lastPlan = html;
+    if (expanded) verdictBox.querySelector('details').open = true;
+    if (focused) verdictBox.querySelector('[data-gm-variant="' + focused + '"]')?.focus({ preventScroll: true });
   }
 
   function refreshPanel() {
@@ -420,7 +405,7 @@
       phase, brief: phase === 'map' ? doc.brief : draft, draft, detected, source, step, tab,
       variant, variants: doc?.variants, comparison, selected, readOnly: readOnly(),
       briefDirty: Boolean(doc && JSON.stringify(draft) !== JSON.stringify(editableBrief(doc.brief))),
-      example, shared, resumeName: displayName(pending), scanIndex, ai: phase === 'map' ? doc?.ai : undefined,
+      example, shared, resumeName: displayName(pending), description, sample, parseFailed, aiFailed, ai: phase === 'map' ? doc?.ai : undefined,
       aiOn, aiConsent, aiTextConsent, aiPending,
     });
     renderVerdict();
@@ -449,17 +434,15 @@
     action('list').setAttribute('aria-pressed', String(list));
     action('list').setAttribute('aria-label', t(list ? 'tb.map' : 'tb.list'));
     action('list').title = t(list ? 'tb.map' : 'tb.list');
-    const brief = isMap ? doc.brief : phase === 'brief' ? draft : demoBrief;
-    const variant = isMap ? doc.variants[active]
-      : phase === 'brief' ? engine.buildNow(brief, catalog)
-      : phase === 'scan' ? { ...demo.boost, nodes: [], edges: [] } : demo.boost;
-    const existing = (isMap ? doc.variants.now : demo.now).nodes.map(node => node.block);
-    canvas.render(variant, {
-      brief, existing, animate, locked: !isMap || readOnly(), economy: comparison?.economies[active],
-    });
-    canvas.setSelected(selected);
+    if (isMap) {
+      const existing = doc.variants.now.nodes.map(node => node.block);
+      canvas.render(doc.variants[active], {
+        brief: doc.brief, existing, animate, locked: readOnly(), economy: comparison?.economies[active],
+      });
+      canvas.setSelected(selected);
+      if (fit) requestAnimationFrame(() => canvas.fit());
+    }
     if (!canvasOnly) refreshPanel();
-    if (fit) requestAnimationFrame(() => canvas.fit());
   }
 
   function createDoc(brief, resolved = engine.buildAll(brief, catalog)) {
@@ -492,11 +475,18 @@
   function openMap(record, options = {}) {
     clearTimeout(economyTimer);
     doc = record;
+    aiFailed = Boolean(options.aiFailed);
+    setPanelCollapsed(false);
     example = !!options.example;
     shared = !!options.shared;
-    source = record.source;
+    source = record.source === 'ai' ? 'manual' : record.source;
     phase = 'map';
     step = 1;
+    if (aiPending) {
+      parseRequest++;
+      aiAbort?.abort();
+      aiPending = false;
+    }
     tab = 'compare';
     draft = editableBrief(record.brief);
     detected = [];
@@ -513,19 +503,25 @@
     if (options.reveal) {
       // The client should land on the verdict (how much is lost), not in the middle of the map.
       (verdictBox && !verdictBox.hidden ? verdictBox : find('[data-gm-toolbar]')).scrollIntoView({ block: 'start', behavior: 'instant' });
-      find('[data-gm-variant="' + doc.active + '"]').focus({ preventScroll: true });
+      find('#gm-result-title')?.focus({ preventScroll: true });
     }
     if (!options.example && !options.shared) scheduleSave();
   }
 
-  const bringIntoView = () => root.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'auto' : 'smooth' });
+  const bringIntoView = () => find('.gm-workbench').scrollIntoView({ block: 'start', behavior: reduced.matches ? 'auto' : 'smooth' });
 
   function chooseMode(mode) {
     if (saveTimer) saveNow();
-    if (mode !== 'restart') bringIntoView();
+    if (aiPending) {
+      parseRequest++;
+      aiAbort?.abort();
+      aiPending = false;
+    }
+    parseFailed = false;
+    if (mode === 'restart' && !example) description = '';
     notify('');
     if (mode === 'resume' && pending) {
-      openMap(pending);
+      openMap(pending, { reveal: true });
       pending = null;
       return;
     }
@@ -549,18 +545,16 @@
     if (mode === 'restart') {
       try { localStorage.removeItem(activeKey); } catch {}
     }
-    phase = mode === 'manual' ? 'brief' : mode === 'text' ? 'text' : 'choose';
-    source = mode === 'text' ? 'text' : 'manual';
-    if (mode === 'manual' || mode === 'text') goal('mode_' + mode);
-    render({ fit: true, animate: phase === 'brief' });
+    phase = mode === 'manual' ? 'brief' : 'choose';
+    source = 'manual';
+    if (mode === 'manual') goal('mode_manual');
+    render();
+    bringIntoView();
   }
 
-  function finishScan() {
+  function finishScan(failed = false) {
     if (phase !== 'scan') return;
-    if (aiPending) { aiAbort?.abort(); aiPending = false; }
-    scanTimers.forEach(clearTimeout);
-    scanTimers = [];
-    openMap(pending, { reveal: true, introduce: true });
+    openMap(pending, { reveal: true, introduce: true, aiFailed: failed });
     pending = null;
   }
 
@@ -581,31 +575,23 @@
       }
     }
     pending = generated;
-    const useAi = aiOn && aiConsent;
-    if (reduced.matches && !useAi) {
-      phase = 'scan';
+    phase = 'scan';
+    if (!aiOn || !aiConsent) {
       finishScan();
       return;
     }
-    scanIndex = 0;
-    phase = 'scan';
-    aiPending = useAi;
+    aiPending = true;
     render();
-    for (let index = 1; index < 4; index += 1) {
-      scanTimers.push(setTimeout(() => { scanIndex = index; refreshPanel(); }, (reduced.matches ? 0 : index * 950 + 400)));
-    }
-    if (!useAi) {
-      scanTimers.push(setTimeout(finishScan, 4800));
-      return;
-    }
+    bringIntoView();
+    find('[data-gm-p-skip]')?.focus({ preventScroll: true });
     goal('ai_analyze', true);
-    const request = aiCall('/analyze', analyzePayload(generated, doc))
-      .then(result => { if (pending === generated && phase === 'scan') applyAi(generated, result); })
-      .catch(() => {});
-    Promise.all([request, wait(reduced.matches ? 0 : 4800)]).then(() => {
-      aiPending = false;
-      if (pending === generated) finishScan();
-    });
+    aiCall('/analyze', analyzePayload(generated, doc))
+      .then(result => {
+        if (pending !== generated || phase !== 'scan') return;
+        applyAi(generated, result);
+        finishScan(!generated.ai);
+      })
+      .catch(() => { if (pending === generated) finishScan(true); });
   }
 
   function chooseVariant(key) {
@@ -778,7 +764,7 @@
     if (hash.startsWith('#map=')) {
       try {
         const record = importRecord(await decode(hash.slice(5)));
-        if (location.hash === hash) openMap(record, { shared: true });
+        if (location.hash === hash) openMap(record, { shared: true, reveal: true, example: record.id.startsWith('gm_seo_') });
       } catch (error) {
         if (location.hash === hash) importError(error);
       }
@@ -1062,6 +1048,12 @@
   }
 
   const toolbarHandlers = {
+    'edit-inputs': () => {
+      if (volume) toggleVolume(false);
+      step = comparison.economies.now.defaultsUsed.includes('check') ? 2 : 3;
+      openPanelTab('brief');
+      find('[data-gm-panel]').scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
+    },
     undo: () => restoreHistory('undo'),
     redo: () => restoreHistory('redo'),
     layout: () => { commitVariant({ ...engine.layout(doc.variants[doc.active], catalog, { force: true }), edited: true }); canvas.fit(); },
@@ -1092,7 +1084,14 @@
 
   root.addEventListener('click', event => {
     const variant = event.target.closest('[data-gm-variant]');
-    if (variant) chooseVariant(variant.dataset.gmVariant);
+    if (variant) {
+      chooseVariant(variant.dataset.gmVariant);
+      if (variant.classList.contains('gm-path')) {
+        const toolbar = find('[data-gm-toolbar]');
+        toolbar.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
+        toolbar.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      }
+    }
     const button = event.target.closest('[data-gm-action]');
     if (!button || button.disabled) return;
     button.closest('details')?.removeAttribute('open');
@@ -1100,7 +1099,12 @@
   });
 
   root.addEventListener('change', event => {
-    if (event.target.matches('[data-gm-ai]')) { aiConsent = event.target.checked; aiSave('devlarion-gm-ai', aiConsent); refreshPanel(); }
+    if (event.target.matches('[data-gm-ai]')) {
+      aiConsent = event.target.checked;
+      aiSave('devlarion-gm-ai', aiConsent);
+      const recalc = find('[data-gm-p-recalc]');
+      if (recalc) recalc.disabled = false;
+    }
     if (event.target.matches('[data-gm-ai-text]')) { aiTextConsent = event.target.checked; aiSave('devlarion-gm-ai-text', aiTextConsent); }
   });
 
@@ -1111,7 +1115,7 @@
     try {
       if (file.size > fileLimit) throw new Error('invalid');
       if (saveTimer) saveNow();
-      openMap(importRecord(JSON.parse(await file.text())));
+      openMap(importRecord(JSON.parse(await file.text())), { reveal: true });
     } catch (error) {
       importError(error);
     }
@@ -1119,28 +1123,41 @@
 
   const on = (event, handler) => document.addEventListener('gm:' + event, received => handler(received.detail ?? {}));
   on('mode', ({ mode }) => chooseMode(mode));
+  on('description', ({ text }) => { description = text; });
   on('parse', async ({ text }) => {
+    if (phase !== 'choose' || aiPending) return;
+    const request = ++parseRequest;
+    goal('mode_text');
+    source = 'text';
+    description = text;
+    parseFailed = false;
     const sample = [1, 2, 3, 4].map(id => exampleFor(locale, id))
       .find(example => example && example.text === text?.trim());
     const parsed = sample
       ? { brief: sample.brief, detected: Object.keys(sample.brief) }
       : engine.parseText(text, catalog, lang);
-    if (!sample && aiOn && aiTextConsent && !aiPending) {
+    if (!sample && aiOn && aiTextConsent) {
       const submit = find('.gm-text-form button[type="submit"]');
       aiPending = true;
-      if (submit) { submit.disabled = true; submit.textContent = t('auto.parsing'); }
+      submit.disabled = true;
+      submit.textContent = t('auto.parsing');
+      const form = submit.closest('form');
+      form.setAttribute('aria-busy', 'true');
+      for (const control of form.querySelectorAll('textarea,input,[data-gm-p-example]')) control.disabled = true;
       try {
         const result = await aiCall('/parse', { lang, text: text.slice(0, 2000) }, 20000);
+        if (request !== parseRequest) return;
         const extra = cleanAiBrief(result?.brief);
+        if (!Object.keys(extra).length) parseFailed = true;
         parsed.brief = { ...parsed.brief, ...extra };
         parsed.detected = [...new Set([...parsed.detected, ...Object.keys(extra).filter(key => key !== 'currency')])];
         goal('ai_parse', true);
       } catch {
-        // Local parse stays as is.
+        if (request === parseRequest) parseFailed = true;
       } finally {
-        aiPending = false;
+        if (request === parseRequest) aiPending = false;
       }
-      if (phase !== 'text') return;
+      if (request !== parseRequest || phase !== 'choose') return;
     }
     const selectedRegion = window.devlarionRegion;
     const currency = parsed.brief.currency ?? selectedRegion?.currency ?? 'RUB';
@@ -1149,23 +1166,30 @@
     draft = { ...parsed.brief, currency };
     if (Number.isFinite(draft.check) && rate > 0) draft.check = draft.check / rate;
     else if (Number.isFinite(draft.check)) delete draft.check;
+    if (Number.isFinite(draft.leads)) draft.leads = Math.round(draft.leads);
     detected = parsed.detected;
     step = 1;
     tab = 'brief';
     phase = 'brief';
     goal('parse');
-    render({ fit: true });
+    render();
+    bringIntoView();
   });
   on('brief', ({ draft: next }) => {
     draft = next;
-    if (phase === 'brief') render({ canvasOnly: true, fit: true });
   });
   on('step', ({ step: next }) => {
     step = Math.min(6, Math.max(1, next));
     refreshPanel();
+    if (phase === 'brief') bringIntoView();
+    else panel.showOnMobile();
   });
   on('analyze', ({ draft: next }) => analyze(next));
-  on('skip', finishScan);
+  on('skip', () => {
+    aiConsent = false;
+    aiSave('devlarion-gm-ai', false);
+    finishScan();
+  });
   on('import', () => importField.click());
   on('tab', ({ tab: next }) => {
     tab = next;
@@ -1215,7 +1239,6 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && saveTimer) saveNow();
   });
-  reduced.addEventListener('change', () => { if (reduced.matches) finishScan(); });
 
   root.hidden = false;
   root.inert = false;
@@ -1225,6 +1248,14 @@
     if (last && !/^#(?:map|open)=/.test(location.hash)) {
       pending = importRecord(last);
       phase = 'resume';
+      // A saved map is taller than this prompt. Restoring its old scroll offset can land in the footer.
+      window.addEventListener('pageshow', () => requestAnimationFrame(() => {
+        if (phase !== 'resume' || location.hash) return;
+        const prompt = find('.gm-resume-panel');
+        if (prompt && prompt.getBoundingClientRect().bottom < 60) {
+          prompt.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      }), { once: true });
     }
     localStorage.setItem('devlarion-growth-map-check', '1');
     localStorage.removeItem('devlarion-growth-map-check');

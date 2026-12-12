@@ -64,9 +64,9 @@ export function renderGrowthMapTeaser(lang, home, asset) {
   </section>`;
 }
 
-export function renderGrowthMapServiceButton(lang, home) {
+export function renderGrowthMapServiceButton(lang, home, { inline = false } = {}) {
   const label = esc(growthMapText(lang, 'home.teaser.title'));
-  return `<a class="button service-growth-map" href="${home}growth-map/" data-goal="growthmap_services">${label}${gmIcons.arrow}</a>`;
+  return `<a class="${inline ? '' : 'button '}service-growth-map" href="${home}growth-map/" data-goal="growthmap_services">${label}${gmIcons.arrow}</a>`;
 }
 
 export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMap, region, exchangeRates, logo }) {
@@ -87,16 +87,16 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
       <p class="intro">${t('intro.lead')}</p>
       <ul class="gm-trust">
         <li>${gi('check')}${t('trust.free')}</li><li>${gi('lock')}${t('trust.noreg')}</li>
-        <li>${gi('shield')}${t('trust.local')}</li><li>${gi('clock')}${t('trust.time')}</li>
+        <li>${gi('shield')}${t('trust.local')}</li>
       </ul>
     </div>
     <div class="wrap gm-app ym-hide-content" data-gm-app data-gm-logo="${esc(logo)}" data-telegram="${esc(tg)}" data-portal="${home}cabinet/" data-phase="choose" inert>
-      <section class="gm-verdict" data-gm-verdict hidden aria-live="polite"></section>
+      <section class="gm-verdict" data-gm-verdict hidden aria-labelledby="gm-result-title"></section>
       <div class="gm-workbench">
         <div class="gm-main">
           <div class="gm-toolbar" data-gm-toolbar>
             <div class="gm-variants" role="group" aria-label="${t('intro.eyebrow')}">
-              ${variants.map(key => `<button type="button" data-gm-variant="${key}" aria-pressed="false">${t('v.' + key)}${key === 'boost' ? `<small>${t('v.recommended')}</small>` : ''}</button>`).join('')}
+              ${variants.map(key => `<button type="button" data-gm-variant="${key}" aria-pressed="false">${t('v.' + key)}</button>`).join('')}
             </div>
             <div class="gm-tools">
               ${action('undo', 'tb.undo', gi('undo'))}
@@ -125,7 +125,7 @@ export function renderGrowthMapPage(lang, { home, tg, icons, estimator, growthMa
           <div class="gm-scene">
             <div class="gm-stage" data-gm-stage tabindex="0" role="application" aria-label="${t('intro.eyebrow')}" aria-describedby="gm-keyboard-help"></div>
             <p class="gm-sr" id="gm-keyboard-help">${t('canvas.keys')}</p>
-            <div class="gm-overlay" data-gm-overlay>${renderChooser(t, gi)}</div>
+            <div class="gm-overlay" data-gm-overlay>${renderChooser(t, gi, { aiOn: growthMap?.ai === 'on' })}</div>
             <ul class="gm-legend" aria-hidden="true">
               <li data-kind="flow">${t('legend.flow')}</li><li data-kind="loss">${t('legend.loss')}</li><li data-kind="loop">${t('legend.loop')}</li>
             </ul>

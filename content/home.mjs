@@ -60,15 +60,15 @@ function renderPackageBuilder(lang, home) {
 function renderOrbit(lang, asset) {
   const l = (ru, en) => lang === "ru" ? ru : en;
   const chapters = [
-    { id: "site", name: l("Сайты", "Websites"), line: l("Сайт на задачу: лендинг, каталог или магазин с расчётом и заявкой, которая работает без звонка. Быстрый, под поиск и под телефоны.", "A site built for one job: a landing page, catalogue or shop with a quote and an enquiry form that works without a call. Fast, search-ready and mobile-first."), tags: l("Лендинги · Каталоги · Магазины", "Landing pages · Catalogues · Shops") },
-    { id: "bot", name: l("Боты", "Bots"), line: l("Бот принимает записи, отвечает на вопросы и передаёт менеджеру готовую заявку. Telegram, VK и MAX.", "A bot takes bookings, answers questions and hands a ready enquiry to a manager. Telegram, VK and MAX."), tags: l("Telegram · VK · MAX", "Telegram · VK · MAX") },
-    { id: "crm", name: "CRM", line: l("Каждая заявка попадает менеджеру со всеми деталями: источник, этапы, напоминания и счёт.", "Every enquiry reaches a manager with all details: source, stages, reminders and invoice."), tags: l("Воронка · Задачи · Счета", "Pipeline · Tasks · Invoices") },
-    { id: "portal", name: l("Кабинеты", "Portals"), line: l("Клиент сам видит статус заказа, смету и счета, а менеджер больше не отвечает на одни и те же вопросы.", "Clients see the order status, estimate and invoices themselves, so managers stop answering the same questions."), tags: l("Статусы · Сметы · Оплата", "Status · Estimates · Payment") },
-    { id: "ai", name: l("ИИ", "AI"), line: l("Ассистент отвечает по вашим материалам и на ваших серверах. Данные остаются внутри компании.", "An assistant answers from your own material, on your own servers. Your data stays inside."), tags: l("Локальные модели · База знаний · Приватность", "Local models · Knowledge base · Privacy") },
-    { id: "flow", name: l("Интеграции", "Automation"), line: l("Оплата, Telegram и учёт работают как один процесс: счёт выставляется, менеджер уведомляется, данные никто не переносит руками.", "Payments, Telegram and your accounting work as one flow: the invoice goes out, the manager is notified and nobody copies data by hand."), tags: l("Платежи · Telegram · Учёт", "Payments · Telegram · Accounting") },
-    { id: "brand", name: l("Дизайн", "Design"), line: l("Единый стиль для сайта, бота и документов: логотип, цвета, шрифты и шаблоны, которые выглядят как одна компания.", "One brand style for the site, the bot and the documents: logo, colours, type and templates that look like one company."), tags: l("Логотип · Типографика · Шаблоны", "Logo · Typography · Templates") },
-    { id: "host", name: l("Хостинг", "Hosting"), line: l("Обновления, резервные копии и мониторинг после запуска. Сайт работает, а вы не думаете о серверах.", "Updates, backups and monitoring after launch. The site stays up and you never think about servers."), tags: l("Хостинг · Копии · Мониторинг", "Hosting · Backups · Monitoring") },
-    { id: "stats", name: l("Аналитика", "Analytics"), line: l("Видно, где бизнес теряет деньги и что чинить первым: заявки без ответа, слабые этапы воронки, цена каждой ошибки.", "See where the business loses money and what to fix first: unanswered enquiries, weak funnel stages, the price of each mistake."), tags: l("Карта роста · Отчёты · Метрики", "Growth map · Reports · Metrics") },
+    { id: "site", name: l("Сайты", "Websites"), line: l("Посетитель сравнивает варианты, видит цену и оставляет заявку на сайте.", "Visitors compare options, check prices and send an enquiry.") },
+    { id: "bot", name: l("Боты", "Bots"), line: l("Бот в Telegram, VK или MAX предлагает свободное время и подтверждает запись.", "A bot in Telegram, VK or MAX shows available times and confirms bookings.") },
+    { id: "crm", name: "CRM", line: l("В карточке заявки менеджер видит, что выбрал клиент и когда ему перезвонить.", "The enquiry shows what the customer chose and when to call back.") },
+    { id: "portal", name: l("Кабинеты", "Portals"), line: l("Клиент следит за заказом, согласует смету и скачивает счета.", "Customers track orders, approve estimates and download invoices.") },
+    { id: "ai", name: l("ИИ", "AI"), line: l("Ассистент ищет ответ в ваших документах и показывает источник.", "The assistant finds answers in your documents and cites the source.") },
+    { id: "flow", name: l("Интеграции", "Automation"), line: l("После оплаты сайт обновляет заказ в CRM и отправляет чек клиенту.", "After payment, the site updates the order in your CRM and sends a receipt.") },
+    { id: "brand", name: l("Дизайн", "Design"), line: l("Подбираем шрифты и цвета, оформляем сайт и документы в одном стиле.", "We match the colours and typography of your website and documents.") },
+    { id: "host", name: l("Хостинг", "Hosting"), line: l("Настраиваем сервер, резервное копирование и оповещения о сбоях.", "We set up your server, backups and outage alerts.") },
+    { id: "stats", name: l("Аналитика", "Analytics"), line: l("В отчёте видно, откуда приходят заявки и сколько из них стали заказами.", "Reports show where enquiries come from and how many turn into orders.") },
   ];
   const card = {
     site: `<div class="oc-bar"><i></i><i></i><i></i><span>orientlogic.ru</span></div>
@@ -92,12 +92,11 @@ function renderOrbit(lang, asset) {
       <div class="oc-swatches"><i style="background:#e79d70"></i><i style="background:#b9714c"></i><i style="background:#1f2b3b"></i><i style="background:#f6e7d8"></i></div>
       <p class="oc-type"><b>Aa</b><span>Golos Text</span></p>`,
     host: `<div class="oc-head"><b>${l("Работа сайта", "Uptime")}</b><span>${l("хостинг", "hosting")}</span></div>
-      <p class="oc-big">99.98%</p>
       <div class="oc-uptime">${Array.from({ length: 18 }, (_, i) => `<i${i === 11 ? ' class="dip"' : ""}></i>`).join("")}</div>
       <div class="oc-chips"><span class="on">${l("SSL активен", "SSL active")}</span><span>${l("Копия 03:00", "Backup 03:00")}</span></div>`,
     stats: `<div class="oc-head"><b>${l("Карта роста", "Growth map")}</b><span>${l("аналитика", "analytics")}</span></div>
       <svg class="oc-chart" viewBox="0 0 120 42" aria-hidden="true"><path d="M2 34 22 28 42 31 62 18 82 21 102 8 118 11" fill="none" stroke="#e79d70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 34 22 28 42 31 62 18 82 21 102 8 118 11V42H2Z" fill="#e79d7022"/></svg>
-      <p class="oc-loss"><span>${l("Потери в месяц", "Loss per month")}</span><b>${l("−184 000 ₽", "−$2,100")}</b></p>`,
+      <p class="oc-legend"><span>${l("Заявки по дням", "Daily enquiries")}</span></p>`,
   };
   const orbit = `<div class="studio-orbit" data-studio-orbit aria-hidden="true">
     <svg class="studio-orbit-thread" data-orbit-thread focusable="false"><defs><linearGradient id="studio-orbit-copper" x1="0" x2="1" y1="1" y2="0"><stop offset="0" class="orbit-stop-a"/><stop offset=".55" class="orbit-stop-b"/><stop offset="1" class="orbit-stop-c"/></linearGradient></defs>
@@ -106,9 +105,8 @@ function renderOrbit(lang, asset) {
     ${chapters.map(({ id }, index) => `<div class="oc oc-${id}" data-orbit-card="${index}">${card[id]}</div>`).join("")}
   </div>`;
   const rail = `<div class="studio-orbit-rail" data-orbit-rail>
-    <ol class="studio-orbit-names" aria-label="${l("Направления работы", "What we build")}">${chapters.map(({ name, line, tags }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}" data-tags="${esc(tags)}"><button type="button" data-orbit-go="${index}"><span>0${index + 1}</span>${esc(name)}</button></li>`).join("")}</ol>
-    <p data-orbit-line-text aria-live="polite">${esc(chapters[0].line)}</p>
-    <p class="studio-orbit-tags" data-orbit-tags aria-hidden="true">${esc(chapters[0].tags)}</p>
+    <ol class="studio-orbit-names" aria-label="${l("Направления работы", "What we build")}">${chapters.map(({ name, line }, index) => `<li data-orbit-name="${index}" data-description="${esc(line)}"><button type="button" data-orbit-go="${index}">${esc(name)}</button></li>`).join("")}</ol>
+    <p data-orbit-line-text>${esc(chapters[0].line)}</p>
     <i class="studio-orbit-progress"><b data-orbit-bar></b></i>
   </div>`;
   return { orbit, rail };
@@ -125,7 +123,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
         <div class="studio-cover-copy">
           <p class="studio-cover-label">${l("Студия разработки", "Development studio")}</p>
           <h1 id="studio-cover-title"><span>${l("Сайты, боты", "Websites, bots")}</span> <em>${l("и системы", "and systems")}</em></h1>
-          <p class="studio-cover-intro">${l("Проектируем интерфейсы, автоматизируем продажи и разворачиваем ИИ в контуре компании.", "We design interfaces, automate sales and run AI on your own infrastructure.")}</p>
+          <p class="studio-cover-intro">${l("Создаём сайты и приложения. Подключаем онлайн-запись, оплату, CRM и ИИ-ассистентов.", "We build websites and apps with online booking, payments, CRM integration and AI assistants.")}</p>
           <div class="studio-cover-links">
             <a class="studio-cover-primary" href="#studio-offers" data-goal="hero_pricing">${l("Форматы и цены", "Formats and pricing")} <span aria-hidden="true">↓</span></a>
             <a class="studio-cover-secondary" href="${home}projects/">${l("Смотреть проекты", "Explore projects")} <span aria-hidden="true">↗</span></a>
@@ -142,7 +140,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
             </picture>
           </div>
           ${orbit}
-          <a class="studio-cover-case" href="${home}${caseRoute(featured)}" hidden inert>
+          <a class="studio-cover-case" data-description="${esc(featured.result)}" href="${home}${caseRoute(featured)}" hidden inert>
             <img data-project-cover="${esc(featured.id)}" src="${asset}work/orient-compact.webp" width="760" height="475" alt="" decoding="async">
             <div class="studio-cover-credit"><strong>${esc(featured.name)}</strong><span>${l("Открыть кейс", "Open case")} <i aria-hidden="true">↗</i></span></div>
           </a>
@@ -164,7 +162,7 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
     <div class="gmt-copy">
       <p class="eyebrow">${l("Карта роста · бесплатно", "Growth Map · free")}</p>
       <h2>${l("Сколько денег вы теряете на заявках без ответа?", "How much money do unanswered enquiries cost you?")}</h2>
-      <p class="lede">${l("Ответьте на пару вопросов о бизнесе. За 3 минуты Карта роста посчитает потери в рублях и покажет, что их закроет и когда окупится. В примерах ниже использованы вымышленные данные. Для своего расчёта подставьте показатели бизнеса.", "Enter a few details to estimate what missed enquiries might cost and see where you could improve the process. No sign-up. The figures shown here are illustrative monthly scenarios.")}</p>
+      <p class="lede">${l("Сколько заявок приходит за месяц и сколько из них доходит до оплаты? Введите свои цифры, чтобы оценить возможные потери и выбрать, что проверить первым. Ниже — примеры на вымышленных данных.", "Enter a few details to estimate what missed enquiries might cost and see where you could improve the process. No sign-up. The figures shown here are illustrative monthly scenarios.")}</p>
       <div class="actions"><a class="button" href="${home}growth-map/" data-goal="home_growth_map">${l("Оценить потери на заявках", "Estimate missed enquiries")}</a>${botLink ? `<a class="ghost" href="${botLink}" data-goal="home_growth_bot">${l("Спросить в Telegram-боте", "Ask the Telegram bot")}</a>` : ""}</div>
     </div>
     <ul class="gmt-examples">${teaser.map(item => `<li><a href="${home}${item.route}"><span>${esc(item.name)}</span><b data-region-price="${item.rubles}">≈ ${item.money}</b><small>${l("в месяц", "a month")}</small></a></li>`).join("")}</ul>

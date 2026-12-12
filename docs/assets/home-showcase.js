@@ -24,14 +24,13 @@
   let position = 0;
   let direction = 1;
   let coarseWheel = 0;
-  let coarseUntil = 0;
   let settling = 0;
   let stepStart = 0;
   let stepFrom = 0;
   let stepDuration = 1;
   let previous = -1;
   let lastRingAlpha = -1;
-  let lastCaseAlpha = -1;
+  let lastReveal = -1;
   let drawnFrame = -1;
   let drawnImage;
   let media;
@@ -287,6 +286,8 @@
   }
 
   function advanceStep(time) {
+    // A delayed first paint still gets a midpoint instead of skipping the turn.
+    if (position === stepFrom) stepStart = Math.max(stepStart, time - stepDuration / 2);
     position = sampleStep(time);
     paint();
     settling = position === target ? 0 : requestAnimationFrame(advanceStep);
@@ -304,7 +305,10 @@
     const from = continuing ? sampleStep(now) : position;
     if (change) direction = Math.sign(change);
     target = next;
-    const stepped = Math.sign(deltaY) === coarseWheel && now <= coarseUntil && Math.abs(deltaY) >= 28;
+    // Consume a wheel notch on the corresponding scroll. Under load Firefox
+    // can deliver the scroll several frames after the wheel event.
+    const stepped = Math.sign(deltaY) === coarseWheel && Math.abs(deltaY) >= 28;
+    if (deltaY) coarseWheel = 0;
     if (!stepped || Math.abs(deltaY) > innerHeight / 2 || !next || !inView || art.hidden || !media) {
       stopSettling();
       paint();
@@ -331,22 +335,26 @@
     const deltaY = previous < 0 ? 0 : (progress - previous) * travel;
     previous = progress;
     const next = clamp(progress / turnEnd) * (frameCount - 1);
-    const ringAlpha = 1 - smooth(clamp((progress - .55) / .13));
-    // The case starts to appear while the ribbon is still fading, with only a brief handover, so the stage is never empty.
-    const caseAlpha = smooth(clamp((progress - .67) / .2));
-    if (art.hidden !== (progress >= turnEnd)) art.hidden = progress >= turnEnd;
+    // Bring a solid screen through the centre of the orbit. Fade the orbit
+    // behind it before introducing the caption, including on reverse scroll.
+    const reveal = clamp((progress - .765) / .145);
+    const ringAlpha = 1 - smooth(clamp(reveal / .8));
+    if (art.hidden !== (ringAlpha === 0)) art.hidden = ringAlpha === 0;
+    cover.toggleAttribute('data-orbit-gone', art.hidden);
     if (ringAlpha !== lastRingAlpha) {
       panel.style.setProperty('--studio-art-alpha', ringAlpha.toFixed(3));
       lastRingAlpha = ringAlpha;
     }
-    if (caseAlpha !== lastCaseAlpha) {
-      panel.style.setProperty('--studio-case-alpha', caseAlpha.toFixed(3));
-      panel.style.setProperty('--studio-case-offset', ((1 - caseAlpha) * 1.5).toFixed(2) + 'rem');
-      panel.style.setProperty('--studio-case-tilt', ((caseAlpha - 1) * 8).toFixed(2) + 'deg');
-      panel.style.setProperty('--studio-case-scale', (.94 + caseAlpha * .06).toFixed(3));
-      link.hidden = caseAlpha === 0;
-      link.inert = caseAlpha < .5;
-      lastCaseAlpha = caseAlpha;
+    if (reveal !== lastReveal) {
+      const open = smooth(reveal);
+      panel.style.setProperty('--studio-case-alpha', smooth(clamp(reveal / .28)).toFixed(3));
+      panel.style.setProperty('--studio-credit-alpha', smooth(clamp((reveal - .7) / .3)).toFixed(3));
+      panel.style.setProperty('--studio-case-offset', ((1 - open) * 1.5).toFixed(2) + 'rem');
+      panel.style.setProperty('--studio-case-tilt', ((open - 1) * 8).toFixed(2) + 'deg');
+      panel.style.setProperty('--studio-case-scale', (.48 + open * .52).toFixed(3));
+      link.hidden = reveal === 0;
+      link.inert = reveal < .5;
+      lastReveal = reveal;
     }
     cover.dataset.studioProgress = progress.toFixed(4);
     cover.dispatchEvent(new CustomEvent('studio-progress', { detail: progress }));
@@ -355,13 +363,18 @@
   }
 
   function measure() {
+    const headerHeight = header?.offsetHeight || 0;
+    cover.style.setProperty('--studio-top', headerHeight + 'px');
+    // Never pin controls below the bottom of a short or zoomed viewport.
+    cover.toggleAttribute('data-studio-static', panel.offsetHeight + headerHeight > innerHeight + 1);
     const style = getComputedStyle(panel);
     const pinned = style.position === 'sticky';
     const top = pinned ? parseFloat(style.top) : (header?.offsetHeight ?? 0);
     start = Math.max(0, window.scrollY + cover.getBoundingClientRect().top - top);
-    travel = reduced.matches ? 0 : pinned ? Math.max(0, cover.offsetHeight - panel.offsetHeight) : panel.offsetHeight;
+    travel = pinned ? Math.max(0, cover.offsetHeight - panel.offsetHeight) : 0;
     cover.dataset.studioStart = String(Math.round(start));
     cover.dataset.studioTravel = String(Math.round(travel));
+    if (!travel && previous === 0) return;
     previous = -1;
     draw();
   }
@@ -389,8 +402,10 @@
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('wheel', event => {
     coarseWheel = !event.ctrlKey && (event.deltaMode || Math.abs(event.deltaY) >= 36) ? Math.sign(event.deltaY) : 0;
-    coarseUntil = coarseWheel ? performance.now() + 70 : 0;
   }, { passive: true });
+  for (const type of ['pointerdown', 'keydown', 'touchstart']) {
+    window.addEventListener(type, () => { coarseWheel = 0; }, { passive: true });
+  }
   window.addEventListener('scroll', draw, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
   window.addEventListener('pageshow', measure);

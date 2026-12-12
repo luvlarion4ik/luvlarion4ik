@@ -226,3 +226,42 @@ if (servicesMenu) {
     }
   });
 }
+
+const serviceDirectory = document.querySelector('[data-svc]');
+if (serviceDirectory) {
+  const input = serviceDirectory.querySelector('[data-svc-search]');
+  const empty = serviceDirectory.querySelector('[data-svc-none]');
+  const normalize = value => value.toLowerCase().replaceAll('ё', 'е').trim();
+  const groups = [...serviceDirectory.querySelectorAll('.svc-branch')].map(branch => ({
+    branch,
+    details: branch.querySelector('details'),
+    count: branch.querySelector('summary em'),
+    name: normalize(branch.querySelector('.svc-name').textContent),
+    items: [...branch.querySelectorAll('.svc-leaves li')].map(item => ({
+      item, text: normalize(item.textContent),
+    })),
+  }));
+
+  let filtering = false;
+  function filterDirectory() {
+    const query = normalize(input.value);
+    let total = 0;
+    for (const group of groups) {
+      if (!filtering) group.wasOpen = group.details.open;
+      let matches = 0;
+      for (const { item, text } of group.items) {
+        item.hidden = !group.name.includes(query) && !text.includes(query);
+        if (!item.hidden) matches++;
+      }
+      group.branch.hidden = !matches;
+      group.details.open = query ? !!matches : group.wasOpen;
+      group.count.textContent = matches;
+      total += matches;
+    }
+    filtering = !!query;
+    empty.hidden = !!total;
+  }
+  input.addEventListener('input', filterDirectory);
+  input.closest('label').hidden = false;
+  if (input.value) filterDirectory();
+}

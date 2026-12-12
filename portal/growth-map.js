@@ -5,6 +5,47 @@
   const gm = (typeof window === 'object' ? window : globalThis).DevlarionGM ??= {};
   const copy = {
     "ru": {
+      "plan.try.retain": "Предложите повторную запись или заказ в момент оплаты. Сравните долю вернувшихся клиентов.",
+      "plan.try.online": "Для каждого обращения запишите ответственного и срок ответа. В конце дня проверьте, кому ещё не ответили.",
+      "plan.try.location": "Покажите цены до обращения к сотруднику. Сравните, сколько посетителей дошли до кассы.",
+      "plan.try.appointments": "Отправляйте напоминание со ссылкой для переноса. Отследите, сколько освободившихся мест заняли снова.",
+      "plan.try.food": "Вынесите меню и цены к началу очереди. Замерьте время от входа до оплаты.",
+      "plan.change": "Изменить данные",
+      "plan.example": "Пример кофейни",
+      "plan.data": "Вводные для расчёта",
+      "plan.review": "Проверьте исходные данные",
+      "plan.ready": "Расчёт готов",
+      "plan.skip": "Продолжить без ИИ",
+      "plan.test": "Меняйте по одному этапу. Сравните долю покупок и прибыль за две похожие недели.",
+      "plan.online": "Сверьте обращения с оплатами по каждому каналу. Отметьте, где клиент ждал ответа дольше всего.",
+      "plan.location": "Сравните посещения и чеки по сменам. Спросите у посетителей, что помешало покупке.",
+      "plan.appointments": "Сопоставьте запросы на запись с визитами. Отдельно отметьте отмены и неявки.",
+      "plan.food": "В часы пик считайте, сколько гостей встают в очередь и сколько уходят до оплаты.",
+      "plan.check": "Сверьте прогноз со своими данными. Фактический результат зависит от спроса и работы команды.",
+      "plan.compare": "Сравните три сценария",
+      "plan.map": "К схеме",
+      "plan.parseFailed": "ИИ не ответил. Браузер заполнил всё, что удалось распознать.",
+      "plan.failed": "ИИ не ответил. План собран в браузере.",
+      "plan.ai": "План с ИИ",
+      "plan.local": "План по вашим ответам",
+      "plan.title": "Что проверить сначала",
+      "plan.margin": "Маржа",
+      "plan.drop": "Доля потерь",
+      "plan.buy": "Вероятность покупки",
+      "plan.formula": "Умножаем поток за месяц на долю потерь, вероятность покупки, средний чек и маржу. Это оценка без повторных продаж.",
+      "plan.calculation": "Как получилась сумма",
+      "plan.input": "Ваши данные",
+      "plan.estimate": "Оценка модели",
+      "plan.leads": "Обращения за месяц",
+      "plan.visits": "Посещения за месяц",
+      "plan.loss": "Возможные потери прибыли",
+      "plan.risk": "Могут уйти до заказа",
+      "plan.source": "Основной источник",
+      "plan.assumeHint": "Оставьте поле пустым, чтобы взять значение модели. Данные о посещениях и покупках по всем точкам имеют приоритет.",
+      "plan.assumptions": "Уточнить проценты для расчёта",
+      "brief.marginPct": "Маржа с продажи, %",
+      "brief.closePct": "Покупают из оставшихся, %",
+      "brief.dropPct": "Потери до заказа, %",
       "locations.question": "Есть офлайн-точки или офисы?",
       "locations.intro": "Можно пропустить. Если заполните данные по точкам, расчёт будет ближе к вашим цифрам.",
       "locations.yes": "Да",
@@ -59,7 +100,7 @@
       "meta.description": "Оцените потери заявок и сравните три варианта изменений для вашего бизнеса.",
       "intro.eyebrow": "Карта роста",
       "intro.h1": "Где ваш бизнес теряет деньги",
-      "intro.lead": "Ответьте на несколько вопросов о бизнесе. Покажем, на каком этапе уходят клиенты, сколько это стоит в месяц и что это исправит.",
+      "intro.lead": "Оцените возможные потери за месяц и узнайте, что проверить в первую очередь.",
       "verdict.label": "Теряете сейчас",
       "verdict.cta.talk": "Обсудить, как это вернуть",
       "verdict.cta.start": "Готовый сайт и бот за 12 990 ₽",
@@ -72,30 +113,30 @@
       "verdict.payback": "окупится за {n}",
       "verdict.noPayback": "срок окупаемости посчитаем на созвоне",
       "verdict.price": "внедрение {price}",
-      "verdict.example": "Это пример: карта кофейни с условными цифрами.",
+      "verdict.example": "Пример расчёта на условных данных.",
       "intro.step1": "Расскажите о бизнесе",
       "intro.step2": "Получите три варианта схемы с расчётом",
       "intro.step3": "Измените схему и сохраните карту",
       "mode.title": "Как удобнее начать?",
-      "mode.manual.title": "Заполню сам",
+      "mode.manual.title": "Заполнить по шагам",
       "mode.manual.text": "Укажите каналы, число заявок и средний чек.",
       "mode.manual.time": "≈ 3 минуты",
       "mode.auto.title": "Опишу своими словами",
       "mode.auto.text": "Опишите бизнес. Заполним бриф по вашему описанию.",
       "mode.auto.time": "≈ 1 минута",
       "mode.note": "Регистрация не нужна",
-      "mode.example": "Сначала посмотреть пример",
+      "mode.example": "Открыть пример",
       "mode.resume": "Продолжить работу с картой «{name}»?",
       "mode.resume.yes": "Продолжить",
       "mode.resume.no": "Начать заново",
-      "brief.format": "Где с вами работают клиенты?",
+      "brief.format": "Как вы работаете с клиентами?",
       "brief.format.offline": "Офлайн",
       "brief.format.offline.hint": "Клиент приходит к вам или вы к нему: салон, кафе, мастерская, выезд",
       "brief.format.online": "Онлайн",
       "brief.format.online.hint": "Заявки, оплата и работа идут через интернет и мессенджеры",
       "brief.format.mixed": "И так и так",
       "brief.format.mixed.hint": "Есть точка или выезд, но заявки и продажи идут ещё и онлайн",
-      "brief.format": "Где с вами работают клиенты?",
+      "brief.format": "Как вы работаете с клиентами?",
       "brief.format.offline": "Офлайн",
       "brief.format.offline.hint": "Клиент приходит к вам или вы к нему: салон, кафе, мастерская, выезд",
       "brief.format.online": "Онлайн",
@@ -199,16 +240,16 @@
       "brief.timing": "Когда запускаться",
       "brief.next": "Дальше",
       "brief.back": "Назад",
-      "brief.analyze": "Проанализировать",
+      "brief.analyze": "Собрать план",
       "brief.recalc": "Пересчитать",
       "brief.recalc.local": "Пересчитать для офлайн-точки",
       "brief.defaults": "Часть цифр — средние по нише. Уточните бриф, и расчёт станет точнее",
       "brief.rebuild.ask": "Вариант «{variant}» вы меняли вручную. Пересобрать его заново?",
       "auto.title": "Расскажите о бизнесе",
-      "auto.hint": "Что у вас покупают, как вас находят, как заказывают или записываются и где, по-вашему, теряются клиенты",
+      "auto.hint": "Что продаёте, откуда приходят клиенты, сколько обращений в месяц и какой средний чек?",
       "auto.examples": "Примеры",
-      "auto.parse": "Разобрать",
-      "auto.check": "Проверьте ответы, исправьте ошибки и нажмите «Проанализировать».",
+      "auto.parse": "Проверить данные",
+      "auto.check": "Проверьте выделенные ответы и дополните пропуски.",
       "auto.detected": "определили из текста",
       "auto.noCategory": "Не удалось определить сферу бизнеса. Выберите её вручную и проверьте остальные ответы.",
       "scan.1": "Изучаем нишу: {niche}",
@@ -350,11 +391,11 @@
       "auto.example1.label": "Барбершоп",
       "auto.example1.text": "Барбершоп в Казани, 3 мастера. Делаем стрижки и оформляем бороду. Клиенты приходят с Яндекс Карт и по совету друзей, записываются через WhatsApp. Средний чек 1 800 ₽, около 400 визитов в месяц. Часть клиентов не приходит по записи.",
       "auto.example4.label": "Кофейня",
-      "auto.example4.text": "Кофейня у метро, 4 сотрудника. Продаём кофе и выпечку. Гости идут с улицы и из Яндекс Карт, заказывают у стойки. Платят картой через терминал. Средний чек 420 ₽, около 1 200 гостей в месяц. Утром очередь, часть гостей уходит.",
+      "auto.example4.text": "Кофейня у метро, 4 сотрудника. Продаём кофе и выпечку. Гости идут с улицы и из Яндекс Карт, заказывают у стойки. Платят картой через терминал. Средний чек 450 ₽, около 1 200 гостей в месяц. Утром очередь, часть гостей уходит.",
       "auto.example2.label": "Кухни на заказ",
-      "auto.example2.text": "Делаю кухни на заказ. Заявки с Авито и от знакомых, считаю всё вручную в Excel. Чек от 250 тысяч, 10–15 заказов в месяц",
+      "auto.example2.text": "Делаем кухни на заказ, 5 сотрудников. Заявки с Авито и от знакомых, считаем сметы вручную в Excel. Средний чек 250 000 ₽, 14 обращений в месяц.",
       "auto.example3.label": "Онлайн-курс",
-      "auto.example3.text": "Онлайн-курс по иллюстрации. Продаю через Telegram-канал на 12 тысяч подписчиков, оплату принимаю переводом на карту",
+      "auto.example3.text": "Онлайн-курс по иллюстрации. Продаю через Telegram-канал, оплату принимаю переводом на карту. Средний чек 6 000 ₽, 80 обращений в месяц.",
       "brief.progress": "Шаг {step} из 6",
       "brief.required": "Заполните обязательные поля, чтобы продолжить",
       "brief.search.empty": "Сфера не найдена",
@@ -409,8 +450,8 @@
       "obj.3.a": "Сверьте исходные показатели и расчётный эффект на своих данных до внедрения.",
       "nudge.next": "Расчётный прирост с вариантом «{variant}» — около {money} в месяц",
       "nudge.top": "«Автопилот» включает больше блоков, чем остальные варианты.",
-      "ai.consent": "Передать ответы брифа и расчётные показатели ИИ-сервису, чтобы уточнить рекомендации. Поле с названием бизнеса не передаётся.",
-      "ai.consent.text": "Передать весь введённый текст ИИ-сервису для заполнения брифа. Удалите из текста имена, контакты и закрытые данные.",
+      "ai.consent": "Составить план с ИИ. Сервис получит ответы и расчёты без названия бизнеса.",
+      "ai.consent.text": "Разрешаю ИИ заполнить форму по всему тексту. Уберите имена, контакты и закрытые данные.",
       "scan.ai": "Пишем разбор под вашу нишу",
       "auto.parsing": "Разбираем…",
       "trust.free": "Бесплатно",
@@ -537,6 +578,47 @@
       "telegram.map": "Карта: {shareUrl}"
     },
     "en": {
+      "plan.try.retain": "Offer another booking or order at checkout. Compare the share of returning customers.",
+      "plan.try.online": "Assign each enquiry to someone with a reply deadline. Check for unanswered messages at the end of the day.",
+      "plan.try.location": "Show prices before visitors need to ask staff. Compare how many reach the checkout.",
+      "plan.try.appointments": "Send a reminder with a rescheduling link. Track how many vacant slots get booked again.",
+      "plan.try.food": "Display the menu and prices at the start of the queue. Time the journey from entry to payment.",
+      "plan.change": "Edit inputs",
+      "plan.example": "Coffee shop example",
+      "plan.data": "Calculation inputs",
+      "plan.review": "Review your inputs",
+      "plan.ready": "Calculation complete",
+      "plan.skip": "Continue without AI",
+      "plan.test": "Change one step at a time. Compare purchase rates and profit across two similar weeks.",
+      "plan.online": "Match enquiries to payments by channel. Find where customers waited longest for a reply.",
+      "plan.location": "Compare visits and receipts by shift. Ask visitors what stopped them from buying.",
+      "plan.appointments": "Match booking requests to visits. Count cancellations and no-shows separately.",
+      "plan.food": "At peak times, count how many people join the queue and how many leave before paying.",
+      "plan.check": "Check these projections against your records. Actual results depend on demand and team capacity.",
+      "plan.compare": "Compare three scenarios",
+      "plan.map": "View map",
+      "plan.parseFailed": "AI was unavailable. Your browser filled in the details it recognised.",
+      "plan.failed": "AI was unavailable. Your browser built the plan.",
+      "plan.ai": "AI-assisted plan",
+      "plan.local": "Plan based on your answers",
+      "plan.title": "What to check first",
+      "plan.margin": "Margin",
+      "plan.drop": "Drop-off rate",
+      "plan.buy": "Purchase probability",
+      "plan.formula": "We multiply monthly volume by the drop-off rate, purchase probability, average order value and margin. Repeat sales are excluded.",
+      "plan.calculation": "How we calculated this",
+      "plan.input": "Your data",
+      "plan.estimate": "Model estimate",
+      "plan.leads": "Monthly enquiries",
+      "plan.visits": "Monthly visits",
+      "plan.loss": "Potential lost profit",
+      "plan.risk": "May leave before ordering",
+      "plan.source": "Main source",
+      "plan.assumeHint": "Leave a field empty to use the model value. Complete visit and sales data for all locations take priority.",
+      "plan.assumptions": "Adjust the percentages",
+      "brief.marginPct": "Margin per sale, %",
+      "brief.closePct": "Share of the rest who buy, %",
+      "brief.dropPct": "Drop-off before ordering, %",
       "locations.question": "Do you have physical locations or offices?",
       "locations.intro": "You can skip this. Adding figures for each location makes the estimate more specific to your business.",
       "locations.yes": "Yes",
@@ -591,7 +673,7 @@
       "meta.description": "Estimate lost enquiries and compare three ways to improve your workflow.",
       "intro.eyebrow": "Growth Map",
       "intro.h1": "Where your business loses money",
-      "intro.lead": "Answer a few questions about the business. We’ll show at which step customers drop off, what that costs each month and what would fix it.",
+      "intro.lead": "Describe how customers find you and what they buy. See an estimate of potential monthly losses and what to check first.",
       "verdict.label": "Losing now",
       "verdict.cta.talk": "Talk about winning this back",
       "verdict.cta.start": "Ready website and bot",
@@ -609,14 +691,14 @@
       "intro.step2": "Get three versions of the map with numbers",
       "intro.step3": "Edit and save your map",
       "mode.title": "How would you like to start?",
-      "mode.manual.title": "I’ll fill it in",
+      "mode.manual.title": "Enter details step by step",
       "mode.manual.text": "Enter your channels, enquiry volume and average order value.",
       "mode.manual.time": "≈ 3 minutes",
       "mode.auto.title": "I’ll describe it",
       "mode.auto.text": "Describe your business to fill in the brief.",
       "mode.auto.time": "≈ 1 minute",
       "mode.note": "No account needed",
-      "mode.example": "Show me an example first",
+      "mode.example": "Open example",
       "mode.resume": "Continue working on “{name}”?",
       "mode.resume.yes": "Continue",
       "mode.resume.no": "Start over",
@@ -731,16 +813,16 @@
       "brief.timing": "When to launch",
       "brief.next": "Next",
       "brief.back": "Back",
-      "brief.analyze": "Build my map",
+      "brief.analyze": "Build my plan",
       "brief.recalc": "Recalculate",
       "brief.recalc.local": "Recalculate for your location",
       "brief.defaults": "Some numbers are industry averages. Add detail to sharpen them",
       "brief.rebuild.ask": "You edited “{variant}” by hand. Rebuild it from scratch?",
       "auto.title": "Tell us about the business",
-      "auto.hint": "What people buy, how they find you, how they order or book, and where you think you lose customers",
+      "auto.hint": "What do you sell, where do customers come from, how many enquire each month and how much do they spend per order?",
       "auto.examples": "Examples",
-      "auto.parse": "Read it",
-      "auto.check": "Review the answers, make any corrections and select “Build my map”.",
+      "auto.parse": "Review details",
+      "auto.check": "Review the highlighted answers and fill in the gaps.",
       "auto.detected": "picked up from your text",
       "auto.noCategory": "We couldn’t identify the industry. Choose it yourself and review the other answers.",
       "scan.1": "Studying your niche: {niche}",
@@ -2001,7 +2083,6 @@
   const flowStages = ['traffic', 'entry', 'capture', 'process', 'pay', 'deliver', 'retain'];
   const tiers = ['small', 'medium', 'large'];
   const bounds = [[0, 60], [8, 13], [14, 21], [20, 30]];
-  const growthFloor = [0, .12, .30, .60];
   const growthCeiling = [0, .45, 1.2, 2.4];
   const trafficCeiling = [1, 1.25, 1.6, 2.2];
   const midpoints = [150000, 650000, 3000000, 12000000, 30000000];
@@ -2125,13 +2206,17 @@
     const category = Object.hasOwn(categories, input.category) ? categories[input.category] : categories.other;
     const size = Object.hasOwn(sizeData, input.size) ? input.size : 'team';
     const [sizeFactor, hourRate, hoursK] = sizeData[size];
-    const conv = category.conv;
+    const percent = value => Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+    const marginPct = percent(input.marginPct);
+    const dropPct = percent(input.dropPct);
+    const closePct = percent(input.closePct);
+    const conv = closePct === null ? category.conv : closePct / 100;
     const check = Number.isFinite(input.check) && input.check > 0 ? Math.min(input.check, Number.MAX_SAFE_INTEGER) : category.check;
     const revenueBand = Number.isInteger(input.revenueBand) && input.revenueBand >= 0 && input.revenueBand <= 4
       ? input.revenueBand : null;
     const repeatBand = Number.isInteger(input.repeatBand) && input.repeatBand >= 0 && input.repeatBand <= 2
       ? input.repeatBand : null;
-    const estimates = revenueBand === null ? category.leads * sizeFactor : midpoints[revenueBand] / (check * conv);
+    const estimates = revenueBand === null ? category.leads * sizeFactor : midpoints[revenueBand] / (check * (conv || category.conv));
     const leads = Number.isFinite(input.leads) && input.leads >= 0
       ? clamp(Math.round(input.leads), 0, Number.MAX_SAFE_INTEGER)
       : clamp(Math.round(estimates), 10, Number.MAX_SAFE_INTEGER);
@@ -2163,7 +2248,7 @@
       nicheCustom: category.id === 'other' ? string(input.nicheCustom, 100) : '',
       models: models.length ? models : [...category.models],
       items: Array.isArray(input.items) ? unique(input.items.map(item => string(item, 100)).filter(Boolean)).slice(0, 12) : [],
-      check,
+      check, marginPct, dropPct, closePct,
       cycle: ['day', 'week', 'month', 'long'].includes(input.cycle) ? input.cycle : category.cycle,
       size,
       revenueBand,
@@ -2191,9 +2276,9 @@
     filled.leads &&= Number.isFinite(input.leads) && input.leads >= 0;
     filled.revenueBand &&= revenueBand !== null;
     filled.repeatBand &&= repeatBand !== null;
-    const leak0 = intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
+    const leak0 = dropPct !== null ? dropPct / 100 : intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
     return {
-      ...brief, filled, conv, margin: category.margin, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
+      ...brief, filled, conv, margin: marginPct === null ? category.margin : marginPct / 100, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
       leak0, hourRate, hoursK, ...(locationFacts ? { locationFacts } : {}),
     };
   }
@@ -2319,7 +2404,7 @@
         appointment ? 'del_visit' : 'del_counter',
         ...intake,
       ];
-      return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0, profile), catalog);
+      return layout(connect(makeVariant('now', ids, catalog), catalog, Math.min(brief.leak0, 1 - (brief.locationFacts?.conversion ?? 0)), profile), catalog);
     }
     const ids = [
       ...(brief.sources.length ? brief.sources : ['src_word']),
@@ -2578,15 +2663,15 @@
     const leads = (visits ?? Math.max(brief.leads, sales ?? 0)) * traffic;
     const baselineLeak = conversion === null ? brief.leak0 : Math.min(brief.leak0, 1 - conversion);
     const leak = level === 0 ? baselineLeak : Math.max(Math.min(.03, baselineLeak), baselineLeak * lossFactor);
-    const retention = (1 - leak) / (1 - baselineLeak);
-    const conv = conversion === null ? Math.min(brief.conv * convGain, brief.conv * 2.2, .85)
+    const retention = baselineLeak === 1 ? 1 : (1 - leak) / (1 - baselineLeak);
+    const conv = conversion === null ? Math.min(brief.conv * convGain, brief.conv * 2.2, Math.max(.85, brief.conv))
       : Math.min(1, conversion * Math.min(convGain, 2.2) * retention);
     const ticket = Math.min(checkGain, 1.4);
     const check = (sales > 0 && baseline !== null ? baseline / sales : brief.check) * ticket;
     const rep = Math.min(brief.repeat0 + repeatGain, .6);
     // Paid sales already contain past conversion, lost visits and repeat customers.
     // Apply relative scenario improvements to the observed or partly estimated turnover.
-    const conversionGain = conversion === null ? (conv / brief.conv) * retention
+    const conversionGain = conversion === null ? (brief.conv ? conv / brief.conv : 1) * retention
       : conversion > 0 ? conv / conversion : 1;
     const revenue = baseline === null ? leads * (1 - leak) * conv * check / (1 - rep)
       : level === 0 ? baseline : baseline * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
@@ -2646,9 +2731,8 @@
   }
   function growthFor(brief, level, raw) {
     const ceiling = Math.min(growthCeiling[level], capacityFor(brief) * [0, .4, .7, 1][level]);
-    const floor = Math.min(growthFloor[level], ceiling * .5);
     const soft = raw > 0 ? ceiling * (1 - Math.exp(-raw / ceiling)) : raw;
-    return clamp(soft, floor, ceiling);
+    return clamp(soft, 0, ceiling);
   }
 
   function economy(raw, variant, catalog = api.catalog, ctx = {}) {
@@ -2726,7 +2810,7 @@
     const money = ctx.money ?? new Intl.NumberFormat(lang, { currency: 'RUB', style: 'currency', maximumFractionDigits: 0 }).format;
     const titleOf = id => {
       const title = blocksById(catalog)[id].title[lang];
-      return lang === 'ru' ? title.replace(/^[А-ЯЁ](?=[а-яё])/, first => first.toLowerCase()) : title;
+      return lang === 'ru' ? title.replace(/^[А-ЯЁ](?=[а-яё])/, first => first.toLowerCase()) : api.local?.({ en: title }, lang) ?? title;
     };
     const differences = keys.slice(0, -1).map((from, index) => {
       const to = keys[index + 1];
@@ -2739,11 +2823,11 @@
       const gap = (next.revenue - first.revenue) * brief.margin;
       const value = index === 0 ? now.leaking : gap;
       const values = {
-        lostLeads: number(now.lostLeads), moneyLost: money(now.leaking), gap: money(gap),
+        nowRevenue: money(now.revenue), lostLeads: number(now.lostLeads), moneyLost: money(now.leaking), gap: money(gap),
         gapYear: money(gap * 12), hoursGap: number(Math.max(0, next.hours - first.hours)),
         top1: blockTitles[0] ?? '', top2: blockTitles[1] ?? '', top3: blockTitles[2] ?? '',
       };
-      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles, brief.locationFacts?.visits != null);
+      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles, !!profileFor(brief));
       return { from, to, title, text, money: value, top, values };
     });
     return { economies, differences };
@@ -2757,11 +2841,13 @@
     ];
     const [titleKey, bodyKey] = keysByPair[index];
     const localized = api.copy?.[lang];
+    const translated = key => api.local?.({ [lang]: localized?.[key] }, lang) || localized?.[key];
     const variant = lang === 'ru' ? ['Оставить как есть', 'Остановиться на «Фундаменте»', 'Не включать «Автопилот»']
       : ['Leave things as they are', 'Stop at Foundation', 'Skip Autopilot'];
-    const title = localized?.[titleKey] ?? variant[index];
+    const title = translated(titleKey) ?? variant[index];
     const quote = value => lang === 'ru' ? '„' + value + '“' : '“' + value + '”';
     const names = titles.map(quote).join(', ');
+    if (index === 0 && measuredVisits && api.t) return { title, text: api.t('cmp.nowVisits', lang, { money: v.nowRevenue, leads: v.lostLeads }) };
     if (index === 0 && measuredVisits) {
       const text = lang === 'ru'
         ? 'По модели, около ' + v.lostLeads + ' посещений в месяц могут закончиться без покупки. Оценка недополученной прибыли — ' + v.moneyLost + ' в месяц.'
@@ -2769,12 +2855,12 @@
       return { title, text };
     }
     if (index === 2 && gap < .03 * now.revenue) {
-      return { title, text: localized?.['diff.boost.small'] ?? (lang === 'ru'
+      return { title, text: translated('diff.boost.small') ?? (lang === 'ru'
         ? 'Для вашего масштаба «Ускорения» хватает с запасом. К «Автопилоту» можно вернуться, когда поток обращений вырастет.'
         : 'Momentum covers your current scale. Revisit Autopilot as your enquiry volume grows.') };
     }
     if (localized?.[bodyKey] && titles.length >= (index === 0 ? 3 : index === 1 ? 2 : 1)) {
-      return { title, text: localized[bodyKey].replace(/\{(\w+)\}/g, (_, field) => v[field] ?? '') };
+      return { title, text: translated(bodyKey).replace(/\{(\w+)\}/g, (_, field) => v[field] ?? '') };
     }
     const sentence = lang === 'ru' ? [
       'Каждый месяц ≈ ' + v.lostLeads + ' заявок уходят без ответа. Это ≈ ' + v.moneyLost + ' недополученной прибыли.',
@@ -2829,6 +2915,7 @@
       in_person: /в нашей точке|у стойки|на месте в магазине|в торговой точке|оффлайн-точк|офлайн-точк|in our store|at the counter|at our location|physical location/,
     };
     const models = Object.keys(modelPatterns).filter(model => modelPatterns[model].test(text));
+    if (brief.category === 'beauty' && brief.niche && models.includes('booking') && !models.includes('in_person')) models.push('in_person');
     if (models.length || brief.category) brief.models = models.length ? models : [...categoriesById(catalog)[brief.category].models];
     const names = original.slice(0, 100).match(/«([^»]{1,60})»|“([^”]{1,60})”|"([^"]{1,60})"/);
     if (names) brief.name = names[1] ?? names[2] ?? names[3];

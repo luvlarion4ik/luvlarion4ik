@@ -243,3 +243,56 @@ test('links keep figures and topology while removing writable business and node 
   assert.doesNotThrow(() => engine.migrate(share, catalog));
   assert.equal(doc.variants.boost.nodes[0].note, 'Private fixture note');
 });
+
+test('custom loss inputs survive normalization and sharing, including zero and boundary percentages', () => {
+  const brief = { ...readBrief('coffee'), leads: 100, check: 500, dropPct: 20, closePct: 50, marginPct: 25 };
+  const doc = documentFor(brief, engine.buildAll(brief, catalog));
+  const shared = engine.publicRecord(doc, catalog);
+  const restored = engine.migrate(shared, catalog);
+  const current = compare(restored.brief, restored.variants).economies.now;
+  assert.equal(current.lostLeads, 20);
+  assert.equal(current.leaking, 1250);
+  for (const field of ['dropPct', 'closePct', 'marginPct']) {
+    const zero = { ...brief, [field]: 0 };
+    assert.equal(compare(zero, doc.variants).economies.now.leaking, 0, field);
+    assert.equal(engine.normalizeBrief({ ...brief, [field]: 101 }, catalog)[field], null);
+    assert.equal(engine.normalizeBrief({ ...brief, [field]: -1 }, catalog)[field], null);
+    assert.equal(engine.normalizeBrief({ ...brief, [field]: '50' }, catalog)[field], null);
+  }
+  const extreme = { ...brief, dropPct: 100, closePct: 100 };
+  for (const row of Object.values(compare(extreme, doc.variants).economies)) {
+    assert.ok(Number.isFinite(row.revenue) && Number.isFinite(row.profit));
+    assert.equal(row.leaking, 12500);
+  }
+});
+
+test('recorded visits, paid visits and ticket size take precedence over manual estimates', () => {
+  const brief = { ...readBrief('coffee'), leads: 200, check: 500, dropPct: 90, closePct: 20, marginPct: 25,
+    locations: [{ id: 'one', visits: 100, sales: 75, averageCheck: 400 }] };
+  const variants = engine.buildAll(brief, catalog);
+  const { now } = compare(brief, variants).economies;
+  assert.equal(now.revenue, 30000);
+  assert.equal(now.leads, 100);
+  assert.equal(now.lostLeads, 25);
+  assert.equal(now.conv, .75);
+  assert.equal(now.leaking, 1875);
+  assert.ok(variants.now.edges.some(edge => edge.leak === .25));
+});
+
+test('an unchanged flow has no automatic minimum growth, regardless of scenario name', () => {
+  const brief = readBrief('barber');
+  for (const key of ['base', 'boost', 'auto']) {
+    const row = engine.economy(brief, { key, nodes: [], edges: [] }, catalog, { pricing: estimator });
+    assert.equal(row.growth, 0);
+    assert.equal(row.payback, null);
+  }
+});
+
+test('Russian sample descriptions include a monthly volume, average order and source', () => {
+  for (let n = 1; n <= 4; n++) {
+    const { brief } = engine.parseText(copy.ru['auto.example' + n + '.text'], catalog, 'ru');
+    assert.ok(brief.check > 0 && brief.leads > 0 && brief.sources.length);
+    if (n === 1) assert.equal(engine.profileFor(brief), 'appointments');
+    if (n === 4) assert.equal(engine.profileFor(brief), 'food');
+  }
+});

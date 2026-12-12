@@ -71,7 +71,11 @@
     const beat = time - next;
     if (next !== chapter) {
       chapters[chapter].style.opacity = '0';
+      chapters[chapter].getAnimations().forEach(animation => animation.cancel());
       chapter = next;
+      // The old title has already left the stage. Ease in one title at a time,
+      // including when a wheel notch skips over a chapter boundary.
+      chapters[next].animate([{ opacity: .63 }, {}], { duration: 155, easing: 'ease-out' });
     }
 
     // Keep each word legible even when the visitor stops mid-transition.
@@ -85,6 +89,7 @@
 
   function clearChapter() {
     for (const element of chapters) {
+      element.getAnimations().forEach(animation => animation.cancel());
       element.style.removeProperty('opacity');
       element.style.removeProperty('transform');
     }
@@ -218,7 +223,10 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      schedule();
+      if (visible && live) {
+        progress = scrollProgress();
+        paint(progress);
+      }
     }).observe(stage);
   }
   window.addEventListener('scroll', rememberScroll, { passive: true });

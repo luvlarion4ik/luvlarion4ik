@@ -61,8 +61,8 @@
     if (!reduce() && 'IntersectionObserver' in window) {
       const groups = [
         ['main .sec-head, main .section > h2', 0],
-        ['.pk-copy, .pk-builder, .gmt-copy, .book > *, .tl, .tl-body, .sys, .st-hero-copy, .st-package-art', 90],
-        ['.svc-row, .gmt-examples li, .product-list article, .st-plan, .st-steps li, .shop-item, #faq details, .foot-grid > div, .sys-nodes li', 70],
+        ['.pk-copy, .pk-builder, .gmt-copy, .book > *, .tl, .tl-body, .sys, .st-hero-copy, .st-package-art', 45],
+        ['.svc-row, .gmt-examples li, .product-list article, .st-plan, .st-steps li, #faq details, .foot-grid > div, .sys-nodes li', 35],
       ];
       const seen = new Set();
       groups.forEach(([selector, step]) => $$(selector).forEach(el => {
@@ -70,7 +70,7 @@
         seen.add(el);
         const siblings = el.parentElement ? [...el.parentElement.children].filter(c => c.matches(selector)) : [el];
         el.classList.add('breathe');
-        el.style.setProperty('--bd', Math.min(siblings.indexOf(el), 6) * step + 'ms');
+        el.style.setProperty('--bd', Math.min(siblings.indexOf(el), 3) * step + 'ms');
       }));
       const io = new IntersectionObserver(entries => entries.forEach(entry => {
         if (!entry.isIntersecting) return;
@@ -78,22 +78,6 @@
         io.unobserve(entry.target);
       }), { threshold: .12, rootMargin: '0px 0px -8% 0px' });
       seen.forEach(el => io.observe(el));
-
-      const counters = $$('.gmt-examples b');
-      const countIO = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        countIO.unobserve(entry.target);
-        const el = entry.target, text = el.textContent, target = Number(text.replace(/\D/g, ''));
-        if (!target) return;
-        const start = performance.now(), fmt = new Intl.NumberFormat(D.documentElement.lang);
-        const tick = now => {
-          const k = Math.min(1, (now - start) / 1100), eased = 1 - Math.pow(1 - k, 3);
-          el.textContent = text.replace(/[\d\s  ]{3,}/, fmt.format(Math.round(target * eased / 1000) * 1000) + ' ');
-          if (k < 1) requestAnimationFrame(tick); else el.textContent = text;
-        };
-        requestAnimationFrame(tick);
-      }), { threshold: .6 });
-      counters.forEach(el => countIO.observe(el));
 
       const stage = $('.hero-stage'), word = $('.giant span');
       if (stage || word) {

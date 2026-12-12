@@ -170,6 +170,23 @@ export function localizePage(html, { bases, routes, route, lang, demos = [], wor
 
     return token.replace(attributes, (original, name, separator, double, single) => {
       const value = decodeHtml(double ?? single);
+      if (route === 'shop/' && ['data-labels', 'data-chips', 'data-opts', 'data-configs'].includes(name)) {
+        const fields = JSON.parse(value);
+        const translateAll = obj => {
+          for (const key of Object.keys(obj)) obj[key] = key === 'lang' ? lang : translate(obj[key]);
+        };
+        if (name === 'data-opts') {
+          fields.base = translate(fields.base);
+          if (fields.notes) translateAll(fields.notes);
+          for (const group of fields.groups) for (const option of group.values) option.label = translate(option.label);
+        } else if (name === 'data-configs') {
+          for (const item of fields) {
+            item.title = translate(item.title);
+            if (item.market) item.market = translate(item.market);
+          }
+        } else translateAll(fields);
+        return name + separator + '"' + esc(JSON.stringify(fields)) + '"';
+      }
       const rendered = demo && name === 'href' ? demoLanguageUrl(demo, lang)
         : demo && name === 'hreflang' ? lang
         : name === 'content' && metaLocale ? publicLanguages[lang].openGraph

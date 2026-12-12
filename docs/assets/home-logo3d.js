@@ -35,9 +35,10 @@ uniform float uScale;
 uniform vec2 uCenter;
 uniform vec2 uSize;
 vec4 toClip(vec3 w) {
-  float persp = uDist / (uDist - w.z);
-  vec2 screen = uCenter + vec2(w.x, -w.y) * uScale * persp;
-  return vec4(screen.x / uSize.x * 2.0 - 1.0, 1.0 - screen.y / uSize.y * 2.0, -w.z * .1, 1.0);
+  // Keep clip-space W so the mask and the side walls share the same perspective.
+  float depth = uDist - w.z;
+  vec2 offset = (uCenter * 2.0 / uSize - 1.0) * vec2(1.0, -1.0);
+  return vec4(offset * depth + w.xy * (2.0 * uScale * uDist) / uSize, -w.z, depth);
 }`;
   const light = `
 precision highp float;
@@ -59,10 +60,10 @@ vec3 environment(vec3 d) {
   vec3 rim = normalize(vec3(.4, .5, -.75));
   c += uRim * 1.08 * smoothstep(.72, .96, dot(d, rim));
   // Tall strip lights, as in a product studio, give the metal crisp bright edges.
-  c += mix(uKey, vec3(1.0), .25) * .8 * smoothstep(.1, .0, abs(d.x + .8)) * smoothstep(.95, .55, abs(d.y - .1)) * step(0.0, d.z + .2);
-  c += uFill * .6 * smoothstep(.07, .0, abs(d.x - .9)) * smoothstep(.9, .5, abs(d.y)) * step(-.3, d.z);
-  c += mix(uKey, vec3(1.0), .4) * .45 * smoothstep(.09, .0, abs(d.y - .72)) * step(0.0, d.z);
-  c += uHorizon * .32 * exp(-pow((d.y + .25) * 7.0, 2.0)) * smoothstep(-.2, .6, d.z);
+  c += mix(uKey, vec3(1.0), .25) * .8 * (1.0 - smoothstep(.0, .1, abs(d.x + .8))) * (1.0 - smoothstep(.55, .95, abs(d.y - .1))) * step(0.0, d.z + .2);
+  c += uFill * .6 * (1.0 - smoothstep(.0, .07, abs(d.x - .9))) * (1.0 - smoothstep(.5, .9, abs(d.y))) * step(-.3, d.z);
+  c += mix(uKey, vec3(1.0), .4) * .45 * (1.0 - smoothstep(.0, .09, abs(d.y - .72))) * step(0.0, d.z);
+  c += uHorizon * .32 * exp(-pow(abs(d.y + .25) * 7.0, 2.0)) * smoothstep(-.2, .6, d.z);
   return c;
 }
 vec3 copper(vec3 n, vec3 v, float rough) {
@@ -127,7 +128,7 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec3 c = copper(n, v, .22);
   float t = fract(vS - uTime * .06);
-  c += mix(uKey, vec3(1.0), .35) * exp(-pow((t - .5) * 13.0, 2.0)) * .5 * uE;
+  c += mix(uKey, vec3(1.0), .35) * exp(-pow(abs(t - .5) * 13.0, 2.0)) * .5 * uE;
   outColor = vec4(finish(c), 1.0);
 }`],
     solid: [`#version 300 es
@@ -166,6 +167,7 @@ void main() {
   float cover = 1.0;
   if (vKind > .5) {
     vec2 m = texture(uMask, vUv).rg;
+    if (m.r < .3) discard;
     cover = smoothstep(.3, .7, m.r);
     float e = 1.0 / 512.0;
     vec2 g = vec2(texture(uMask, vUv + vec2(e, 0.0)).g - texture(uMask, vUv - vec2(e, 0.0)).g,
@@ -257,7 +259,6 @@ void main() {
   const sign = value => value < 0 ? -1 : 1;
   const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
   // A rounded rectangle: the same section serves the thick rim and the thin ribbon.
   function section(index, width, thickness, power) {
@@ -296,14 +297,16 @@ void main() {
       const zr = [0, 0, 1];
       const zr2 = norm([zr[0] - tangent[0] * tangent[2], zr[1] - tangent[1] * tangent[2], zr[2] - tangent[2] * tangent[2]]);
       const rr = cross(tangent, zr2);
-      const theta = phi;
+      // A periodic twist avoids flipping the cross section halfway through
+      // the morph, which would collapse the band to a point on the left.
+      const theta = 1.28 * Math.sin(phi) + .23 * Math.cos(2 * phi);
       const wide = [0, 1, 2].map(m => Math.cos(theta) * zr2[m] + Math.sin(theta) * rr[m]);
       const thin = [0, 1, 2].map(m => -Math.sin(theta) * zr2[m] + Math.cos(theta) * rr[m]);
 
       for (let j = 0; j < around; j++) {
         const a = section(j, DEPTH, WALL, 5);
         const b = section(j, ribbonWidth, ribbonThickness, 5);
-        const nA = norm([a.nx * 0 + out[0] * a.ny, out[1] * a.ny, a.nx]);
+        const nA = norm([out[0] * a.ny, out[1] * a.ny, a.nx]);
         const posA = [centre[0] + out[0] * a.y, centre[1] + out[1] * a.y, a.x];
         const posB = [0, 1, 2].map(m => pc[m] + wide[m] * b.x + thin[m] * b.y);
         const nB = norm([0, 1, 2].map(m => wide[m] * b.nx + thin[m] * b.ny));
@@ -343,8 +346,10 @@ void main() {
         out.push(x * CAP, y * CAP, z, 0, 0, nz, .5 + x * .5, .5 - y * .5, kind);
       }
     };
-    quad(DEPTH / 2, 1);
-    quad(-DEPTH / 2, 2);
+    // Offset the caps just behind the rounded rim to prevent z-fighting.
+    const z = DEPTH / 2 - .003;
+    quad(z, 1);
+    quad(-z, 2);
     const hole = HOLE.map(([x, y]) => [(x - 33) / 26, -(y - 32) / 26]);
     for (let i = 0; i < hole.length; i++) {
       const a = hole[i], b = hole[(i + 1) % hole.length];
@@ -352,7 +357,6 @@ void main() {
       let nx = dy / l, ny = -dx / l;
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       if (!inside([mid[0] + nx * .01, mid[1] + ny * .01], hole)) { nx = -nx; ny = -ny; }
-      const z = DEPTH / 2;
       for (const [p, q] of [[a, -z], [b, -z], [b, z], [a, -z], [b, z], [a, z]]) out.push(p[0], p[1], q, nx, ny, 0, 0, 0, 0);
     }
     return new Float32Array(out);
@@ -476,9 +480,9 @@ void main() {
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   /* ---------- motion ---------- */
-  // Each channel is a damped spring, so the object has weight and overshoots a little.
+  // Near-critical damping keeps the mark close to the scroll position.
   const spring = (stiffness, damping) => ({ x: 0, v: 0, to: 0, stiffness, damping });
-  const yaw = spring(34, 7.5), pitch = spring(40, 8), roll = spring(30, 7), unfold = spring(26, 5.2), grow = spring(36, 6.5);
+  const yaw = spring(150, 23), pitch = spring(135, 21), roll = spring(125, 21), unfold = spring(140, 23), grow = spring(80, 16);
   const channels = [yaw, pitch, roll, unfold, grow];
   let colourMoving = false;
   let quality = 1;     // lowered on slow GPUs
@@ -490,20 +494,21 @@ void main() {
   let last = 0;
   let visible = true;
   let gone = false;
+  let lost = false;
   let wave = 0;
   const rotation = new Float32Array(9);
 
   function aim() {
     const turn = target;
     // One full turn that comes to rest at a three-quarter view, so the ribbon never stops edge-on.
-    yaw.to = -.5 + smooth(turn) * (TAU + .95) + pointer.x * .32;
-    pitch.to = .1 + Math.sin(turn * Math.PI * 1.4) * .22 + pointer.y * .2;
+    yaw.to = -.39 + smooth(turn) * (TAU + .82) + pointer.x * .2;
+    pitch.to = .08 + Math.sin(turn * Math.PI * 1.4) * .22 + pointer.y * .14;
     roll.to = Math.sin(turn * TAU) * .12;
     unfold.to = smooth(clamp((turn - .05) / .5));
     grow.to = 1;
   }
 
-  function step(dt, time) {
+  function step(dt) {
     aim();
     for (const channel of channels) {
       const acceleration = channel.stiffness * (channel.to - channel.x) - channel.damping * channel.v;
@@ -512,21 +517,19 @@ void main() {
     }
     // The faster the mark turns, the more the ribbon ripples.
     const energy = Math.min(1, Math.abs(yaw.v) * .22 + Math.abs(unfold.v) * .35);
-    wave += (energy * .14 + .022 - wave) * Math.min(1, dt * 5);
+    wave += (energy * .12 - wave) * Math.min(1, dt * 9);
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 6);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 6);
     colourMoving = blendPalette(dt);
-    return time;
   }
 
   function settled() {
     return channels.every(channel => Math.abs(channel.v) < .002 && Math.abs(channel.to - channel.x) < .0008)
-      && !colourMoving && Math.abs(pointer.tx - pointer.x) < .002 && Math.abs(pointer.ty - pointer.y) < .002;
+      && wave < .001 && !colourMoving && Math.abs(pointer.tx - pointer.x) < .002 && Math.abs(pointer.ty - pointer.y) < .002;
   }
 
-  function matrix(time) {
-    const idle = motion.matches ? Math.sin(time * .0006) * .05 : 0;
-    const y = yaw.x + idle, x = pitch.x + Math.sin(time * .00047) * .015 * (motion.matches ? 1 : 0), z = roll.x;
+  function matrix() {
+    const y = yaw.x, x = pitch.x, z = roll.x;
     const cy = Math.cos(y), sy = Math.sin(y), cx = Math.cos(x), sx = Math.sin(x), cz = Math.cos(z), sz = Math.sin(z);
     // R = Rz * Rx * Ry, stored column by column for WebGL.
     const ry = [cy, 0, sy, 0, 1, 0, -sy, 0, cy];
@@ -542,24 +545,15 @@ void main() {
   }
 
   /* ---------- drawing ---------- */
-  function resize() {
-    if (!layout) return false;
-    let scale = Math.min(window.devicePixelRatio || 1, 2) * quality;
-    const pixels = layout.width * layout.height * scale * scale;
-    if (pixels > 2.6e6) scale *= Math.sqrt(2.6e6 / pixels);
-    const width = Math.max(1, Math.round(layout.width * scale)), height = Math.max(1, Math.round(layout.height * scale));
-    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-    return true;
-  }
-
-  function draw(time) {
-    if (!layout || !resize()) return;
+  function draw() {
+    if (!layout || lost) return;
+    // Render only the square around the mark. The orbit and copy are DOM layers.
+    const side = Math.max(1, Math.min(1400, Math.round(layout.side * Math.min(2, Math.max(1.25, devicePixelRatio)) * quality)));
+    if (canvas.width !== side) canvas.width = canvas.height = side;
     const e = clamp(unfold.x);
-    const wide = !compact.matches;
-    const base = layout.rx * (wide ? .56 : .8);
-    const size = base * grow.x * (.88 + .14 * smooth(e)) * (1 + Math.sin(time * .0009) * .008 * (motion.matches ? 1 : 0));
-    const scale = canvas.width / layout.width;
-    matrix(time);
+    const size = layout.base * grow.x * (.88 + .14 * smooth(e));
+    const scale = side / layout.side;
+    matrix();
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -576,9 +570,9 @@ void main() {
       gl.uniformMatrix3fv(uniforms.uRot, false, rotation);
       gl.uniform1f(uniforms.uDist, DIST);
       gl.uniform1f(uniforms.uScale, size * scale);
-      gl.uniform2f(uniforms.uCenter, layout.cx * scale, layout.cy * scale);
+      gl.uniform2f(uniforms.uCenter, side / 2, side / 2);
       gl.uniform2f(uniforms.uSize, canvas.width, canvas.height);
-      gl.uniform1f(uniforms.uTime, time * .001);
+      gl.uniform1f(uniforms.uTime, yaw.x);
     };
 
     gl.disable(gl.BLEND);
@@ -595,7 +589,7 @@ void main() {
     const inner = smooth(clamp((e - .35) / .5));
     if (inner > .01) {
       gl.uniform1f(bandProgram.uniforms.uBandScale, .5 + .3 * inner);
-      gl.uniform1f(bandProgram.uniforms.uTilt, .62 + Math.sin(time * .00035) * .06);
+      gl.uniform1f(bandProgram.uniforms.uTilt, .62 + Math.sin(yaw.x) * .06);
       gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
     }
 
@@ -619,23 +613,21 @@ void main() {
 
   function tick(time) {
     frame = 0;
-    if (!visible || document.hidden || gone) { last = 0; return; }
-    const rest = settled();
-    // At rest only the slow idle drift remains, so half the frame rate is plenty.
-    if (rest && last && time - last < 30) { schedule(); return; }
+    if (lost || !visible || document.hidden || gone) { last = 0; return; }
     const dt = last ? Math.min(.05, (time - last) / 1000) : 1 / 60;
     last = time;
-    step(dt, time);
-    draw(time);
+    const steps = Math.ceil(dt * 120) || 1;
+    for (let i = 0; i < steps; i++) step(dt / steps);
+    draw();
+    if (settled()) { last = 0; return; }
     // A GPU that cannot hold 40 fps gets a smaller canvas instead of a stuttering scene.
-    slowFrames = rest || dt < .025 ? Math.max(0, slowFrames - 1) : slowFrames + 1;
-    if (slowFrames > 24 && quality > .55) { quality = Math.max(.55, quality * .82); slowFrames = 0; }
-    if (motion.matches) schedule();
-    else if (!rest) schedule();
+    slowFrames = dt < .025 ? Math.max(0, slowFrames - 1) : slowFrames + 1;
+    if (layout.side > 410 && slowFrames > 24 && quality > .55) { quality = Math.max(.55, quality * .82); slowFrames = 0; }
+    schedule();
   }
 
   function schedule() {
-    if (!frame && visible && !document.hidden && !gone) frame = requestAnimationFrame(tick);
+    if (!frame && !lost && motion.matches && visible && !document.hidden && !gone) frame = requestAnimationFrame(tick);
   }
 
   function jump() {
@@ -644,44 +636,48 @@ void main() {
     for (const channel of channels) { channel.x = channel.to; channel.v = 0; }
     wave = 0;
     pointer.x = pointer.tx; pointer.y = pointer.ty;
-    draw(0);
+    draw();
   }
 
   function setLayout() {
     const next = orbit.geometry;
     if (!next) return;
-    layout = next;
+    const base = Math.min(next.rx * .62, next.ry * (compact.matches ? .75 : .87));
+    layout = { ...next, base, side: Math.ceil(base * 3.65) };
+    orbit.style.setProperty('--logo-size', layout.side + 'px');
     orbit.style.setProperty('--logo-x', next.cx.toFixed(1) + 'px');
     orbit.style.setProperty('--logo-y', next.cy.toFixed(1) + 'px');
-    orbit.style.setProperty('--logo-r', (next.rx * 1.5).toFixed(0) + 'px');
+    orbit.style.setProperty('--logo-r', Math.min(next.cx, next.width - next.cx, next.cy, next.height - next.cy, next.rx * 1.5).toFixed(0) + 'px');
     // Draw at once, so the first paint never waits for an animation frame.
-    if (motion.matches) { draw(performance.now()); schedule(); } else jump();
+    if (motion.matches) { draw(); schedule(); } else jump();
   }
 
   /* ---------- wiring ---------- */
   cover.addEventListener('studio-progress', ({ detail }) => {
     const progress = Number(detail) || 0;
     target = clamp(progress / TURN_END);
-    const done = progress >= TURN_END;
+    const done = cover.hasAttribute('data-orbit-gone');
     if (done !== gone) {
       gone = done;
-      if (!done) { last = 0; schedule(); }
+      last = 0;
+      if (!done) jump();
     }
     if (!motion.matches) jump(); else schedule();
   });
   orbit.addEventListener('orbit-measure', setLayout);
   // A tap or click on the mark gives it a spin that settles back on its springs.
-  cover.addEventListener('pointerdown', event => {
-    if (!layout || !motion.matches) return;
+  cover.addEventListener('click', event => {
+    if (!layout || !motion.matches || gone || event.target.closest('a, button')) return;
     const box = orbit.getBoundingClientRect();
     if (Math.hypot(event.clientX - box.left - layout.cx, event.clientY - box.top - layout.cy) > layout.rx * .9) return;
     yaw.v += (event.clientX - box.left > layout.cx ? -1 : 1) * 9;
     wave = Math.min(.2, wave + .09);
     schedule();
   }, { passive: true });
-  if (finePointer.matches && motion.matches) {
+  if (finePointer.matches) {
     cover.addEventListener('pointermove', event => {
-      const box = cover.getBoundingClientRect();
+      if (gone || !motion.matches) return;
+      const box = orbit.getBoundingClientRect();
       pointer.tx = ((event.clientX - box.left) / box.width - .5) * 2;
       pointer.ty = ((event.clientY - box.top) / Math.max(1, Math.min(box.height, innerHeight)) - .5) * 2;
       schedule();
@@ -695,10 +691,17 @@ void main() {
     }).observe(cover.querySelector('.studio-cover-panel'));
   }
   document.addEventListener('visibilitychange', () => { last = 0; schedule(); });
-  motion.addEventListener('change', setLayout);
+  motion.addEventListener('change', () => {
+    pointer.x = pointer.y = pointer.tx = pointer.ty = 0;
+    cancelAnimationFrame(frame);
+    frame = last = 0;
+    readPalette(true);
+    setLayout();
+  });
   compact.addEventListener('change', setLayout);
-  canvas.addEventListener('webglcontextlost', event => {
-    event.preventDefault();
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    cancelAnimationFrame(frame);
     cover.removeAttribute('data-logo3d');
     canvas.remove();
     cover.dispatchEvent(new CustomEvent('logo3d-off'));
@@ -707,10 +710,10 @@ void main() {
   orbit.prepend(canvas);
   cover.setAttribute('data-logo3d', '');
   target = clamp((Number(cover.dataset.studioProgress) || 0) / TURN_END);
-  gone = (Number(cover.dataset.studioProgress) || 0) >= TURN_END;
+  gone = cover.hasAttribute('data-orbit-gone');
   aim();
   for (const channel of channels) channel.x = channel.to;
   // On a fresh visit the mark swings in and settles on its springs.
-  if (motion.matches && target === 0) { yaw.x -= 1.3; pitch.x -= .22; grow.x = .78; }
+  if (motion.matches && target === 0) { yaw.x -= .34; pitch.x -= .11; grow.x = .9; }
   if (orbit.geometry) setLayout();
 })();

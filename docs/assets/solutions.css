@@ -487,7 +487,6 @@
 .audience-hero--directory .audience-hero-grid {grid-template-columns:minmax(0,1fr)}
 .audience-hero--directory h1 {max-width:none;font-size:clamp(2.25rem,5vw,4.5rem)}
 .audience-hero--directory .intro {max-width:44rem}
-.audience-hero--directory + .svc {padding-block-start:clamp(1rem,2.5vw,2rem)}
 
 /* Sales sections */
 .trust-strip {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-block:1px solid var(--rule);padding-block:0}
@@ -916,7 +915,7 @@ dialog.shop-cart::backdrop {background:rgba(8,10,12,.5)}
 
 /* ===== Карта услуг ===== */
 .services-all {grid-column:1/-1;display:flex!important;justify-content:space-between;padding:.6rem .8rem!important;border:1px dashed var(--accent);border-radius:12px;color:var(--accent)!important;font-weight:650}
-.services-nav-links .service-growth-map, .svc .service-growth-map {
+.services-nav-links .service-growth-map {
   display:flex;
   justify-content:space-between;
   gap:.9rem;
@@ -929,31 +928,58 @@ dialog.shop-cart::backdrop {background:rgba(8,10,12,.5)}
   font-weight:700;
 }
 .services-nav-links .service-growth-map {grid-column:1/-1}
-.svc .service-growth-map {width:min(100%, 35rem);margin-bottom:1.2rem}
-.svc-search {max-width:560px;margin-bottom:1.6rem}
-.svc-tree {margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
-.svc-branch details {border:1px solid var(--rule);border-radius:18px;background:var(--surface);transition:border-color .25s}
-.svc-branch details[open] {border-color:color-mix(in srgb,var(--accent) 55%,var(--rule))}
-.svc-branch summary {display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:1rem;align-items:center;padding:1rem 1.2rem;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+.svc-directory {padding-block:clamp(2.5rem,5vw,5rem)}
+.svc-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto 1fr;column-gap:clamp(2rem,5vw,5rem)}
+.svc-layout .intro {max-width:38ch;text-wrap:pretty}
+.svc-layout .svc {grid-column:2;grid-row:1/3;border-top:0}
+.svc-layout .service-growth-map {display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:var(--accent);font-weight:550;margin-top:.7rem}
+.svc-layout .service-growth-map svg {width:1.2rem;height:1.2rem;flex-shrink:0}
+.svc-layout .service-growth-map:hover {color:var(--ink);text-decoration:underline;text-underline-offset:.25em}
+.svc-search {max-width:none;margin-bottom:1rem}
+.svc-search[hidden] {display:none}
+.svc-search input {min-height:3.5rem;background:var(--paper);border-color:var(--rule-strong)}
+.svc-tree,.svc-leaves {list-style:none;padding:0;margin:0}
+.svc-branch details {padding:0;border:0;border-bottom:1px solid var(--rule-strong)}
+.svc-branch summary {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.22rem 1rem;align-items:center;padding:.85rem 0;cursor:pointer;list-style:none;overflow-wrap:anywhere}
 .svc-branch summary::-webkit-details-marker {display:none}
-.svc-num {grid-row:1/3;font-size:1.4rem;line-height:1;color:var(--accent)}
+.svc-num {grid-area:1/3;line-height:1;font-size:1.55rem;color:var(--accent)}
+.svc-name {grid-area:1/1;font-size:clamp(1.05rem,1.6vw,1.35rem);font-weight:600;letter-spacing:-.025em}
+.svc-branch summary em {grid-area:1/2;font-style:normal;color:var(--sub);font-size:.9rem}
+.svc-branch summary small {display:none;grid-column:1/-1;color:var(--sub);font-family:inherit;font-weight:400;font-size:.9rem;line-height:1.45}
+.svc-branch details[open] small {display:block}
 .svc-branch details[open] .svc-num {transform:rotate(90deg)}
-.svc-name {font-size:1.25rem;font-weight:700}
-.svc-branch summary small {grid-column:2;color:var(--sub);font-family:inherit}
-.svc-branch summary em {grid-row:1/3;grid-column:3;font-style:normal;min-width:2rem;height:2rem;display:grid;place-items:center;border-radius:99px;background:var(--paper);color:var(--sub);font-size:.85rem}
-.svc-branch details[open] summary em {background:var(--accent);color:var(--paper)}
-.svc-leaves {position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:.6rem;margin:0;padding:0 1.2rem 1.2rem 3.6rem;list-style:none;overflow-wrap:anywhere}
-.svc-leaves::before {content:"";position:absolute;left:2.1rem;top:0;bottom:1.8rem;width:1px;background:var(--rule)}
-.svc-leaves li {animation:menu-item .35s ease-out both;animation-delay:calc(var(--k) * 40ms)}
-.svc-leaves a {display:grid;gap:.25rem;height:100%;padding:.8rem .9rem;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s}
-.svc-leaves a:hover {border-color:var(--accent);transform:translateY(-2px)}
+.svc-branch details[open] .svc-name,.svc-branch summary:is(:hover,:focus-visible) .svc-name {color:var(--accent)}
+.svc-leaves {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:.6rem;padding-bottom:1rem;overflow-wrap:anywhere}
+.svc-leaves a {display:grid;gap:.25rem;height:100%;padding:.85rem 1rem;border:1px solid var(--rule);border-radius:var(--r2);background:var(--paper);color:var(--ink);text-decoration:none}
+.svc-leaves a:is(:hover,:focus-visible) {border-color:var(--accent)}
 .svc-leaves span {color:var(--sub);font-size:.88rem;line-height:1.4}
-.svc-leaves li[hidden] {display:none}
-@media (max-width:860px) {
-  .svc-branch summary {column-gap:.65rem;padding-inline:.85rem}
-  .svc-leaves {padding-left:1.2rem}
-  .svc-leaves::before {display:none}
+.svc-directory + .studio-offers {padding-block:clamp(2rem,4vw,4rem)}
+.svc-directory + .studio-offers .studio-offers-grid {border-inline:0;border-radius:0}
+.svc-directory + .studio-offers article {border-inline:0;border-bottom:1px solid var(--rule-strong)}
+.svc-directory + .studio-offers article:is(:hover,:focus-within) {background:var(--surface);box-shadow:inset 0 2px var(--accent)}
+.svc-directory + .studio-offers .studio-offer-price {color:var(--accent);font-size:clamp(1.75rem,2.55vw,2.45rem);font-weight:550;letter-spacing:-.05em;line-height:1.2}
+.svc-directory + .studio-offers .package-action .btn {padding:.5rem 0;border:0;text-align:left;text-decoration:underline;text-underline-offset:.35em;text-decoration-color:var(--rule-strong);background:none;color:var(--ink)}
+.svc-directory + .studio-offers .package-action .btn:is(:hover,:focus-visible) {color:var(--accent);text-decoration-color:currentColor}
+@media (min-width:701px) {
+  .svc-directory + .studio-offers article:nth-child(even) {border-left:1px solid var(--rule)}
 }
+@media (min-width:1240px) {
+  .svc-directory + .studio-offers article:nth-child(3) {border-left:1px solid var(--rule)}
+}
+@media (max-width:900px) {
+  .svc-directory {padding-block:1.5rem}
+  .svc-layout {display:block}
+  .svc-layout .intro {max-width:55ch}
+  .svc-contact {margin-top:1.2rem}
+  .svc-branch summary {padding-block:.72rem}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .svc-num {transition:transform .25s var(--ease)}
+  .svc-name,.svc-leaves a {transition:color .2s,border-color .2s}
+  .svc-branch details[open] .svc-leaves {animation:solution-enter .2s ease-out}
+  .svc-directory + .studio-offers article {transition:background .22s,box-shadow .22s}
+}
+
 
 /* Меню: магазин наверху, 5 колонок */
 .services-top {grid-column:1/-1;display:grid;grid-template-columns:1.4fr 1fr;gap:.7rem}

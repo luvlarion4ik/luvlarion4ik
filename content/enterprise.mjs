@@ -458,12 +458,12 @@ export const enterprisePages = [
   page('services/', 'layers', ['landing'], {
     label: 'Все услуги', card: 'Сайты, боты, ИИ, продвижение и оборудование.',
     title: 'Услуги Devlarion',
-    description: 'Выберите категорию или найдите услугу через поиск.',
+    description: 'Делаем сайты и ботов, подключаем ИИ к вашим документам и подбираем оборудование для команды.',
     faq: [['Не нашли свою задачу?', 'Опишите задачу в Telegram. Скажем, можем ли помочь и с чего начнём.']],
   }, {
     label: 'All services', card: 'Websites, bots, AI, search and hardware.',
     title: 'Devlarion services',
-    description: 'Browse by category or search for a service.',
+    description: 'We build websites and bots, connect AI to your documents and help you choose equipment for your team.',
     faq: [['Can’t find your task?', 'Tell us what you need on Telegram. We’ll explain how we can help.']],
   }),
 
@@ -483,14 +483,14 @@ export const enterprisePages = [
   page('shop/', 'layers', ['landing', 'automation'], {
     label: 'Магазин услуг',
     card: 'Соберите корзину услуг и оборудования для заявки.',
-    title: 'Услуги и оборудование Devlarion',
-    description: 'Выберите оборудование, аренду или услуги. Соберите позиции в заявку, чтобы получить цену, сроки и условия поставки.',
+    title: 'Магазин услуг и оборудования',
+    description: 'Подберите компьютер, арендуйте GPU или закажите разработку. Стоимость и сроки уточним по вашей заявке.',
     faq: [['Как оплатить?', 'Для позиций из этого каталога оплату согласуем после заявки. После согласования пришлём договор и счёт. Готовые пакеты оплачиваются отдельно на странице пакетов.'], ['Можно изменить подборку?', 'Да. Состав заявки можно уточнить до подписания договора.']],
   }, {
     label: 'Service shop',
     card: 'Add services and equipment to prepare an enquiry.',
-    title: 'Devlarion services and equipment',
-    description: 'Choose hardware, GPU rental or services. Put your selection together to get a quote, lead time and delivery terms.',
+    title: 'Services and hardware shop',
+    description: 'Choose a computer, rent a GPU or request development work. Send your selection for a quote and delivery dates.',
     faq: [['How do I pay?', 'We agree payment terms for catalogue items after your enquiry, then send a contract and invoice. Ready packages have separate checkout on the packages page.'], ['Can I change my selection?', 'Yes. You can refine the enquiry before signing the contract.']],
   }),
 ];
@@ -719,14 +719,13 @@ function serviceMetadata(lang, overrides) {
 function serviceTree(lang, ctx) {
   const i = lang === 'ru' ? 0 : 1;
   const meta = serviceMetadata(lang, ctx.pricing);
-  return `<section class="section wrap audience-section svc" data-svc>
-    ${renderGrowthMapServiceButton(lang, ctx.home)}
-    <label class="shop-search svc-search"><span class="sr-only">${pick(lang, 'Поиск по услугам', 'Search services')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-svc-search placeholder="${pick(lang, 'Бот, сайт, SEO, оборудование', 'Bot, website, SEO, equipment')}"></label>
+  return `<div class="svc" data-svc>
+    <label class="shop-search svc-search" hidden><span class="sr-only">${pick(lang, 'Поиск по услугам', 'Search services')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-svc-search placeholder="${pick(lang, 'Бот, сайт, SEO, оборудование', 'Bot, website, SEO, equipment')}"></label>
 
-    <ul class="svc-tree">${TREE.map(([, name, sub, leaves], n) => `<li class="svc-branch" style="--b:${n}"><details><summary><span class="svc-num" aria-hidden="true">›</span><span class="svc-name">${esc(name[i])}</span><small>${esc(sub[i])}</small><em>${leaves.length}</em></summary>
-      <ul class="svc-leaves">${leaves.map(([route, t, d], k) => `<li style="--k:${k}"><a href="${ctx.home}${route}"><strong>${esc(t[i])}</strong><span>${esc(d[i])}</span>${meta[route] ? `<em class="svc-meta" data-region-price-row>${meta[route]}</em>` : ''}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>
-    <p class="shop-none" data-svc-none hidden>${pick(lang, 'Услуги не найдены. Попробуйте другое слово.', 'No services found. Try a different search term.')}</p>
-  </section>`;
+    <ul class="svc-tree">${TREE.map(([, name, sub, leaves]) => `<li class="svc-branch"><details><summary><span class="svc-num" aria-hidden="true">›</span><span class="svc-name">${esc(name[i])}</span><small>${esc(sub[i])}</small><em>${leaves.length}</em></summary>
+      <ul class="svc-leaves">${leaves.map(([route, t, d]) => `<li><a href="${ctx.home}${route}"><strong>${esc(t[i])}</strong><span>${esc(d[i])}</span>${meta[route] ? `<em class="svc-meta" data-region-price-row>${meta[route]}</em>` : ''}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>
+    <p class="shop-none" data-svc-none role="status" hidden>${pick(lang, 'Услуги не найдены. Попробуйте другое слово.', 'No services found. Try a different search term.')}</p>
+  </div>`;
 }
 
 
@@ -818,7 +817,18 @@ export function renderEnterprisePage(lang, route, ctx) {
       ${section(pick(lang, 'Другие услуги', 'Related services'), links(lang, ctx, ['hardware/', 'shop/', 'enterprise/']), 'audience-next')}
       ${close(lang, p, ctx, c.closeTitle, c.closeText)}`;
   } else if (route === 'services/') {
-    body = `${renderStudioOffers(lang, ctx)}${serviceTree(lang, ctx)}${renderFAQ(lang, p, ctx)}${leadForm(lang)}${close(lang, p, ctx, pick(lang, 'Подобрать услугу', 'Find the right service'), pick(lang, 'Расскажите о задаче. В течение дня подскажем, какая услуга подойдёт.', 'Tell us what you need. We’ll suggest a service within a day.'))}`;
+    body = `<section class="svc-directory audience-hero audience-hero--directory"><div class="wrap svc-layout">
+      <div><h1>${esc(c.title)}</h1><p class="intro">${esc(c.description)}</p></div>
+      ${serviceTree(lang, ctx)}
+      <div class="svc-contact">
+        <div class="actions">
+          ${estimateLink(lang, ctx.home, p.estimateServices, p.estimateTier)}
+          <a class="ghost" href="${telegramLink(lang, ctx, label)}">${pick(lang, 'Написать в Telegram', 'Message us on Telegram')}</a>
+        </div>
+        ${renderGrowthMapServiceButton(lang, ctx.home, { inline: true })}
+      </div>
+    </div></section>
+    ${renderStudioOffers(lang, ctx)}${renderFAQ(lang, p, ctx)}${leadForm(lang)}${close(lang, p, ctx, pick(lang, 'Подобрать услугу', 'Find the right service'), pick(lang, 'Расскажите о задаче. В течение дня подскажем, какая услуга подойдёт.', 'Tell us what you need. We’ll suggest a service within a day.'))}`;
   } else if (p.direction) {
     const acc = c.accuracy;
     const related = scenarios[lang].filter(x => x[4] === route);
@@ -864,5 +874,5 @@ export function renderEnterprisePage(lang, route, ctx) {
   }
   const capacity = ['hardware/', 'compute/'].includes(route);
   const dc = capacity || route === 'private-ai/';
-  return `<article class="audience-page enterprise-page${dc ? ' dc-page' : ''}${capacity ? ' capacity-page' : ''}">${capacity ? capacityHero(lang, p, ctx) : hero(lang, p, ctx)}${body}</article>`;
+  return `<article class="audience-page enterprise-page${dc ? ' dc-page' : ''}${capacity ? ' capacity-page' : ''}">${['shop/', 'services/'].includes(route) ? '' : capacity ? capacityHero(lang, p, ctx) : hero(lang, p, ctx)}${body}</article>`;
 }

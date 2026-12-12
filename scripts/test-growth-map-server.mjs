@@ -206,3 +206,15 @@ test('prompt carries the catalog, guards and the brief as data', async () => {
   assert.match(system.content, /данные посетителя сайта/);
   assert.match(user.content, /^<brief>/);
 });
+
+test('analysis requests ask for concrete checks in the visitor’s language without promising a return', async () => {
+  for (const [lang, language] of [['de', 'немецкий'], ['es', 'испанский'], ['fr', 'французский']]) {
+    const { handle, calls } = fake(good);
+    await handle(post('/analyze', { ...input, lang }), env, '10.0.0.1');
+    const system = calls[0].body.messages[0].content;
+    assert.ok(system.includes(language));
+    assert.match(system, /Не обещай эффект/);
+    assert.match(system, /3 шага проверки/);
+    assert.doesNotMatch(system, /Давишь на упущенную выгоду/);
+  }
+});

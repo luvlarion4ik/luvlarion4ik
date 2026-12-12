@@ -16,6 +16,14 @@
   const storageKey = 'devlarion-projects-view';
   const state = { filter: 'all', layout: 'gallery' };
   let gridAnimation;
+  motion.addEventListener('change', () => {
+    if (motion.matches) return;
+    gridAnimation?.cancel();
+    for (const card of cards) {
+      card.getAnimations().forEach(animation => animation.cancel());
+      card.querySelector('.project-art').removeAttribute('data-pointer-active');
+    }
+  });
 
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));

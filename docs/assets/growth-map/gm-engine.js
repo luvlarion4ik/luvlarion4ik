@@ -7,7 +7,6 @@
   const flowStages = ['traffic', 'entry', 'capture', 'process', 'pay', 'deliver', 'retain'];
   const tiers = ['small', 'medium', 'large'];
   const bounds = [[0, 60], [8, 13], [14, 21], [20, 30]];
-  const growthFloor = [0, .12, .30, .60];
   const growthCeiling = [0, .45, 1.2, 2.4];
   const trafficCeiling = [1, 1.25, 1.6, 2.2];
   const midpoints = [150000, 650000, 3000000, 12000000, 30000000];
@@ -131,13 +130,17 @@
     const category = Object.hasOwn(categories, input.category) ? categories[input.category] : categories.other;
     const size = Object.hasOwn(sizeData, input.size) ? input.size : 'team';
     const [sizeFactor, hourRate, hoursK] = sizeData[size];
-    const conv = category.conv;
+    const percent = value => Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+    const marginPct = percent(input.marginPct);
+    const dropPct = percent(input.dropPct);
+    const closePct = percent(input.closePct);
+    const conv = closePct === null ? category.conv : closePct / 100;
     const check = Number.isFinite(input.check) && input.check > 0 ? Math.min(input.check, Number.MAX_SAFE_INTEGER) : category.check;
     const revenueBand = Number.isInteger(input.revenueBand) && input.revenueBand >= 0 && input.revenueBand <= 4
       ? input.revenueBand : null;
     const repeatBand = Number.isInteger(input.repeatBand) && input.repeatBand >= 0 && input.repeatBand <= 2
       ? input.repeatBand : null;
-    const estimates = revenueBand === null ? category.leads * sizeFactor : midpoints[revenueBand] / (check * conv);
+    const estimates = revenueBand === null ? category.leads * sizeFactor : midpoints[revenueBand] / (check * (conv || category.conv));
     const leads = Number.isFinite(input.leads) && input.leads >= 0
       ? clamp(Math.round(input.leads), 0, Number.MAX_SAFE_INTEGER)
       : clamp(Math.round(estimates), 10, Number.MAX_SAFE_INTEGER);
@@ -169,7 +172,7 @@
       nicheCustom: category.id === 'other' ? string(input.nicheCustom, 100) : '',
       models: models.length ? models : [...category.models],
       items: Array.isArray(input.items) ? unique(input.items.map(item => string(item, 100)).filter(Boolean)).slice(0, 12) : [],
-      check,
+      check, marginPct, dropPct, closePct,
       cycle: ['day', 'week', 'month', 'long'].includes(input.cycle) ? input.cycle : category.cycle,
       size,
       revenueBand,
@@ -197,9 +200,9 @@
     filled.leads &&= Number.isFinite(input.leads) && input.leads >= 0;
     filled.revenueBand &&= revenueBand !== null;
     filled.repeatBand &&= repeatBand !== null;
-    const leak0 = intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
+    const leak0 = dropPct !== null ? dropPct / 100 : intake.length ? Math.max(.12, Math.min(...intake.map(id => intakeRecords[id].leak))) : .25;
     return {
-      ...brief, filled, conv, margin: category.margin, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
+      ...brief, filled, conv, margin: marginPct === null ? category.margin : marginPct / 100, repeat0: [.08, .33, .5][repeatBand] ?? category.repeat,
       leak0, hourRate, hoursK, ...(locationFacts ? { locationFacts } : {}),
     };
   }
@@ -325,7 +328,7 @@
         appointment ? 'del_visit' : 'del_counter',
         ...intake,
       ];
-      return layout(connect(makeVariant('now', ids, catalog), catalog, brief.leak0, profile), catalog);
+      return layout(connect(makeVariant('now', ids, catalog), catalog, Math.min(brief.leak0, 1 - (brief.locationFacts?.conversion ?? 0)), profile), catalog);
     }
     const ids = [
       ...(brief.sources.length ? brief.sources : ['src_word']),
@@ -584,15 +587,15 @@
     const leads = (visits ?? Math.max(brief.leads, sales ?? 0)) * traffic;
     const baselineLeak = conversion === null ? brief.leak0 : Math.min(brief.leak0, 1 - conversion);
     const leak = level === 0 ? baselineLeak : Math.max(Math.min(.03, baselineLeak), baselineLeak * lossFactor);
-    const retention = (1 - leak) / (1 - baselineLeak);
-    const conv = conversion === null ? Math.min(brief.conv * convGain, brief.conv * 2.2, .85)
+    const retention = baselineLeak === 1 ? 1 : (1 - leak) / (1 - baselineLeak);
+    const conv = conversion === null ? Math.min(brief.conv * convGain, brief.conv * 2.2, Math.max(.85, brief.conv))
       : Math.min(1, conversion * Math.min(convGain, 2.2) * retention);
     const ticket = Math.min(checkGain, 1.4);
     const check = (sales > 0 && baseline !== null ? baseline / sales : brief.check) * ticket;
     const rep = Math.min(brief.repeat0 + repeatGain, .6);
     // Paid sales already contain past conversion, lost visits and repeat customers.
     // Apply relative scenario improvements to the observed or partly estimated turnover.
-    const conversionGain = conversion === null ? (conv / brief.conv) * retention
+    const conversionGain = conversion === null ? (brief.conv ? conv / brief.conv : 1) * retention
       : conversion > 0 ? conv / conversion : 1;
     const revenue = baseline === null ? leads * (1 - leak) * conv * check / (1 - rep)
       : level === 0 ? baseline : baseline * traffic * conversionGain * ticket * (1 - brief.repeat0) / (1 - rep);
@@ -652,9 +655,8 @@
   }
   function growthFor(brief, level, raw) {
     const ceiling = Math.min(growthCeiling[level], capacityFor(brief) * [0, .4, .7, 1][level]);
-    const floor = Math.min(growthFloor[level], ceiling * .5);
     const soft = raw > 0 ? ceiling * (1 - Math.exp(-raw / ceiling)) : raw;
-    return clamp(soft, floor, ceiling);
+    return clamp(soft, 0, ceiling);
   }
 
   function economy(raw, variant, catalog = api.catalog, ctx = {}) {
@@ -732,7 +734,7 @@
     const money = ctx.money ?? new Intl.NumberFormat(lang, { currency: 'RUB', style: 'currency', maximumFractionDigits: 0 }).format;
     const titleOf = id => {
       const title = blocksById(catalog)[id].title[lang];
-      return lang === 'ru' ? title.replace(/^[А-ЯЁ](?=[а-яё])/, first => first.toLowerCase()) : title;
+      return lang === 'ru' ? title.replace(/^[А-ЯЁ](?=[а-яё])/, first => first.toLowerCase()) : api.local?.({ en: title }, lang) ?? title;
     };
     const differences = keys.slice(0, -1).map((from, index) => {
       const to = keys[index + 1];
@@ -745,11 +747,11 @@
       const gap = (next.revenue - first.revenue) * brief.margin;
       const value = index === 0 ? now.leaking : gap;
       const values = {
-        lostLeads: number(now.lostLeads), moneyLost: money(now.leaking), gap: money(gap),
+        nowRevenue: money(now.revenue), lostLeads: number(now.lostLeads), moneyLost: money(now.leaking), gap: money(gap),
         gapYear: money(gap * 12), hoursGap: number(Math.max(0, next.hours - first.hours)),
         top1: blockTitles[0] ?? '', top2: blockTitles[1] ?? '', top3: blockTitles[2] ?? '',
       };
-      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles, brief.locationFacts?.visits != null);
+      const { title, text } = differenceText(index, lang, values, gap, now, blockTitles, !!profileFor(brief));
       return { from, to, title, text, money: value, top, values };
     });
     return { economies, differences };
@@ -763,11 +765,13 @@
     ];
     const [titleKey, bodyKey] = keysByPair[index];
     const localized = api.copy?.[lang];
+    const translated = key => api.local?.({ [lang]: localized?.[key] }, lang) || localized?.[key];
     const variant = lang === 'ru' ? ['Оставить как есть', 'Остановиться на «Фундаменте»', 'Не включать «Автопилот»']
       : ['Leave things as they are', 'Stop at Foundation', 'Skip Autopilot'];
-    const title = localized?.[titleKey] ?? variant[index];
+    const title = translated(titleKey) ?? variant[index];
     const quote = value => lang === 'ru' ? '„' + value + '“' : '“' + value + '”';
     const names = titles.map(quote).join(', ');
+    if (index === 0 && measuredVisits && api.t) return { title, text: api.t('cmp.nowVisits', lang, { money: v.nowRevenue, leads: v.lostLeads }) };
     if (index === 0 && measuredVisits) {
       const text = lang === 'ru'
         ? 'По модели, около ' + v.lostLeads + ' посещений в месяц могут закончиться без покупки. Оценка недополученной прибыли — ' + v.moneyLost + ' в месяц.'
@@ -775,12 +779,12 @@
       return { title, text };
     }
     if (index === 2 && gap < .03 * now.revenue) {
-      return { title, text: localized?.['diff.boost.small'] ?? (lang === 'ru'
+      return { title, text: translated('diff.boost.small') ?? (lang === 'ru'
         ? 'Для вашего масштаба «Ускорения» хватает с запасом. К «Автопилоту» можно вернуться, когда поток обращений вырастет.'
         : 'Momentum covers your current scale. Revisit Autopilot as your enquiry volume grows.') };
     }
     if (localized?.[bodyKey] && titles.length >= (index === 0 ? 3 : index === 1 ? 2 : 1)) {
-      return { title, text: localized[bodyKey].replace(/\{(\w+)\}/g, (_, field) => v[field] ?? '') };
+      return { title, text: translated(bodyKey).replace(/\{(\w+)\}/g, (_, field) => v[field] ?? '') };
     }
     const sentence = lang === 'ru' ? [
       'Каждый месяц ≈ ' + v.lostLeads + ' заявок уходят без ответа. Это ≈ ' + v.moneyLost + ' недополученной прибыли.',
@@ -835,6 +839,7 @@
       in_person: /в нашей точке|у стойки|на месте в магазине|в торговой точке|оффлайн-точк|офлайн-точк|in our store|at the counter|at our location|physical location/,
     };
     const models = Object.keys(modelPatterns).filter(model => modelPatterns[model].test(text));
+    if (brief.category === 'beauty' && brief.niche && models.includes('booking') && !models.includes('in_person')) models.push('in_person');
     if (models.length || brief.category) brief.models = models.length ? models : [...categoriesById(catalog)[brief.category].models];
     const names = original.slice(0, 100).match(/«([^»]{1,60})»|“([^”]{1,60})”|"([^"]{1,60})"/);
     if (names) brief.name = names[1] ?? names[2] ?? names[3];
