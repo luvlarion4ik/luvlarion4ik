@@ -73,12 +73,14 @@
   }
 
   function renderChooser(text, icon, state = {}) {
-    const examples = [4, 1, 2, 3].map(index => button('gm-chip', text('auto.example' + index + '.label'), { example: index }, 'aria-pressed="' + (state.sampleId === index) + '"')).join('');
+    const examples = [4, 1, 2, 3].map(index => button('gm-chip', text('auto.example' + index + '.label'), { example: index }, 'aria-pressed="' + (state.activeSample === index) + '"')).join('');
     return '<div class="gm-start"><form class="gm-text-form" data-gm-p-form="text" aria-labelledby="gm-mode-title">' +
       '<h2 id="gm-mode-title" tabindex="-1"><label for="gm-business-text">' + text('auto.title') + '</label></h2>' +
       '<textarea id="gm-business-text" maxlength="2000" rows="4" required placeholder="' + text('auto.hint') + '" aria-describedby="gm-text-counter">' +
       escape(state.description) + '</textarea>' +
-      '<output id="gm-text-counter">' + text('auto.counter', { n: state.description?.length || 0 }) + '</output>' +
+      '<div class="gm-text-meta">' +
+      (state.canRestore ? button('gm-restore-text', icon('undo') + text('act.nameFallback'), { restore: '' }) : '') +
+      '<output id="gm-text-counter">' + (state.description == null ? '' : text('auto.counter', { n: state.description.length })) + '</output></div>' +
       '<fieldset><legend>' + text('auto.examples') + '</legend><div class="gm-chip-list">' + examples + '</div></fieldset>' +
       (state.aiOn ? '<label class="gm-ai-consent"><input type="checkbox" data-gm-ai-text' + (state.aiTextConsent ? ' checked' : '') + '>' +
         icon('sparkle') + '<span>' + text('ai.consent.text') + '</span></label>' : '') +
@@ -1494,11 +1496,11 @@
           content.querySelector('[data-gm-p-location-presence="yes"]'))?.focus({ preventScroll: true });
       } else if (data.gmPMode) emit('mode', { mode: data.gmPMode });
       else if ('gmPImport' in data) emit('import');
+      else if ('gmPRestore' in data) emit('description', { restore: true });
       else if (data.gmPExample) {
-        const textarea = overlay.querySelector('textarea');
-        textarea.value = gm.example(document.documentElement.lang, data.gmPExample)?.text
+        const text = gm.example(document.documentElement.lang, data.gmPExample)?.text
           ?? t('auto.example' + data.gmPExample + '.text');
-        emit('description', { text: textarea.value, exampleId: data.gmPExample });
+        emit('description', { text, exampleId: data.gmPExample });
       } else if ('gmPSkip' in data) emit('skip');
       else if (data.gmPTab) emit('tab', { tab: data.gmPTab });
       else if ('gmPAllcats' in data) { allCategories = !allCategories; content.querySelector('[data-gm-p-category-options]').innerHTML = categoryOptions(); }
@@ -1558,6 +1560,7 @@
         const { factors } = gm.engine.actualFigures(actual);
         changed({ actual, ...(factors ? { ...factors, currency: region().currency, includesRepeats: true } : {}) });
       } else if (target.id === 'gm-business-text') {
+        overlay.querySelector('[data-gm-p-example][aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
         emit('description', { text: value });
         updateTextCounter(target);
       } else if (dataset.gmPLocationField || dataset.gmPCampaignField) {

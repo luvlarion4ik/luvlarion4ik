@@ -25,6 +25,8 @@
   const label = input => input.labels[0].textContent.trim();
   const checked = inputs => inputs.filter(input => input.checked);
   const tokens = value => (value || '').trim().split(/\s+/);
+  const progress = form.querySelector('[data-progress]');
+  const next = form.querySelector('[data-next]');
   let current = 0;
   let brief = '';
   let started = false;
@@ -49,19 +51,26 @@
   }
 
   function showStep(index, focus = true) {
+    form.dataset.direction = index < current ? 'back' : 'next';
     current = index;
     steps.forEach((step, n) => {
       step.disabled = step.hidden = n !== index;
     });
-    const progress = form.querySelector('#quiz-progress');
-    progress.textContent = message('Шаг {step} из {total}', 'Step {step} of {total}', {
+    form.querySelector('#quiz-progress').textContent = message('Шаг {step} из {total}', 'Step {step} of {total}', {
       step: index + 1, total: steps.length,
     });
-    form.querySelector('[data-progress]').value = index + 1;
+    progress.value = index + 1;
+    updateCount();
     back.hidden = index === 0;
-    form.querySelector('[data-next]').textContent = index === steps.length - 1
+    next.textContent = index === steps.length - 1
       ? t('Посмотреть оценку', 'See estimate') : t('Дальше', 'Continue');
     if (focus) focusStep(steps[index].querySelector('legend'));
+  }
+
+  function updateCount() {
+    const count = current === 1 ? checked(services).length : 0;
+    if (count) next.dataset.count = count;
+    else delete next.dataset.count;
   }
 
   function inputRate(input, tier) {
@@ -84,10 +93,15 @@
     return approx + (low === high ? low : message('от {low} до {high}', '{low} to {high}', { low, high }));
   }
 
-  function addLine(list, name, value) {
+  function addLine(list, name, value, scope) {
     const row = document.createElement('div');
     const key = document.createElement('dt');
     key.textContent = name;
+    if (scope) {
+      const note = document.createElement('small');
+      note.textContent = scope;
+      key.append(note);
+    }
     const description = document.createElement('dd');
     description.textContent = value;
     row.append(key, description);
@@ -143,7 +157,7 @@
     for (const input of selected) {
       const rate = inputRate(input, tier);
       const scope = input.getAttribute(`data-scope-${tier}`);
-      addLine(breakdown, scope ? `${label(input)}. ${scope}` : label(input), quoteRate(rate));
+      addLine(breakdown, label(input), quoteRate(rate), scope);
     }
     if (discount && !requestOnly) addLine(breakdown, t('Скидка за несколько услуг', 'Bundle discount on one-off work'), `−${discount}%`);
     if (support) addLine(breakdown, label(support), quoteRate(supportRate));
@@ -222,10 +236,14 @@
     return true;
   }
 
+  // Don't play entrance effects when moving between controls with the keyboard.
+  form.addEventListener('keydown', () => form.setAttribute('data-keyboard', ''));
+  form.addEventListener('pointerdown', () => form.removeAttribute('data-keyboard'));
   form.addEventListener('change', () => {
     if (!started) goal('quiz_start');
     started = true;
     if (checked(services).length) selectionNeeded.hidden = true;
+    updateCount();
   });
   form.addEventListener('submit', event => {
     event.preventDefault();

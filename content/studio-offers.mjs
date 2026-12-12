@@ -75,6 +75,28 @@ export function renderPartnership(lang, home) {
   </aside>`;
 }
 
+// The same frame grows from a single page into a connected set of modules.
+const offerMarks = {
+  start: `<rect x="3" y="6" width="46" height="33" rx="4"/><path d="M3 15H49 M9 10.5h1m4 0h1"/>
+    <path d="M10 22h19m-19 6h12"/>
+    <g class="plan-focus"><path d="M38 20h22a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4h-7l-6 5v-5h-9a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z"/>
+    <path class="plan-ink" d="m41 30 15-6-3 13-5-4-3 2v-3l8-6-10 5Z"/></g>`,
+  landing: `<rect x="4" y="5" width="49" height="37" rx="4"/><path d="M4 14h49 M10 9.5h1m4 0h1 M11 22h15m-15 5h11"/>
+    <rect class="plan-ink" x="11" y="33" width="12" height="3" rx="1.5"/>
+    <g class="plan-focus"><rect x="33" y="19" width="30" height="19" rx="2.5"/><path d="m34 35 9-9 5 5 4-4 10 9"/><circle class="plan-ink" cx="55" cy="24" r="1.7"/></g>`,
+  turnkey: `<rect x="4" y="15" width="43" height="30" rx="3"/><rect x="12" y="10" width="43" height="30" rx="3"/>
+    <g class="plan-focus"><rect x="20" y="5" width="43" height="30" rx="3"/><path d="M20 13h43 M26 9h1m4 0h1 M36 19h20m-20 5h17m-17 5h8"/>
+    <rect class="plan-ink" x="25" y="18" width="6" height="12" rx="1"/></g>`,
+  enterprise: `<rect x="3" y="13" width="31" height="24" rx="3"/><path d="M3 20h31 M8 16.5h1m3 0h1M9 26h17m-17 5h10"/>
+    <path class="plan-wire" d="M34 25h10V9h8 M44 25h8 M44 25v16h8"/>
+    <g class="plan-focus"><rect x="52" y="4" width="12" height="10" rx="2"/><rect x="52" y="20" width="12" height="10" rx="2"/><rect class="plan-ink" x="52" y="36" width="12" height="10" rx="2"/></g>`,
+};
+
+function offerMark(id) {
+  return `<svg class="plan-mark" viewBox="0 0 68 50" width="68" height="50" aria-hidden="true" focusable="false" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${offerMarks[id]}</svg>`;
+}
+
+
 export function renderStudioOffers(lang, { home, tg, title, offers = studioOffers }) {
   const ru = lang === 'ru';
   const heading = title ?? (ru ? 'Пакеты Studio' : 'Studio packages');
@@ -87,6 +109,7 @@ export function renderStudioOffers(lang, { home, tg, title, offers = studioOffer
           ? (ru ? 'Выбрать оформление' : 'Choose a design')
           : (ru ? 'Описать задачу в Telegram' : 'Describe your project on Telegram');
         return `<article data-studio-offer="${offer.id}">
+          ${offerMark(offer.id)}
           <h3>${esc(name)}</h3>
           <p>${esc(description)}</p>
           <p class="audience-price studio-offer-price" data-region-price-row>${offer.startingAt ? (ru ? 'от ' : 'Starting at ') : ''}<span data-region-price="${offer.rub}">${formatStartingPrice(offer.rub, lang)}</span></p>

@@ -411,7 +411,9 @@ export function renderShop(lang, ctx) {
       id: h.id, cat: 'hw-' + famOf(h), vendor: VENDOR[h.id] || (famOf(h) === 'rent' ? pick(lang, 'Аренда GPU', 'GPU rental') : VENDOR[famOf(h)] || 'NVIDIA'),
       kind: 'hw', title: h[lang][0], text: h[lang][1], specs: h[lang][2], rub: h.rub, unit: h.unit, display: h.display,
       market: h.market, configs: h.configs, chips: h.chips, opts: h.opts, more: h.more?.[lang], model: MODEL3D[h.id], gallery: gallery.length ? gallery : null,
-      art: `<div class="shop-art${image ? ' shop-art-photo' : ''}">${image || deviceArt(h.art)}<span class="shop-tag">${tag}</span></div>`,
+      art: `<div class="shop-art${image ? ' shop-art-photo' : ''}">${image || deviceArt(h.art)}<span class="shop-tag">${tag}</span>
+        ${gallery.length > 1 ? `<span class="shop-image-count" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5.5" y="2.5" width="12" height="12" rx="2.5"/><path d="M2.5 6v9a2.5 2.5 0 0 0 2.5 2.5h9M6 12l4-4 3 3 2-2 2 2"/></svg>${gallery.length}</span>` : ''}
+      </div>`,
     });
   };
   const HW_GROUPS = [['apple', pick(lang, 'Apple', 'Apple'), ''],
@@ -516,6 +518,7 @@ export function renderShop(lang, ctx) {
   <dialog class="shop-cart" id="shop-cart" aria-labelledby="shop-cart-heading">
     <div class="shop-cart-head"><h2 id="shop-cart-heading">${pick(lang, 'Подборка для заявки', 'Items for your enquiry')}</h2><button type="button" class="shop-close" data-shop-close autofocus aria-label="${pick(lang, 'Закрыть', 'Close')}">×</button></div>
     <ul class="shop-list" data-shop-list></ul>
+    <button class="button shop-return" type="button" data-shop-return hidden><span aria-hidden="true">←</span> ${pick(lang, 'Каталог', 'Catalogue')}</button>
     <div class="shop-total" data-shop-total></div>
     <a class="button shop-send" data-shop-send href="${esc(ctx.tg)}">${pick(lang, 'Открыть черновик в Telegram', 'Open draft in Telegram')}</a>
     <button type="button" class="shop-save shop-copy" data-shop-copy disabled>${pick(lang, 'Скопировать подборку', 'Copy the list')}</button>

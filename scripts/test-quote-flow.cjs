@@ -28,13 +28,17 @@ async function exercise(browser, viewport) {
   };
   await next();
   await visible('legend:visible');
+  if (viewport.width <= 760) await visible('[data-next]');
+  assert.equal(await quiz.locator('[data-next]').getAttribute('data-count'), null);
   await next();
   await visible('[data-selection-needed]');
   await visible('[name=service]:focus');
   await quiz.locator('[value=landing]').check();
+  assert.equal(await quiz.locator('[data-next]').getAttribute('data-count'), '1');
   assert.ok(await quiz.locator('[data-selection-needed]').isHidden());
   await next();
   await visible('legend:visible');
+  assert.equal(await quiz.locator('[data-next]').getAttribute('data-count'), null);
   await quiz.locator('[value=crm]').check();
   await quiz.locator('[name=timeline]').selectOption('month');
   await back();

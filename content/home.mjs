@@ -176,7 +176,15 @@ export function renderHomeV3({ lang, asset, home, work, caseRoute, ribbonUrls, s
 
   const timeline = `<section id="process" class="section wrap"><div class="sec-head"><h2>${l("Как идёт работа", "How a project runs")}</h2><p class="lede">${l("Пять шагов от первого сообщения до поддержки после сдачи. Работаем по договору.", "Five steps from your first message to support after handover. We agree the work in writing before we start.")}</p></div>
     <div class="tl" role="tablist" aria-label="${l("Шаги работы", "Steps")}" hidden>${steps.map(([h], i) => `<button type="button" class="tl-step" role="tab" id="process-step-${i + 1}" aria-controls="process-panel-${i + 1}" aria-selected="${i === 0}"><span class="k">${i + 1}</span><b>${h}</b></button>`).join("")}</div>
-    <div class="tl-body">${steps.map(([h, text], i) => `<div class="tl-panel" id="process-panel-${i + 1}" role="tabpanel" aria-labelledby="process-step-${i + 1}" tabindex="0"><span class="label">${l("Шаг", "Step")} ${i + 1} ${l("из", "of")} ${steps.length}</span><h3>${h}</h3><p>${text}</p></div>`).join("")}</div></section>`;
+    <div class="tl-body">
+      <div class="process-art" aria-hidden="true"><canvas data-kinetic="process"></canvas></div>
+      <div class="process-copy">${steps.map(([h, text], i) => `<div class="tl-panel" id="process-panel-${i + 1}" role="tabpanel" aria-labelledby="process-step-${i + 1}" tabindex="0"><span class="label">${l("Шаг", "Step")} ${i + 1} ${l("из", "of")} ${steps.length}</span><h3>${h}</h3><p>${text}</p></div>`).join("")}
+        <div class="process-nav" hidden>
+          <button type="button" aria-label="${l("Предыдущий шаг", "Previous")}" data-process-back>←</button>
+          <button type="button" aria-label="${l("Следующий шаг", "Next")}" data-process-next>→</button>
+        </div>
+      </div>
+    </div></section>`;
 
   const bot = botLink ? `<section id="bot" class="section wrap botb">
     <figure class="botb-art" aria-hidden="true">
@@ -259,7 +267,7 @@ export function renderHome({ lang, icons, asset, home, work, caseRoute }) {
       <p class="lede">${l("У каждого звена своя задача. Выберите звено, чтобы посмотреть, что оно передаёт дальше.", "Select a part to see its role and what it passes on.")}</p>
     </div>
     <div class="sys"><div class="sys-grid">
-      <div class="sys-steps"><div class="sys-track" aria-hidden="true"><span></span></div><ol class="sys-nodes" role="tablist" aria-label="${l("Звенья системы", "System parts")}">${nodes[lang].map((item, i) => `<li role="presentation"><button type="button" id="system-tab-${i}" class="sys-node" role="tab" aria-controls="system-panel-${i}" aria-selected="${i === 0}"><i aria-hidden="true">${icons[item.icon]}</i><b>${item.label}</b></button></li>`).join("")}</ol></div>
+      <div class="sys-steps"><ol class="sys-nodes" role="tablist" aria-label="${l("Звенья системы", "System parts")}">${nodes[lang].map((item, i) => `<li role="presentation"><button type="button" id="system-tab-${i}" class="sys-node" role="tab" aria-controls="system-panel-${i}" aria-selected="${i === 0}"><i aria-hidden="true">${icons[item.icon]}</i><b>${item.label}</b></button></li>`).join("")}</ol></div>
       <div class="sys-info">${nodes[lang].map((item, i) => `
         <div class="sys-panel" id="system-panel-${i}" role="tabpanel" aria-labelledby="system-tab-${i}" tabindex="0">
           <h3>${item.title}</h3><p>${item.text}</p>

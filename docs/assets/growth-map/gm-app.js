@@ -78,6 +78,9 @@
   let comparison;
   let historyByVariant = {};
   let description = '';
+  // Keep the author's draft in memory while they compare examples.
+  let savedDescription;
+  let activeSample = 0;
   let parseFailed = false;
   let aiFailed = false;
   let parseRequest = 0;
@@ -445,7 +448,7 @@
       phase, brief: phase === 'map' ? doc.brief : draft, draft, detected, source, step, tab,
       variant, variants: doc?.variants, comparison, selected, readOnly: readOnly(),
       briefDirty: Boolean(doc && JSON.stringify(draft) !== JSON.stringify(editableBrief(doc.brief))),
-      example, shared, resumeName: displayName(pending), description, sample: demo.economy, sampleId: demo.id, sampleVisits: !!engine.profileFor(demo.brief), parseFailed, aiFailed, ai: phase === 'map' ? doc?.ai : undefined,
+      example, shared, resumeName: displayName(pending), description, activeSample, canRestore: Boolean(savedDescription), sample: demo.economy, sampleId: demo.id, sampleVisits: !!engine.profileFor(demo.brief), parseFailed, aiFailed, ai: phase === 'map' ? doc?.ai : undefined,
       aiOn, aiConsent, aiTextConsent, aiPending: aiPending && (phase === 'map' || !pendingPlanKey),
     });
     renderVerdict();
@@ -560,7 +563,16 @@
       showOverview();
       return;
     }
-    if (mode === 'restart' && !example) { description = ''; demo = demoFor(4); }
+    if (mode === 'restart') {
+      if (!example) {
+        description = '';
+        demo = demoFor(4);
+      } else if (savedDescription !== undefined) {
+        description = savedDescription;
+      }
+      savedDescription = undefined;
+      activeSample = 0;
+    }
     notify('');
     if (mode === 'resume' && pending) {
       openMap(pending, { reveal: true });
@@ -1210,13 +1222,25 @@
 
   const on = (event, handler) => document.addEventListener('gm:' + event, received => handler(received.detail ?? {}));
   on('mode', ({ mode }) => chooseMode(mode));
-  on('description', ({ text, exampleId }) => {
-    description = text;
-    if (exampleId) {
-      demo = demoFor(Number(exampleId));
-      refreshPanel();
-      find('[data-gm-p-example="' + demo.id + '"]')?.focus({ preventScroll: true });
+  on('description', ({ text, exampleId, restore }) => {
+    const id = Number(exampleId) || 0;
+    if (restore || (id && activeSample === id)) {
+      description = savedDescription ?? '';
+      savedDescription = undefined;
+      activeSample = 0;
+    } else if (id) {
+      savedDescription ??= description;
+      activeSample = id;
+      description = text;
+      demo = demoFor(id);
+    } else {
+      description = text;
+      activeSample = 0;
+      if (!savedDescription) savedDescription = undefined;
+      return;
     }
+    refreshPanel();
+    find(restore ? '#gm-business-text' : '[data-gm-p-example="' + id + '"]')?.focus({ preventScroll: true });
   });
   function reviewParsed(parsed) {
     const selectedRegion = window.devlarionRegion;

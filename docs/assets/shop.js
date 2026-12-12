@@ -221,6 +221,14 @@ function formatShopPrice(rub) {
       const mk = (txt, label, fn, disabled = false) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.dataset.qtyAction = txt; b.disabled = disabled; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
       const out = document.createElement('output'); out.textContent = q;
       ctrl.append(mk('−', t.less, () => change(id, -1)), out, mk('+', t.more, () => change(id, 1), q >= 99), mk('×', t.remove, () => change(id)));
+      const product = byId[id.split(':')[0]];
+      const picture = product.querySelector('.shop-product-image, .shop-service-art img');
+      if (picture) {
+        const image = picture.cloneNode();
+        image.className = 'shop-line-art';
+        image.alt = '';
+        li.append(image);
+      }
       li.append(name, price, ctrl);
       return li;
     }));
@@ -232,7 +240,12 @@ function formatShopPrice(rub) {
       const adjacent = list.children[Math.min(previousIndex, ids.length - 1)]?.querySelector('[data-qty-action]:enabled');
       (replacement || adjacent || cart.querySelector('[data-shop-close]')).focus({ preventScroll: true });
     }
-    if (!ids.length) { const li = document.createElement('li'); li.className = 'shop-empty'; li.textContent = t.empty; list.append(li); }
+    if (!ids.length) {
+      const empty = document.createElement('li');
+      empty.className = 'shop-empty';
+      empty.append(fab.querySelector('svg').cloneNode(true), t.empty);
+      list.append(empty);
+    }
     const sums = { once: 0, month: 0, hour: 0 };
     let request = false;
     for (const id of ids) { const it = info(id), rub = it.rub; if (!rub || requestOnly) { request = true; continue; } sums[it.unit === 'hour' ? 'hour' : it.unit === 'month' ? 'month' : 'once'] += rub * state[id]; }
@@ -241,6 +254,8 @@ function formatShopPrice(rub) {
     const telegram = new URL(tg);
     telegram.searchParams.set('text', draftText());
     send.href = telegram.href;
+    cart.toggleAttribute('data-empty', !ids.length);
+    cart.querySelector('[data-shop-return]').hidden = Boolean(ids.length);
     send.setAttribute('aria-disabled', String(!ids.length));
     send.toggleAttribute('inert', !ids.length);
     for (const button of [clear, copy]) button.disabled = !ids.length;
@@ -248,7 +263,7 @@ function formatShopPrice(rub) {
     if (!draft.hidden) draft.value = ids.length ? draftText() : '';
     if (!ids.length) {
       draft.hidden = true;
-      if ([clear, copy, saveBtn, draft].includes(active)) cart.querySelector('[data-shop-close]').focus({ preventScroll: true });
+      if ([clear, copy, saveBtn, draft].includes(active)) cart.querySelector('[data-shop-return]').focus({ preventScroll: true });
     }
     shop.dispatchEvent(new Event('shop:basketchange'));
   }
@@ -498,7 +513,17 @@ function formatShopPrice(rub) {
     }
     const f = event.target.closest('[data-filter]');
     if (f) {
+      const previous = categories.querySelector('[aria-pressed=true]');
       setFilter(f.dataset.filter);
+      const next = categories.querySelector('[aria-pressed=true]');
+      if (event.detail && previous && next && next !== previous && !motion.matches && next.animate &&
+          window.KeyframeEffect && 'pseudoElement' in KeyframeEffect.prototype) {
+        // Follow the selected section even when the horizontal rail scrolls.
+        const dx = previous.offsetLeft - next.offsetLeft;
+        const scale = previous.offsetWidth / next.offsetWidth;
+        next.animate([{ transform: `translateX(${dx}px) scaleX(${scale})` }, { transform: 'none' }],
+          { pseudoElement: '::after', duration: 230, easing: 'cubic-bezier(.23,1,.32,1)' });
+      }
       showPanel(null);
       if (directory.contains(f)) categoryButton.focus({ preventScroll: true });
       browse();
@@ -572,6 +597,7 @@ function formatShopPrice(rub) {
         event.clientY < bounds.top || event.clientY > bounds.bottom) cart.close();
   });
   $('[data-shop-close]').addEventListener('click', () => cart.close());
+  $('[data-shop-return]').addEventListener('click', () => cart.close());
   clear.addEventListener('click', () => mutateBasket(() => {
     state = {};
     if (!busy) status.textContent = '';
@@ -646,6 +672,20 @@ function formatShopPrice(rub) {
     target.scrollIntoView({ block: 'center' });
     target.classList.add('shop-focus');
     setTimeout(() => target.classList.remove('shop-focus'), 2400);
+  }
+  // Reveal each product once. No animation for search, keyboard navigation or restored scroll.
+  if ('IntersectionObserver' in window && !motion.matches) {
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting, boundingClientRect } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        if (motion.matches || boundingClientRect.top < innerHeight * .74 || !target.animate ||
+            document.activeElement.matches('input, select, :focus-visible')) continue;
+        target.animate([{ opacity: .68, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 255, easing: 'cubic-bezier(.23,1,.32,1)' });
+      }
+    });
+    for (const card of items) observer.observe(card);
   }
   addEventListener('hashchange', highlightItem);
   for (const el of items) {
@@ -850,7 +890,7 @@ function formatShopPrice(rub) {
     dlg.className = 'pd';
     dlg.setAttribute('aria-labelledby', 'shop-product-title');
     dlg.innerHTML = `<button type="button" class="pd-close" aria-label="${labels.close}">×</button><div class="pd-card">
-      <div class="pd-gallery"><div class="pd-main"><img alt=""><span class="pd-credit"></span><button type="button" class="pd-nav pd-prev" aria-label="${labels.prev}">‹</button><button type="button" class="pd-nav pd-next" aria-label="${labels.next}">›</button></div><div class="pd-thumbs"></div></div>
+      <div class="pd-gallery"><div class="pd-main"><img alt=""><span class="pd-credit"></span><button type="button" class="pd-nav pd-prev" aria-label="${labels.prev}"></button><button type="button" class="pd-nav pd-next" aria-label="${labels.next}"></button></div><div class="pd-thumbs"></div></div>
       <div class="pd-info">
         <h2 class="pd-title" id="shop-product-title"></h2>
         <p class="pd-text"></p>
@@ -872,17 +912,19 @@ function formatShopPrice(rub) {
         shop.dispatchEvent(new CustomEvent('shop:return', { detail: trigger }));
       }
     });
-    dlg.querySelector('.pd-prev').onclick = () => show(idx - 1);
-    dlg.querySelector('.pd-next').onclick = () => show(idx + 1);
+    dlg.querySelector('.pd-prev').onclick = e => show(idx - 1, e.detail > 0);
+    dlg.querySelector('.pd-next').onclick = e => show(idx + 1, e.detail > 0);
     dlg.addEventListener('keydown', e => {
       if (!e.target.closest('.pd-gallery')) return;
-      if (e.key === 'ArrowLeft') show(idx - 1);
-      if (e.key === 'ArrowRight') show(idx + 1);
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      show(idx + (e.key === 'ArrowLeft' ? -1 : 1), false);
+      if (e.target.closest('.pd-thumbs')) dlg.querySelector('.pd-thumbs [aria-current=true]').focus({ preventScroll: true });
     });
     let x0 = null;
     const main = dlg.querySelector('.pd-main');
     main.querySelector('img').draggable = false;
-    main.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    main.addEventListener('pointerdown', e => { x0 = e.target.closest('button') ? null : e.clientX; });
     main.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) show(idx + (e.clientX < x0 ? 1 : -1)); x0 = null; });
     main.addEventListener('pointercancel', () => { x0 = null; });
     const config = dlg.querySelector('.pd-config');
@@ -898,17 +940,23 @@ function formatShopPrice(rub) {
   }
   function show(i, animate = true) {
     if (!items.length) return;
+    const direction = Math.sign(i - idx);
     idx = (i + items.length) % items.length;
     const img = dlg.querySelector('.pd-main img');
     img.src = items[idx][0]; img.alt = current.dataset.title;
     img.getAnimations?.().forEach(animation => animation.cancel());
-    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches && img.animate && !dlg.matches(':has(:focus-visible)')) {
-      img.animate([{opacity:.55, transform:'translateX(5px)'}, {opacity:1, transform:'none'}],
+    if (animate && direction && !matchMedia('(prefers-reduced-motion: reduce)').matches && img.animate) {
+      img.animate([{ opacity:.55, transform:`translateX(${direction * 4}%)` }, { opacity:1, transform:'none' }],
         {duration:180, easing:'cubic-bezier(.23,1,.32,1)'});
     }
     const manufacturer = items[idx][1];
     dlg.querySelector('.pd-credit').textContent = manufacturer ? (labels.photo + ' ') + manufacturer : (labels.illustration);
-    dlg.querySelectorAll('.pd-thumbs button').forEach((b, n) => b.setAttribute('aria-current', String(n === idx)));
+    const rail = dlg.querySelector('.pd-thumbs');
+    Array.from(rail.children).forEach((button, n) => button.setAttribute('aria-current', String(n === idx)));
+    const active = rail.children[idx];
+    if (rail.scrollWidth > rail.clientWidth) {
+      rail.scrollTo({ left: active.offsetLeft + (active.offsetWidth - rail.clientWidth) / 2, behavior: 'instant' });
+    }
   }
   function syncBasket() {
     const count = Number(current.querySelector('[data-count]').textContent);
@@ -994,7 +1042,7 @@ function formatShopPrice(rub) {
       image.loading = 'lazy';
       image.src = it[0];
       button.append(image);
-      button.onclick = () => show(n);
+      button.onclick = event => show(n, event.detail > 0);
       return button;
     }));
     dlg.querySelectorAll('.pd-nav').forEach(b => { b.hidden = items.length < 2; });

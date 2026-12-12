@@ -239,9 +239,6 @@ html:not(.js) .studio-cover-window { min-height:11rem; background:url(brand/mark
   .hero-page #studio-offers .studio-offers-grid > article:nth-child(3) { border-inline-start-color: var(--rule); }
 }
 
-/* Native fragment scrolling needs the real heights above the requested section. */
-.hero-page:has(main :target) main > section.section { content-visibility: visible; }
-
 .hero-page .tl[hidden] { display: none; }
 .hero-page .tl[hidden] + .tl-body .tl-panel + .tl-panel {
   margin-block-start: 1.5rem;

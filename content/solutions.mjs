@@ -1,3 +1,4 @@
+import { motionArt } from './page-art.mjs';
 import { renderStudioFilm } from './studio-film.mjs';
 import { packageStartingPrice, startingPrice } from './pricing.mjs';
 import { packageBasePrice, renderPartnership } from './studio-offers.mjs';
@@ -740,7 +741,7 @@ export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset 
   const contactLabel = service === 'custom'
     ? pick(lang, 'Запросить индивидуальную смету', 'Request a tailored quote')
     : pick(lang, 'Рассчитать проект', 'Estimate a project');
-  const film = renderStudioFilm(lang, route, asset);
+  const visual = renderStudioFilm(lang, route, asset) || motionArt(route);
   const intro = `<a class="link" href="${home}${features ? '#companies' : 'services/'}">${features ? pick(lang, 'Решения для компаний', 'Company solutions') : pick(lang, 'Все услуги', 'All services')}</a>
     <h1>${title}</h1>
     <p class="intro">${description}</p>
@@ -752,7 +753,7 @@ export function renderOfferPage(lang, route, home, pricingOverrides = {}, asset 
       ${example ? `<a class="link offer-example" href="${markup(new URL(example[1], home))}" data-goal="${goal}_case">${pick(lang, 'Пример', 'Example')} · ${exampleTitle(lang, example)}</a>` : ''}
     </div>`;
   return `<div class="wrap sub offer-page">
-    ${film ? `<div class="offer-intro"><div>${intro}</div>${film}</div>` : intro}
+    <div class="offer-intro"><div>${intro}</div>${visual}</div>
     ${renderOfferChoices(lang, service, home, estimate, price)}
     ${offerPages[route].partnership ? renderPartnership(lang, home) : ''}
     ${features ? `<h2>${pick(lang, 'Что разрабатываем', 'What we build')}</h2>

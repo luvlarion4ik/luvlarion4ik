@@ -36,7 +36,11 @@
     }
 
     const steps = $$('.tl-step'), panels = $$('.tl-panel');
+    const art = $('#process canvas');
+    let current = 0;
     const set = i => {
+      current = i;
+      art?.dispatchEvent(new CustomEvent('chapter', { detail: i }));
       steps.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
       panels.forEach((p, k) => { p.hidden = k !== i; });
     };
@@ -53,6 +57,13 @@
     });
     if (steps.length) {
       set(0);
+      const nav = $('.process-nav');
+      if (nav) {
+        nav.hidden = false;
+        $('[data-process-back]', nav).onclick = () => set((current + steps.length - 1) % steps.length);
+        $('[data-process-next]', nav).onclick = () => set((current + 1) % steps.length);
+        $('.process-copy').setAttribute('aria-live', 'polite');
+      }
       steps[0].closest('[role="tablist"]').hidden = false;
     }
 
@@ -62,7 +73,7 @@
       const groups = [
         ['main .sec-head, main .section > h2', 0],
         ['.pk-copy, .pk-builder, .gmt-copy, .book > *, .tl, .tl-body, .sys, .st-hero-copy, .st-package-art', 45],
-        ['.svc-row, .gmt-examples li, .product-list article, .st-plan, .st-steps li, #faq details, .foot-grid > div, .sys-nodes li', 35],
+        ['.svc-row, .gmt-examples li, .home-solutions li, .offer-choices article, .audience-benefits article, .st-plan, .st-steps li, #faq details, .foot-grid > div, .sys-nodes li', 35],
       ];
       const seen = new Set();
       groups.forEach(([selector, step]) => $$(selector).forEach(el => {

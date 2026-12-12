@@ -97,6 +97,21 @@ async function exercise(browser, width, height, reducedMotion) {
     assert(await first('#rtx5090-ws').isVisible());
     await query.fill('мак мини');
     await click('#mac-mini .shop-choose');
+    const thumbs = page.locator('.pd-thumbs button');
+    assert.equal(Number(await first('#mac-mini .shop-image-count').innerText()), await thumbs.count());
+    await click('.pd-prev');
+    assert.equal(await thumbs.last().getAttribute('aria-current'), 'true');
+    assert(await thumbs.last().evaluate(button => {
+      const rail = button.parentElement.getBoundingClientRect();
+      const bounds = button.getBoundingClientRect();
+      return bounds.left >= rail.left - 1 && bounds.right <= rail.right + 1;
+    }));
+    await click('.pd-next');
+    assert.equal(await thumbs.first().getAttribute('aria-current'), 'true');
+    await thumbs.first().press('ArrowLeft');
+    assert(await thumbs.last().evaluate(button => button === document.activeElement));
+    await thumbs.last().press('ArrowRight');
+    assert(await thumbs.first().evaluate(button => button === document.activeElement));
     const add = await first('[data-pd-add]').boundingBox();
     assert(add.y > 0 && add.y + add.height <= height);
     await click('.pd [data-chip="M6"]');
@@ -109,6 +124,8 @@ async function exercise(browser, width, height, reducedMotion) {
     assert.equal(await first('.pd').evaluate(el => getComputedStyle(el).animationName), 'none');
     await click('[data-view-basket]');
     assert.match(await first('[data-shop-list]').innerText(), /M6/);
+    assert.equal(await first('[data-shop-list] img').getAttribute('src'),
+      await first('#mac-mini .shop-product-image').getAttribute('src'));
     await click('[data-qty-action="+"]');
     await count(2);
     assert.equal(await first('li[data-line]').evaluate(el => getComputedStyle(el).animationName), 'none');
@@ -135,7 +152,10 @@ async function exercise(browser, width, height, reducedMotion) {
     assert.match(draft.searchParams.get('text'), /M6/);
     await click('[data-shop-clear]');
     await count(0);
-    await page.keyboard.press('Escape');
+    assert(await first('[data-shop-send]').isHidden());
+    assert(await first('[data-shop-list] .shop-empty').isVisible());
+    await click('[data-shop-return]');
+    assert(!(await first('#shop-cart').evaluate(dialog => dialog.open)));
     await page.goto(new URL('shop/#dgx-spark', base).href);
     await first('#dgx-spark').waitFor();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

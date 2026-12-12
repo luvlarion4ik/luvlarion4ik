@@ -182,8 +182,6 @@ dialog:not(#commands)::backdrop{background:rgba(0,0,0,.4)}
 .studio-project-switch[aria-pressed=true] span {rotate:180deg}
 .motion-instant, .motion-instant * {transition:none!important;animation:none!important}
 .sys-steps {position:relative}
-.sys-track {position:absolute;left:1.6rem;width:2px;background:var(--rule-strong)}
-.sys-track > span {display:block;height:100%;background:var(--accent);transform:scaleY(0);transform-origin:top}
 
 .studio-hero {
   display:grid;
@@ -449,7 +447,6 @@ footer.foot{padding:clamp(2.5rem,5vw,4rem) 0 0;border-top:1px solid var(--rule)}
   }
   .show-path .studio-project-path {transition-delay:0s}
   .show-path .studio-project-path li {transition-delay:calc(95ms + var(--step) * 50ms)}
-  .sys-track > span {transition:transform 220ms var(--ease-out)}
   .studio-text-link span {transition:transform 160ms var(--ease-out)}
   .sheet .button {transition:background 160ms ease, color 160ms ease, border-color 160ms ease, transform 140ms var(--ease-out)}
   .sheet .button:active {transform:scale(.98)}
@@ -841,7 +838,6 @@ html{scroll-padding-top:5.5rem}
 a,button,summary,label{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .read-bar{position:fixed;z-index:70;left:0;right:0;top:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
-main>section.section:not(:first-child){content-visibility:auto;contain-intrinsic-size:auto 700px}
 @media(prefers-reduced-motion:no-preference){
   .button{position:relative;overflow:hidden}
   .button::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-120%);transition:transform .7s var(--ease);pointer-events:none}
@@ -859,7 +855,6 @@ main>section.section:not(:first-child){content-visibility:auto;contain-intrinsic
   .giant span.letters i{display:inline-block;font-style:normal;animation:letterrise 1s var(--ease) calc(var(--i)*55ms + 60ms) both}
   @keyframes letterrise{from{opacity:0;transform:translateY(.35em) rotate(3deg)}}
 }
-@media(max-width:760px) and (prefers-reduced-motion:no-preference){.breathe{transform:translateY(12px)}}
 
 /* bot block: themed SVG scene */
 .botb-art{display:grid;place-items:center;padding:clamp(1rem,3vw,2rem);color:var(--ink)}

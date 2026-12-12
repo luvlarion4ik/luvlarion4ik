@@ -54,45 +54,30 @@
       pointerDepth.addEventListener('change', resetDepth);
     }
 
-    const buttons = $$('.sys-node'), panels = $$('.sys-panel'), track = $('.sys-track');
-    if (buttons.length && track) {
+    const buttons = $$('.sys-node'), panels = $$('.sys-panel');
+    if (buttons.length) {
       let active = 0;
-      const fill = $('span', track);
-      function measureTrack() {
-        const list = $('.sys-steps').getBoundingClientRect();
-        const centers = buttons.map(button => {
-          const rect = button.getBoundingClientRect();
-          return rect.top - list.top + rect.height / 2;
-        });
-        const length = centers.at(-1) - centers[0];
-        track.style.top = centers[0] + 'px';
-        track.style.height = length + 'px';
-        fill.style.transform = 'scaleY(' + (length ? (centers[active] - centers[0]) / length : 0) + ')';
-      }
-      function select(index, animate) {
+      function select(index) {
         active = index;
-        track.classList.toggle('motion-instant', !animate);
         buttons.forEach((button, i) => {
           button.classList.toggle('on', i === index);
           button.setAttribute('aria-selected', String(i === index));
           button.tabIndex = i === index ? 0 : -1;
           panels[i].hidden = i !== index;
         });
-        measureTrack();
       }
       buttons.forEach((button, index) => {
-        button.addEventListener('click', event => select(index, event.detail > 0));
+        button.addEventListener('click', () => select(index));
         button.addEventListener('keydown', event => {
           const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
           if (!step && !['Home', 'End'].includes(event.key)) return;
           event.preventDefault();
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (active + step + buttons.length) % buttons.length;
-          select(next, false);
+          select(next);
           buttons[next].focus();
         });
       });
-      select(0, false);
-      if ('ResizeObserver' in window) new ResizeObserver(measureTrack).observe($('.sys-steps'));
+      select(0);
     }
 
     const form = $('form[data-tg-form]');

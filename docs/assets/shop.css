@@ -64,7 +64,22 @@
 }
 .shop .shop-basket-row {position:static; margin:0; padding:0}
 .shop .shop-filters {position:relative; gap:clamp(.65rem,1.55vw,1.6rem); min-width:0; flex-wrap:nowrap; overflow-x:auto}
-.shop .shop-filters button {min-height:44px; font-size:.98rem; transition:none}
+.shop .shop-filters button {
+  position:relative;
+  min-height:44px;
+  font-size:.98rem;
+  transition:none;
+}
+.shop .shop-filters button[aria-pressed=true] {border-bottom-color:transparent}
+.shop .shop-filters button[aria-pressed=true]::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 -2px;
+  height:2px;
+  background:var(--accent);
+  transform-origin:left center;
+  pointer-events:none;
+}
 .shop .shop-filters button:focus-visible {outline-offset:-3px!important}
 .shop .shop-categories {
   display:flex;
@@ -203,6 +218,7 @@
 }
 .shop .shop-hw .shop-art {
   aspect-ratio:1.63;
+  overflow:hidden;
   display:grid;
   place-items:center;
   background:var(--surface);
@@ -213,12 +229,32 @@
   width:82%;
   height:100%;
   min-height:0;
-  filter:drop-shadow(0 .55rem .45rem rgb(20 15 9 / .16));
+  aspect-ratio:auto;
+  background:none;
   object-fit:contain;
   padding:.9rem;
   animation:none;
-  transition:transform .28s cubic-bezier(.23,1,.32,1);
+  transition:none;
 }
+.shop-image-count {
+  position:absolute;
+  right:.72rem;
+  bottom:.72rem;
+  display:flex;
+  align-items:center;
+  gap:.25rem;
+  border-radius:2rem;
+  padding:.25rem .55rem;
+  background:var(--paper);
+  color:var(--sub);
+  font-size:.78rem;
+  line-height:1.35;
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
+}
+.shop-image-count svg {width:1rem;height:1rem}
+.shop .shop-hw .shop-art:has(.shop-product-image) {grid-template-rows:minmax(0,1fr)}
+.shop .shop-hw:is(:hover,:focus-within) .shop-art-photo img {transform:none}
 .shop .shop-hw .shop-art :is(.shop-tag,.shop-illustration-label),
 .shop .shop-hw :is(.shop-vendor,.shop-specs,.shop-config,.shop-market,.shop-more,.shop-3d) {display:none}
 .shop .shop-hw .shop-body {padding:1rem .1rem 0; gap:.38rem}
@@ -259,7 +295,53 @@
 .shop .shop-row h3 {font-size:1.12rem}
 .shop .shop-row .shop-foot .audience-price {overflow-wrap:anywhere}
 html:has(.pd[open]) {overflow:hidden}
-dialog.pd:not(#commands) {padding:0}
+dialog.pd:not(#commands) {
+  padding:0;
+  max-height:calc(100dvh - 1.5rem);
+  overscroll-behavior:contain;
+}
+.pd .pd-close {
+  position:sticky;
+  display:grid;
+  place-items:center;
+  top:.7rem;
+  margin:0 .7rem -2.75rem auto;
+  z-index:3;
+}
+.pd .pd-thumbs {
+  position:relative;
+  gap:.45rem;
+  margin-top:.7rem;
+  overscroll-behavior-x:contain;
+}
+.pd .pd-thumbs button {
+  width:clamp(3.65rem,(100% - 1.35rem)/4,5.25rem);
+  background:var(--surface);
+  opacity:.75;
+  border-radius:.65rem;
+}
+.pd .pd-thumbs button:is([aria-current=true],:focus-visible,:hover) {opacity:1}
+.pd .pd-thumbs button:focus-visible {outline-offset:-3px!important}
+.pd .pd-thumbs img {object-fit:contain}
+.pd .pd-thumbs img[src*="/shop/models/"] {padding:.18rem}
+.pd .pd-credit:not(:empty) {background:rgb(24 22 21 / .74);color:#fff}
+.pd .pd-nav {
+  display:grid;
+  place-items:center;
+  color:var(--ink);
+  background:color-mix(in srgb,var(--paper) 90%,transparent);
+  box-shadow:0 2px 12px rgb(24 17 10 / .08);
+  border:1px solid color-mix(in srgb,var(--rule) 70%,transparent);
+}
+.pd .pd-nav::after {
+  content:"";
+  width:.5rem;
+  height:.5rem;
+  border-top:1.7px solid currentColor;
+  border-left:1.7px solid currentColor;
+  transform:translateX(10%) rotate(-45deg);
+}
+.pd .pd-next::after {transform:translateX(-10%) rotate(135deg)}
 .pd .pd-card {gap:clamp(1rem,2.4vw,2rem); grid-template-columns:1.1fr minmax(0,1fr)}
 .pd .pd-gallery {position:sticky; top:1.35rem; align-self:start}
 .pd .pd-info {padding-right:0; padding-top:.4rem}
@@ -281,7 +363,64 @@ dialog.pd:not(#commands) {padding:0}
 .pd .pd-detail {padding-top:.8rem}
 .pd .pd-detail .shop-specs li {background:var(--surface); padding:.3rem .6rem}
 .shop-cart .shop-list {min-height:min(28dvh,12rem)}
-dialog.shop-cart[open] {height:100dvh; max-height:100dvh; overflow:auto; overscroll-behavior:contain}
+dialog.shop-cart[open] {
+  height:100dvh;
+  max-height:100dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  gap:.72rem;
+  padding-inline:clamp(.95rem,5vw,1.45rem);
+  border-radius:0;
+}
+.shop-cart .shop-cart-head {gap:1rem; padding-bottom:.9rem; border-bottom:1px solid var(--rule)}
+.shop-cart .shop-cart-head h2 {line-height:1.12; font-size:clamp(1.25rem,5.2vw,1.5rem)}
+.shop-cart .shop-list li[data-line] {
+  border:0;
+  border-radius:0;
+  padding:.5rem 0 1rem;
+  border-bottom:1px solid var(--rule);
+  gap:.45rem .8rem;
+}
+.shop-cart .shop-list li:has(.shop-line-art) {grid-template-columns:clamp(3.4rem,17vw,4.7rem) minmax(0,1fr)}
+.shop-cart .shop-line-art {
+  width:100%;
+  height:auto;
+  grid-row:1/3;
+  aspect-ratio:1;
+  background:var(--surface);
+  object-fit:contain;
+  border-radius:.8rem;
+  padding:.35rem;
+}
+.shop-cart .shop-list strong {align-self:end;line-height:1.3}
+.shop-cart .shop-list li small {grid-column:auto;align-self:start;font-size:.9rem}
+.shop-cart .shop-line-qty {grid-column:1/-1;margin-top:.3rem}
+.shop-cart .shop-line-qty button {border-radius:50%;font-size:1.08rem}
+.shop-cart .shop-line-qty output {font-variant-numeric:tabular-nums}
+.shop-cart .shop-total {padding:.75rem 0 .45rem;font-variant-numeric:tabular-nums}
+.shop-cart .shop-save {display:flex;align-items:center;justify-content:center;text-align:center;border-radius:2rem;border-color:var(--rule-strong);color:var(--ink);font-weight:550;line-height:1.25}
+.shop-cart .shop-clear {text-underline-offset:.25rem}
+.shop-cart .audience-note-line {font-size:.875rem;line-height:1.45;margin:0}
+.shop-cart[data-empty] :is(.shop-total,.shop-clear,.shop-save,.shop-send,.audience-note-line) {display:none}
+.shop-cart[data-empty] .shop-list {flex:none;min-height:0;margin:auto 0 0}
+.shop-cart .shop-list .shop-empty {padding:0 2rem;text-align:center;border:none;color:var(--sub);font-size:1.1rem}
+.shop-cart .shop-empty svg {
+  display:block;
+  width:3.75rem;
+  height:3.75rem;
+  margin:0 auto 1rem;
+  padding:1rem;
+  border-radius:50%;
+  color:var(--accent);
+  background:var(--surface);
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.55;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+}
+.shop-cart .shop-return {margin:.75rem auto auto}
+.shop-cart [data-shop-return] span {font-size:1.1em}
 .shop-cart .shop-line-qty button {min-width:44px}
 .shop-cart .shop-list li {border-radius:.7rem; overflow-wrap:anywhere; animation:none}
 dialog.shop-cart[open], .pd[open] {animation:none}
@@ -310,6 +449,14 @@ dialog.shop-cart[open], .pd[open] {animation:none}
   .pd .pd-status {font-size:.875rem}
   .pd .pd-card {padding-bottom:0}
   .pd .pd-order {padding-bottom:.9rem}
+  @media (max-height:579px) { .pd:has(.shop-config) .pd-order {position:relative} }
+  .pd:has(.shop-config) .pd-order::before {
+    content:"";
+    position:absolute;
+    inset:-1rem 0 100%;
+    background:linear-gradient(transparent,var(--paper));
+    pointer-events:none;
+  }
   .shop .shop-row .shop-foot {grid-template-columns:1fr auto}
 }
 @media(max-width:700px){
@@ -367,6 +514,15 @@ dialog.shop-cart[open], .pd[open] {animation:none}
 @media(max-width:375px) {
   .shop .shop-row:has(.shop-service-art) {grid-template-columns:minmax(0,1fr)}
   .shop .shop-service-art {display:none}
+  .shop .shop-directory {gap:.4rem;padding-inline:.35rem}
+  .shop-directory button {gap:.2rem;padding-inline:.12rem;hyphens:auto}
+  .shop .shop-filters {gap:.6rem}
+  .shop .shop-filters button {font-size:.82rem}
+}
+@media(max-width:350px) {
+  .shop .shop-toolbar {margin-inline:-.5rem;padding-inline:.5rem}
+  .shop .shop-filters {margin-inline:-.5rem;gap:.4rem;justify-content:space-between}
+  .shop .shop-filters button {font-size:.78rem}
 }
 @media(max-height:500px){
   .shop .shop-toolbar {position:relative; top:0}
@@ -376,15 +532,24 @@ dialog.shop-cart[open], .pd[open] {animation:none}
   .shop .shop-fab:hover, .shop .shop-hw :is(.shop-add,.shop-choose):hover {
     background:var(--accent); color:var(--on-accent); border-color:var(--accent);
   }
-  .shop-refine:hover {border-color:var(--ink)}
+  .shop-refine:hover, .shop-cart .shop-line-qty button:hover, .pd :is(.pd-nav,.pd-close):hover {border-color:var(--ink)}
+  .shop-cart .shop-line-qty button:last-child:hover {border-color:var(--accent); color:var(--accent)}
 }
 @media(prefers-reduced-motion:no-preference) {
+  .shop .shop-hw .shop-art .shop-product-image {transition:transform .52s cubic-bezier(.23,1,.32,1)}
+  .shop .shop-hw .shop-image-count, .pd .pd-nav, .shop-cart .shop-line-qty button {transition:transform .24s cubic-bezier(.23,1,.32,1),border-color .2s}
+  .pd .pd-nav:active, .shop-cart .shop-line-qty button:active {transform:scale(.92)}
+  @media (hover:hover) and (pointer:fine) {
+    .shop .shop-hw:hover .shop-art .shop-product-image {transform:translateY(-2px) scale(1.055)}
+    .shop .shop-hw:hover .shop-image-count {transform:translateY(-2px)}
+  }
+  .shop-cart[data-empty][data-pointer] .shop-empty svg {animation:shop-refine-in .26s cubic-bezier(.23,1,.32,1)}
   .shop-intro a span {transition:transform .2s cubic-bezier(.23,1,.32,1)}
   .shop-intro a:hover span {transform:translate(2px,-2px)}
   .shop-options[data-pointer] {animation:shop-refine-in .18s cubic-bezier(.23,1,.32,1)}
   .pd[open][data-pointer] {animation:shop-detail-in .22s cubic-bezier(.23,1,.32,1)}
   dialog.shop-cart[open][data-pointer] {animation:shop-cart-in .24s cubic-bezier(.23,1,.32,1)}
   @keyframes shop-refine-in {from {opacity:.45; transform:translateY(-5px)}}
-  @keyframes shop-detail-in {from {opacity:.9; transform:translateY(4px)}}
-  @keyframes shop-cart-in {from {transform:translateX(18px); opacity:.65}}
+  @keyframes shop-detail-in {from {opacity:.76; transform:translateY(12px) scale(.989)}}
+  @keyframes shop-cart-in {from {transform:translateX(3rem); opacity:.65}}
 }
