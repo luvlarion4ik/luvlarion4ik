@@ -1,3 +1,12 @@
+function formatShopPrice(rub) {
+  const locale = document.documentElement.lang || 'en-GB';
+  const region = window.devlarionRegion;
+  const convert = region?.currency && region.currency !== 'RUB' && Number.isFinite(region.rate) && region.rate > 0;
+  return (convert ? '≈ ' : '') + new Intl.NumberFormat(locale, {
+    style: 'currency', currency: convert ? region.currency : 'RUB', maximumFractionDigits: 0,
+  }).format(rub * (convert ? region.rate : 1));
+}
+
 // Магазин Devlarion: фильтры, поиск, сортировка, корзина с количеством (localStorage), заявка в Telegram.
 (() => {
   const shop = document.querySelector('[data-shop]');
@@ -17,6 +26,8 @@
   const clear = $('[data-shop-clear]'), copy = $('[data-shop-copy]'), draft = $('[data-shop-draft]');
   const saveBtn = $('[data-shop-save]'), status = $('[data-shop-status]');
   const filterState = shop.querySelector('[data-shop-filter-state]');
+  const applied = shop.querySelector('[data-applied]');
+  const searchAll = none.querySelector('[data-search-all]');
   const resultCount = shop.querySelector('[data-shop-results]');
   const search = shop.querySelector('[data-search]'), sort = shop.querySelector('[data-sort]');
   const clearSearch = shop.querySelector('[data-clear-search]');
@@ -35,14 +46,6 @@
     new ResizeObserver(() => shop.style.setProperty('--shop-offset', header.offsetHeight + 'px')).observe(header);
   }
 
-  const locale = document.documentElement.lang || 'en-GB';
-  const fmt = rub => {
-    const region = window.devlarionRegion;
-    const convert = region?.currency && region.currency !== 'RUB' && Number.isFinite(region.rate) && region.rate > 0;
-    return (convert ? '≈ ' : '') + new Intl.NumberFormat(locale, {
-      style: 'currency', currency: convert ? region.currency : 'RUB', maximumFractionDigits: 0,
-    }).format(rub * (convert ? region.rate : 1));
-  };
   const priceOnRequest = () => window.devlarionRegion?.code === 'other';
   const normalize = text => text.normalize('NFKC').toLowerCase().replaceAll('ё', 'е')
     .replace(/э?нвиди[ая]/g, 'nvidia').replace(/эпп?л/g, 'apple')
@@ -200,7 +203,7 @@
       el.querySelector('[data-inc]').disabled = q >= 99;
       if (activeCard !== el) continue;
       if (q > 0 && active.matches('[data-add]')) el.querySelector('[data-inc]').focus({ preventScroll: true });
-      if (!q && active.closest('[data-qty]')) el.querySelector('[data-add]').focus({ preventScroll: true });
+      if (!q && active.closest('[data-qty]')) el.querySelector('.shop-choose, [data-add]').focus({ preventScroll: true });
       if (q >= 99 && active.matches('[data-inc]')) el.querySelector('[data-dec]').focus({ preventScroll: true });
     }
     const ids = Object.keys(state);
@@ -213,7 +216,7 @@
       li.dataset.line = id;
       const name = document.createElement('strong'); name.textContent = it.title;
       const price = document.createElement('small');
-      price.textContent = rub && !requestOnly ? t.from + ' ' + fmt(rub * q) + unitText(it.unit) + (q > 1 ? ' · ' + q + ' × ' + fmt(rub) : '') : t.request;
+      price.textContent = rub && !requestOnly ? t.from + ' ' + formatShopPrice(rub * q) + unitText(it.unit) + (q > 1 ? ' · ' + q + ' × ' + formatShopPrice(rub) : '') : t.request;
       const ctrl = document.createElement('div'); ctrl.className = 'shop-line-qty';
       const mk = (txt, label, fn, disabled = false) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.dataset.qtyAction = txt; b.disabled = disabled; b.setAttribute('aria-label', label + ': ' + it.title); b.addEventListener('click', fn); return b; };
       const out = document.createElement('output'); out.textContent = q;
@@ -233,7 +236,7 @@
     const sums = { once: 0, month: 0, hour: 0 };
     let request = false;
     for (const id of ids) { const it = info(id), rub = it.rub; if (!rub || requestOnly) { request = true; continue; } sums[it.unit === 'hour' ? 'hour' : it.unit === 'month' ? 'month' : 'once'] += rub * state[id]; }
-    total.replaceChildren(...[[t.total, sums.once, ''], [t.monthly, sums.month, ' ' + t.month], [t.hourly, sums.hour, ' ' + t.hour]].filter(([, v]) => v).map(([label, v, u]) => { const p = document.createElement('p'); p.innerHTML = '<span></span><b></b>'; p.firstChild.textContent = label; p.lastChild.textContent = fmt(v) + u; return p; }));
+    total.replaceChildren(...[[t.total, sums.once, ''], [t.monthly, sums.month, ' ' + t.month], [t.hourly, sums.hour, ' ' + t.hour]].filter(([, v]) => v).map(([label, v, u]) => { const p = document.createElement('p'); p.innerHTML = '<span></span><b></b>'; p.firstChild.textContent = label; p.lastChild.textContent = formatShopPrice(v) + u; return p; }));
     if (request) { const p = document.createElement('p'); p.className = 'shop-total-note'; p.textContent = t.onRequest; total.append(p); }
     const telegram = new URL(tg);
     telegram.searchParams.set('text', draftText());
@@ -299,7 +302,7 @@
     }
     row.setAttribute('data-region-price-row', '');
     span.dataset.regionPrice = rub;
-    span.textContent = fmt(rub);
+    span.textContent = formatShopPrice(rub);
   }
 
   function select(el, k, refresh = true) {
@@ -326,13 +329,14 @@
   function apply() {
     const terms = normalize(search.value).split(' ').filter(Boolean);
     const activeElement = document.activeElement;
-    let shown = 0;
+    let shown = 0, matches = 0;
     for (const el of items) {
       const group = el.closest('[data-grid]').dataset.grid;
       let okCat = filter === 'all' || el.dataset.cat === filter || group === filter;
       if (filter === 'hw') okCat = el.dataset.cat.startsWith('hw-') && el.dataset.cat !== 'hw-rent';
       if (filter === 'order') okCat = group === 'svc-order';
       const okText = terms.every(term => searchIndex.get(el).includes(term));
+      if (okText) matches++;
       const okPrice = !priceFilter?.value || el.dataset.pricing.split(' ').includes(priceFilter.value);
       const okDisplay = !displayFilter.value || el.dataset.touch === displayFilter.value;
       el.hidden = !(okCat && okText && okPrice && okDisplay);
@@ -358,7 +362,11 @@
       activeElement.focus({ preventScroll: true });
     }
     none.hidden = shown > 0;
-    none.querySelector('p').textContent = shown ? '' : t.none;
+    const wider = !shown && terms.length > 0 && matches > 0;
+    searchAll.hidden = !wider;
+    searchAll.querySelector('b').textContent = wider ? matches : '';
+    none.querySelector('[data-reset-filters]').hidden = wider;
+    none.querySelector('p').textContent = shown || wider ? '' : t.none;
     const family = directory.querySelector('[aria-pressed=true]');
     shop.querySelector('.shop-section-head').hidden = Boolean(family);
     clearSearch.hidden = !search.value;
@@ -366,8 +374,22 @@
     const refined = sort.value !== 'default' || priceFilter.value || displayFilter.value;
     refine.toggleAttribute('data-selected', refined);
     const active = filter !== 'all' || search.value || refined;
-    filterState.hidden = !active || !shown;
+    filterState.hidden = !active || (!shown && !wider);
     resultCount.textContent = filterState.hidden ? '' : t.found + ': ' + shown;
+    const values = {
+      category: family?.firstChild.textContent,
+      sort: sort.value !== 'default' && sort.selectedOptions[0].textContent,
+      display: displayFilter.value && displayFilter.selectedOptions[0].textContent,
+      price: priceFilter.value && priceFilter.selectedOptions[0].textContent,
+    };
+    applied.hidden = !family && !refined;
+    for (const button of applied.children) {
+      const value = values[button.dataset.clearFilter];
+      button.hidden = !value;
+      if (!value || button.textContent === value) continue;
+      button.textContent = value;
+      button.setAttribute('aria-label', t.remove + ': ' + value);
+    }
     try {
       sessionStorage.setItem(browseKey, JSON.stringify({
         filter, search: search.value, sort: sort.value, price: priceFilter?.value, display: displayFilter.value,
@@ -402,7 +424,8 @@
     }
   }
   for (const [button, panel] of panels) {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', event => {
+      panel.toggleAttribute('data-pointer', event.detail > 0);
       button.focus({ preventScroll: true });
       showPanel(panel.hidden ? panel : null);
     });
@@ -442,8 +465,8 @@
     } catch {}
   }
 
-  function resetBrowse() {
-    search.value = '';
+  function resetBrowse(keepSearch = false) {
+    if (!keepSearch) search.value = '';
     sort.value = 'default';
     if (priceFilter) priceFilter.value = '';
     setFilter('all');
@@ -453,7 +476,7 @@
 
   shop.addEventListener('click', event => {
     const item = event.target.closest('.shop-item');
-    if (event.target.closest('[data-add]')) change(keyOf(item), 1, event.target.closest('[data-add]'));
+    if (event.target.closest('[data-add]')) change(keyOf(item), 1, event.detail ? event.target.closest('[data-add]') : null);
     else if (event.target.closest('[data-inc]')) change(keyOf(item), 1);
     else if (event.target.closest('[data-dec]')) change(keyOf(item), -1);
     const opt = event.target.closest('[data-opt]');
@@ -480,6 +503,20 @@
       if (directory.contains(f)) categoryButton.focus({ preventScroll: true });
       browse();
     }
+    const remove = event.target.closest('[data-clear-filter]');
+    if (remove) {
+      const key = remove.dataset.clearFilter;
+      if (key === 'category') setFilter('all');
+      else if (key === 'sort') sort.value = 'default';
+      else if (key === 'display') displayFilter.value = '';
+      else priceFilter.value = '';
+      browse();
+      (key === 'category' ? categoryButton : refine).focus({ preventScroll: true });
+    }
+    if (event.target.closest('[data-search-all]')) {
+      resetBrowse(true);
+      categories.querySelector('[data-filter=all]').focus({ preventScroll: true });
+    }
     if (event.target.closest('[data-reset-filters], [data-reset-catalog]')) {
       resetBrowse();
       search.focus();
@@ -500,25 +537,33 @@
   });
 
   let returnTo = fab;
-  function openBasket(opener) {
+  function openBasket(opener, pointer) {
     if (cart.open) return;
     returnTo = opener;
+    cart.toggleAttribute('data-pointer', pointer);
     cart.showModal();
     fab.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('shop-locked');
   }
-  fab.addEventListener('click', () => openBasket(fab));
-  shop.addEventListener('shop:openbasket', event => openBasket(event.detail));
+  fab.addEventListener('click', event => openBasket(fab, event.detail > 0));
+  shop.addEventListener('shop:openbasket', event => openBasket(event.detail.opener, event.detail.pointer));
   cart.addEventListener('close', () => {
     fab.setAttribute('aria-expanded', 'false');
     document.documentElement.classList.remove('shop-locked');
-    const target = returnTo?.getClientRects().length ? returnTo : fab;
+    restoreFocus(returnTo);
+    returnTo = fab;
+  });
+  function restoreFocus(opener) {
+    const target = opener?.getClientRects().length ? opener : opener?.closest('.shop-item')?.querySelector('.shop-open') || fab;
     target.focus({ preventScroll: true });
     const bounds = target.getBoundingClientRect();
-    if (bounds.top < (header?.offsetHeight || 0) || bounds.bottom > innerHeight) {
+    const top = target === fab ? header.offsetHeight : toolbar.getBoundingClientRect().bottom;
+    if (bounds.top < top || bounds.bottom > innerHeight) {
       target.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
-    returnTo = fab;
+  }
+  shop.addEventListener('shop:return', event => {
+    restoreFocus(event.detail);
   });
   cart.addEventListener('click', event => {
     if (event.target !== cart) return;
@@ -680,9 +725,12 @@
     $('[data-u]').textContent = users;
     $('[data-mem]').textContent = gb(r.total);
     const sum = r.total || 1;
-    box.querySelector('[data-bar="w"]').style.flexBasis = (r.w / sum * 100) + '%';
-    box.querySelector('[data-bar="k"]').style.flexBasis = (r.k / sum * 100) + '%';
-    box.querySelector('[data-bar="o"]').style.flexBasis = (r.o / sum * 100) + '%';
+    let offset = 0;
+    for (const bar of box.querySelectorAll('[data-bar]')) {
+      const fraction = r[bar.dataset.bar] / sum;
+      bar.style.transform = `translateX(${offset * 100}%) scaleX(${fraction})`;
+      offset += fraction;
+    }
     const bytes = text(q === 1 ? '{n} байт' : '{n} байта', q === 1 ? '{n} byte' : '{n} bytes', { n: q.toLocaleString(locale) });
     $('[data-why]').textContent = text(
       'Веса: {weights} ({parameters} млрд × {bytes}) · кэш контекста: {cache} · запас: {margin}',
@@ -713,8 +761,9 @@
         ? [text('Вариант', 'Option'), text('Память', 'Memory'), text('Количество', 'Units needed'), text('Стоимость', 'Cost')]
         : [o.name, text('{memory} на устройство', '{memory} each', { memory: gb(o.mem) }),
            o.ok ? text('{units} шт.', o.units === 1 ? '{units} unit' : '{units} units', { units: f(o.units) }) : text('Нужен кластер', 'Cluster required'),
-           o.ok ? (o.kind === 'rent' ? text('от {amount} ₽/мес.', 'from {amount} RUB/month', { amount: f(o.cost) })
-             : text('от {amount} ₽', 'from {amount} ₽', { amount: f(o.cost) })) : '—'];
+           !o.ok ? '—' : window.devlarionRegion?.code === 'other' ? text('По запросу', 'On request')
+             : o.kind === 'rent' ? text('от {amount}/мес.', 'from {amount}/month', { amount: formatShopPrice(o.cost) })
+               : text('от {amount}', 'from {amount}', { amount: formatShopPrice(o.cost) })];
       cells.forEach((c, i) => {
         const cell = document.createElement('span');
         cell.setAttribute('role', o.head ? 'columnheader' : i ? 'cell' : 'rowheader');
@@ -740,24 +789,21 @@
     if (contact) {
       const url = new URL(contact.href);
       const model = form.m.selectedOptions[0].textContent, quant = form.q.selectedOptions[0].textContent.split(' — ')[0];
-      const text = (ru ? 'Здравствуйте! Хочу обсудить подбор оборудования для ' : 'Hello! I’d like advice on hardware for ') + model + ', ' + quant + ', ' + users + (ru ? ' польз., ~' : ' users, ~') + gb(r.total) + '.';
-      url.searchParams.set('text', text);
+      const message = text(
+        'Здравствуйте! Хочу обсудить подбор оборудования для {model}, {quant}. Пользователей одновременно — {users}. Оценка памяти — {memory}.',
+        'Hello! I’d like advice on hardware for {model}, {quant}. Concurrent users: {users}. Estimated memory: {memory}.',
+        { model, quant, users, memory: gb(r.total) },
+      );
+      url.searchParams.set('text', message);
       $('[data-calc-link]').href = url.href;
     }
   }
-  form.addEventListener('input', calc);
-  form.addEventListener('change', calc);
+  form.addEventListener('input', event => {
+    box.classList.toggle('animate-bars', event.target.tagName === 'SELECT' && !event.target.matches(':focus-visible'));
+    calc();
+  });
+  document.addEventListener('devlarion:regionchange', calc);
   calc();
-})();
-
-// Кинематографичный блок: панели текста выезжают слева и справа поверх видео.
-(() => {
-  const panels = document.querySelectorAll('.cine-panel');
-  if (!panels.length || !('IntersectionObserver' in window)) { panels.forEach(p => p.classList.add('is-in')); return; }
-  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('is-in', e.isIntersecting)), { rootMargin: '-15% 0px -15% 0px' });
-  panels.forEach(p => io.observe(p));
-  const video = document.querySelector('.cine video');
-  if (video && matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); }
 })();
 
 // Кадры «Вычислений» подстраиваются под выбранную тему сайта.
@@ -822,8 +868,7 @@
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('close', () => {
       if (!document.querySelector('dialog[open]')) {
-        const back = trigger?.getClientRects().length ? trigger : trigger?.closest('.shop-item')?.querySelector('.shop-open');
-        back?.focus({ preventScroll: true });
+        shop.dispatchEvent(new CustomEvent('shop:return', { detail: trigger }));
       }
     });
     dlg.querySelector('.pd-prev').onclick = () => show(idx - 1);
@@ -850,13 +895,13 @@
     document.addEventListener('devlarion:regionchange', () => { if (dlg.open) syncConfig(); });
     shop.addEventListener('shop:basketchange', () => { if (dlg.open) syncBasket(); });
   }
-  function show(i) {
+  function show(i, animate = true) {
     if (!items.length) return;
     idx = (i + items.length) % items.length;
     const img = dlg.querySelector('.pd-main img');
     img.src = items[idx][0]; img.alt = current.dataset.title;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && img.animate && !dlg.matches(':has(:focus-visible)')) {
-      img.getAnimations().forEach(animation => animation.cancel());
+    img.getAnimations?.().forEach(animation => animation.cancel());
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches && img.animate && !dlg.matches(':has(:focus-visible)')) {
       img.animate([{opacity:.55, transform:'translateX(5px)'}, {opacity:1, transform:'none'}],
         {duration:180, easing:'cubic-bezier(.23,1,.32,1)'});
     }
@@ -895,7 +940,7 @@
     syncBasket();
   }
 
-  function open(card, opener) {
+  function open(card, opener, pointer) {
     if (!dlg) build();
     current = card;
     trigger = opener.matches('button') ? opener : card.querySelector('[data-open-product]');
@@ -918,10 +963,9 @@
     basket.className = 'ghost';
     basket.dataset.viewBasket = '';
     basket.textContent = labels.basket;
-    basket.onclick = () => {
+    basket.onclick = event => {
       dlg.close();
-      const back = trigger?.getClientRects().length ? trigger : card.querySelector('.shop-open');
-      shop.dispatchEvent(new CustomEvent('shop:openbasket', { detail: back }));
+      shop.dispatchEvent(new CustomEvent('shop:openbasket', { detail: { opener: trigger, pointer: event.detail > 0 } }));
     };
     actions.append(add, basket);
     const m3d = card.querySelector('[data-open3d]');
@@ -954,15 +998,16 @@
     }));
     dlg.querySelectorAll('.pd-nav').forEach(b => { b.hidden = items.length < 2; });
     thumbs.hidden = items.length < 2;
+    dlg.toggleAttribute('data-pointer', pointer);
     dlg.showModal();
     dlg.scrollTop = 0;
-    show(0);
+    show(0, false);
     syncConfig();
   }
   shop.addEventListener('click', e => {
     const t = e.target.closest('[data-open-product], .shop-art');
     if (!t) return;
     const card = t.closest('.shop-item');
-    if (card?.dataset.gallery) open(card, t);
+    if (card?.dataset.gallery) open(card, t, e.detail > 0);
   });
 })();

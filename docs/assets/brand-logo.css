@@ -36,5 +36,5 @@ header .wordmark {
 }
 
 @media (max-width: 480px) {
-  header .wordmark { --logo-height: 25px; }
+  header .wordmark { --logo-height: clamp(20px, 20vw - 44px, 25px); }
 }

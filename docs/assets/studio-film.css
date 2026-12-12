@@ -24,7 +24,13 @@
   cursor:pointer;
 }
 .studio-film .film-toggle {right:1rem}
-[data-studio-film] button:hover {background:#12161b}
+@media (hover:hover) and (pointer:fine) {
+  [data-studio-film] button:hover {background:#12161b}
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-studio-film] button {transition:transform .16s cubic-bezier(.23,1,.32,1), background-color .16s}
+  [data-studio-film] button:active {transform:scale(.92)}
+}
 [data-studio-film] button:focus-visible {outline:2px solid white;outline-offset:3px}
 [data-studio-film] button svg {width:1.2rem;height:1.2rem}
 [data-studio-film] button[hidden],

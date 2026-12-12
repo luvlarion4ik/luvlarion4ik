@@ -1,6 +1,7 @@
 // Enterprise: корпоративный ИИ в российском контуре, железо, отраслевые страницы и магазин услуг.
 // Правила: не обещаем «сертификат соответствия 152-ФЗ», смоделированные кейсы помечаем,
 // цены железа — по запросу (поставка под заказ через партнёров).
+import { renderStudioFilm } from './studio-film.mjs';
 import { esc } from './site.mjs';
 import { renderGrowthMapServiceButton } from './growth-map.mjs';
 import { packageStartingPrice, startingPrice } from './pricing.mjs';
@@ -517,17 +518,15 @@ function rack3d(lang) {
 function capacityHero(lang, p, ctx) {
   const c = p[lang];
   const compute = p.route === 'compute/';
-  const photo = compute ? 'nvidia-dgx-spark-desk.jpg' : 'nvidia-gb200-nvl72.jpg';
-  const subject = compute ? 'NVIDIA DGX Spark' : 'NVIDIA GB200 NVL72';
-  const imageDescription = compute
-    ? pick(lang, 'Компьютер DGX Spark рядом с ноутбуком', 'A DGX Spark next to a laptop')
-    : pick(lang, 'Стойка NVIDIA GB200 NVL72', 'An NVIDIA GB200 NVL72 rack');
   const primary = compute ? ['#memory-calculator', pick(lang, 'Рассчитать видеопамять', 'Estimate GPU memory')] : ['#hardware-catalogue', pick(lang, 'К моделям и ценам', 'Browse models and prices')];
   const secondary = compute ? ['#buy-or-rent', pick(lang, 'Сравнить покупку и аренду', 'Compare buying and renting')] : [ctx.home + 'compute/#memory-calculator', pick(lang, 'Рассчитать видеопамять', 'Estimate GPU memory')];
   return `<section class="capacity-hero" aria-labelledby="capacity-title"><div class="wrap capacity-hero-grid">
     <div class="capacity-hero-copy"><p class="capacity-kicker">${esc(c.eyebrow)}</p><h1 id="capacity-title">${esc(c.title)}</h1><p class="capacity-deck">${esc(c.description)}</p>
     <div class="actions"><a class="button" href="${primary[0]}">${primary[1]} <span aria-hidden="true">↓</span></a><a class="ghost" href="${secondary[0]}">${secondary[1]}</a></div></div>
-    <figure><img src="${ctx.asset}photos/${photo}" width="1600" height="900" alt="${imageDescription}" fetchpriority="high"><figcaption><strong>${subject}</strong><span>${pick(lang, 'Фото NVIDIA', 'Photo by NVIDIA')}</span></figcaption></figure>
+    ${compute ? renderStudioFilm(lang, p.route, ctx.asset) : `<figure>
+      <img src="${ctx.asset}photos/nvidia-gb200-nvl72.jpg" width="1600" height="900" alt="${pick(lang, 'Стойка NVIDIA GB200 NVL72', 'An NVIDIA GB200 NVL72 rack')}" fetchpriority="high">
+      <figcaption><strong>NVIDIA GB200 NVL72</strong><span>${pick(lang, 'Фото NVIDIA', 'Photo by NVIDIA')}</span></figcaption>
+    </figure>`}
   </div></section>`;
 }
 
@@ -593,9 +592,6 @@ function computeViewer(lang, ctx) {
         ${models.map(([id, name, , sku]) => `<div class="actions" data-model-link="${id}"><a class="capacity-link" href="${ctx.home}shop/#${sku}">${esc(name)} ${pick(lang, 'в магазине', 'in the shop')} <span aria-hidden="true">↗</span></a><button class="ghost" type="button" data-open3d="${id}" data-title="${esc(name)}">${pick(lang, 'Схема в 3D', '3D schematic')}</button></div>`).join('')}
       </div>
     </div>
-    <details class="capacity-other capacity-film"><summary>${pick(lang, 'Посмотреть схематичный видеообзор', 'Watch the illustrated overview')}</summary>
-      <video controls playsinline preload="none" poster="${ctx.asset}${shopModelPath('dgx-spark')}"><source src="${ctx.asset}video/compute-loop-sm.mp4" media="(max-width: 860px)" type="video/mp4"><source src="${ctx.asset}video/compute-loop.mp4" type="video/mp4"></video>
-    </details>
   </section>`;
 }
 
@@ -745,7 +741,12 @@ function serviceTree(lang, ctx) {
   const i = lang === 'ru' ? 0 : 1;
   const meta = serviceMetadata(lang, ctx.pricing);
   return `<div class="svc" data-svc>
-    <label class="shop-search svc-search" hidden><span class="sr-only">${pick(lang, 'Поиск по услугам', 'Search services')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-svc-search placeholder="${pick(lang, 'Бот, сайт, SEO, оборудование', 'Bot, website, SEO, equipment')}"></label>
+    <div class="shop-search svc-search" hidden><label><span class="sr-only">${pick(lang, 'Поиск по услугам', 'Search services')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-svc-search placeholder="${pick(lang, 'Бот, сайт, SEO, оборудование', 'Bot, website, SEO, equipment')}"></label>
+      <span class="svc-search-tools">
+        <span role="status" aria-atomic="true" data-svc-results hidden><span class="sr-only">${pick(lang, 'Найдено', 'Results')} </span><b></b></span>
+        <button type="button" aria-label="${pick(lang, 'Очистить поиск', 'Clear search')}" data-svc-clear hidden>×</button>
+      </span>
+    </div>
 
     <ul class="svc-tree">${TREE.map(([id, name, sub, leaves]) => `<li class="svc-branch" id="svc-${id}"><details><summary><span class="svc-num" aria-hidden="true">›</span><span class="svc-name">${esc(name[i])}</span><small>${esc(sub[i])}</small><em>${leaves.length}</em></summary>
       <ul class="svc-leaves">${leaves.map(([route, t, d]) => `<li><a href="${ctx.home}${route}"><strong>${esc(t[i])}</strong><span>${esc(d[i])}</span>${meta[route] ? `<em class="svc-meta" data-region-price-row>${meta[route]}</em>` : ''}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>

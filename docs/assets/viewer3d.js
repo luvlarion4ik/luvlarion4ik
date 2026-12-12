@@ -25,12 +25,19 @@
   for (const box of document.querySelectorAll('[data-model3d]')) {
     const preview = box.hasAttribute('data-model-preview-only');
     if (!preview) io ? io.observe(box) : mount(box, box.dataset.model3d);
-    box.parentElement.querySelectorAll('[data-model-pick]').forEach(btn => btn.addEventListener('click', () => {
+    box.parentElement.querySelectorAll('[data-model-pick]').forEach(btn => btn.addEventListener('click', event => {
+      if (btn.dataset.modelPick === box.dataset.model3d) return;
       box.parentElement.querySelectorAll('[data-model-pick]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       box.dataset.model3d = btn.dataset.modelPick;
       const cap = box.parentElement.querySelector('[data-model-caption]');
       if (cap) cap.textContent = btn.dataset.caption || '';
       if (!preview) mount(box, btn.dataset.modelPick);
+      else if (event.detail && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const image = box.querySelector(`[data-model-preview="${btn.dataset.modelPick}"]`);
+        image?.getAnimations().forEach(animation => animation.cancel());
+        image?.animate([{ opacity: .48, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 210, easing: 'cubic-bezier(.23,1,.32,1)' });
+      }
     }));
   }
 

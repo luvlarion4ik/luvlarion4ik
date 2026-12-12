@@ -3842,8 +3842,6 @@
   "{units} unit": "{units} appareil",
   "{units} units": "{units} appareils",
   "Cluster required": "Cluster nécessaire",
-  "from {amount} RUB/month": "à partir de {amount} RUB/mois",
-  "from {amount} ₽": "à partir de {amount} ₽",
   "A page with a quote and an enquiry form that works without a call.": "Une page avec devis et formulaire de demande qui fonctionne sans appel.",
   "Assistant": "Assistant",
   "Friday evening?": "Vendredi soir ?",
@@ -4099,5 +4097,9 @@
   "Development": "Vos projets",
   "for business": "numériques",
   "We build websites, bots and apps with payments, CRM integration and AI assistants.": "Nous créons des sites, des bots et des applications avec paiement, CRM et assistants IA.",
-  "Orient Logic on desktop and mobile": "Orient Logic sur ordinateur et mobile"
+  "Orient Logic on desktop and mobile": "Orient Logic sur ordinateur et mobile",
+  "Search the full catalogue": "Chercher dans tout le catalogue",
+  "Hardware video overview": "Aperçu vidéo du matériel",
+  "from {amount}/month": "à partir de {amount}/mois",
+  "Hello! I’d like advice on hardware for {model}, {quant}. Concurrent users: {users}. Estimated memory: {memory}.": "Bonjour, je souhaite un conseil sur le matériel pour {model}, {quant}. Utilisateurs simultanés : {users}. Mémoire estimée : {memory}."
 }

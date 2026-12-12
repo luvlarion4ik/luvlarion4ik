@@ -15,6 +15,15 @@ async function exercise(browser, width, height, reducedMotion) {
     return new URL(req.url()).origin === base.origin && ['GET', 'HEAD'].includes(req.method())
       ? route.continue() : route.abort();
   });
+  // Observe the actual autoplay request without initiating playback from the test.
+  if (engine === 'webkit') await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const result = play.call(this);
+      if (this.matches('.shop-film')) result.catch(error => { this.dataset.playError = error.name; });
+      return result;
+    };
+  });
   const first = selector => page.locator(selector).first();
   const click = selector => first(selector).click();
   const count = n => page.waitForFunction(value =>
@@ -25,7 +34,17 @@ async function exercise(browser, width, height, reducedMotion) {
     const video = first('.shop-film');
     if (reducedMotion === 'reduce') {
       assert.equal(await video.getAttribute('src'), null);
-    } else if (await first('.shop-play').isVisible()) {
+    } else if (await video.evaluate(el => Boolean(el.canPlayType('video/mp4; codecs="avc1.42E01E"')))) {
+      await first('.shop-play').waitFor();
+      if (engine === 'webkit') {
+        await page.waitForFunction(() => document.querySelector('.shop-play[aria-pressed=true], .shop-film[data-play-error]'));
+        const error = await video.getAttribute('data-play-error');
+        if (error) {
+          assert.equal(error, 'NotAllowedError');
+          assert.equal(await first('.shop-play').getAttribute('aria-pressed'), 'false');
+          await click('.shop-play');
+        }
+      }
       await page.locator('.shop-play[aria-pressed=true]').waitFor();
       await click('.shop-play');
       await page.locator('.shop-play[aria-pressed=false]').waitFor();
@@ -35,7 +54,9 @@ async function exercise(browser, width, height, reducedMotion) {
     const catalogueGroups = await page.locator('[data-grid]').evaluateAll(grids =>
       grids.map(grid => [grid.dataset.grid, grid.children.length]));
     assert.equal(catalogueGroups.length, 14);
-    await click('[data-categories]');
+    assert.equal(await page.locator('.shop-item').count(), 52);
+    await first('[data-categories]').press('Enter');
+    assert.equal(await first('#shop-categories').evaluate(el => getComputedStyle(el).animationName), 'none');
     for (const [id, size] of catalogueGroups) {
       assert.equal(await first(`#shop-categories [data-filter="${id}"] small`).innerText(), String(size));
     }
@@ -58,35 +79,52 @@ async function exercise(browser, width, height, reducedMotion) {
     assert(await first('[data-display-filter]').evaluate(select => document.activeElement === select));
     await first('[data-display-filter]').selectOption('yes');
     assert.equal(await page.locator('.shop-item:visible').count(), 1);
-    await first('[data-display-filter]').selectOption('');
     await page.keyboard.press('Escape');
+    await click('[data-clear-filter="display"]');
+    assert.equal(await first('[data-display-filter]').inputValue(), '');
+    assert.equal(await page.locator('.shop-item:visible').count(), 5);
     await query.fill('эппл макбук');
     assert.equal(await page.locator('.shop-item:visible').count(), 3);
     await click('[data-clear-search]');
     assert.equal(await query.inputValue(), '');
     assert.equal(await page.locator('.shop-item:visible').count(), 5);
-    await click('[data-filter=all]');
     await query.fill('нвидиа ртх5090');
+    const wider = Number(await first('[data-search-all] b').innerText());
+    await first('[data-search-all]').press('Enter');
+    assert.equal(await page.locator('.shop-item:visible').count(), wider);
+    assert.equal(await query.inputValue(), 'нвидиа ртх5090');
+    assert.equal(await first('[data-filter=all]').getAttribute('aria-pressed'), 'true');
     assert(await first('#rtx5090-ws').isVisible());
     await query.fill('мак мини');
-    await click('#mac-mini [data-open-product]');
+    await click('#mac-mini .shop-choose');
     const add = await first('[data-pd-add]').boundingBox();
     assert(add.y > 0 && add.y + add.height <= height);
     await click('.pd [data-chip="M6"]');
     await click('.pd [data-pick-cfg]:visible');
     await click('[data-pd-add]');
     await count(1);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement.matches('#mac-mini .shop-open'));
+    await first('#mac-mini .shop-open').press('Enter');
+    assert.equal(await first('.pd').evaluate(el => getComputedStyle(el).animationName), 'none');
     await click('[data-view-basket]');
     assert.match(await first('[data-shop-list]').innerText(), /M6/);
     await click('[data-qty-action="+"]');
     await count(2);
+    assert.equal(await first('li[data-line]').evaluate(el => getComputedStyle(el).animationName), 'none');
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.activeElement.closest('#mac-mini'));
+    await page.waitForFunction(() => {
+      const target = document.activeElement;
+      const rect = target.getBoundingClientRect();
+      return target.closest('#mac-mini') && rect.top >= document.querySelector('.shop-toolbar').getBoundingClientRect().bottom - 1
+        && rect.bottom <= innerHeight;
+    });
     await page.reload();
     await count(2);
     assert.equal(await first('[data-search]').inputValue(), 'мак мини');
     await first('[data-search]').fill('zzz-no-such-product-123');
     await first('[data-none]').waitFor();
+    assert(await first('[data-search-all]').isHidden());
     await click('[data-reset-filters]');
     await click('[data-filter=svc]');
     await click('.shop-row:visible [data-add]');

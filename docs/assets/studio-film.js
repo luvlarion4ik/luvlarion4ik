@@ -1,4 +1,4 @@
-// Load a silent loop only while it can be seen. The poster works without JS.
+// Load each silent loop only when the viewer reaches it. Keep the poster without JS.
 for (const stage of document.querySelectorAll('[data-studio-film]')) {
   const film = stage.querySelector('video');
   const control = stage.querySelector('button');
@@ -8,15 +8,23 @@ for (const stage of document.querySelectorAll('[data-studio-film]')) {
   const data = matchMedia('(prefers-reduced-data: reduce)');
   const connection = navigator.connection;
   let visible = false;
-  let preference = stage.hasAttribute('data-manual-play') ? false : undefined;
+  let preference;
   film.muted = true;
   control.hidden = false;
 
   function sync() {
     const enabled = preference ?? !(motion.matches || data.matches || connection?.saveData);
-    if (!enabled || !visible || document.hidden) return film.pause();
-    if (!film.hasAttribute('src')) film.src = film.dataset.src;
-    film.play().catch(() => {
+    if (!enabled || !visible || document.hidden || document.querySelector('dialog:modal')) {
+      film.pause();
+      return;
+    }
+    if (!film.hasAttribute('src')) {
+      const compact = film.dataset.compactSrc && matchMedia('(max-width: 860px)').matches;
+      film.src = compact ? film.dataset.compactSrc : film.dataset.src;
+    }
+    if (!film.paused) return;
+    film.play().catch(error => {
+      if (error.name === 'NotAllowedError') preference = false;
       if (film.paused) control.setAttribute('aria-pressed', 'false');
     });
   }
@@ -28,10 +36,12 @@ for (const stage of document.querySelectorAll('[data-studio-film]')) {
   film.addEventListener('playing', () => control.setAttribute('aria-pressed', 'true'));
   film.addEventListener('pause', () => control.setAttribute('aria-pressed', 'false'));
   film.addEventListener('error', () => {
-    control.hidden = true;
+    // Restore the poster and allow an explicit retry after a transient failure.
+    preference = false;
+    control.setAttribute('aria-pressed', 'false');
     film.removeAttribute('src');
     film.load();
-  }, { once: true });
+  });
   for (const setting of [motion, data, connection]) {
     setting?.addEventListener('change', () => {
       if (preference) preference = undefined;
@@ -39,8 +49,13 @@ for (const stage of document.querySelectorAll('[data-studio-film]')) {
     });
   }
   document.addEventListener('visibilitychange', sync);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  document.addEventListener('toggle', event => {
+    if (event.target instanceof HTMLDialogElement) sync();
+  }, true);
+  document.addEventListener('close', sync, true);
+  new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
     sync();
-  }).observe(film);
+  }, { threshold: [0, .01] }).observe(film);
 }

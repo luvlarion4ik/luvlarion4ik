@@ -499,11 +499,18 @@ export function renderShop(lang, ctx) {
     </div>
       <div class="shop-filter-state" data-shop-filter-state hidden>
         <p data-shop-results role="status"></p>
+        <div class="shop-applied" data-applied hidden>
+          ${['category', 'sort', 'display', 'price'].map(key => `<button type="button" data-clear-filter="${key}" hidden></button>`).join('')}
+        </div>
         <button class="ghost" type="button" data-reset-catalog>${pick(lang, 'Сбросить фильтры', 'Reset filters')}</button>
       </div>
     <section class="shop-section" data-section="hw" aria-label="${pick(lang, 'Оборудование', 'Hardware')}">${hwGroups}</section>
     <section class="shop-section" data-section="svc"><div class="shop-section-head"><h2>${pick(lang, 'Разработка и сопровождение', 'Development and support')}</h2></div>${svcGroups}</section>
-    <div class="shop-none" data-none hidden><p role="status"></p><button class="ghost" type="button" data-reset-filters>${pick(lang, 'Сбросить фильтры', 'Reset filters')}</button></div>
+    <div class="shop-none" data-none hidden>
+      <p role="status"></p>
+      <button class="ghost" type="button" data-search-all hidden>${pick(lang, 'Искать во всём каталоге', 'Search the full catalogue')} <b></b></button>
+      <button class="ghost" type="button" data-reset-filters>${pick(lang, 'Сбросить фильтры', 'Reset filters')}</button>
+    </div>
   </section>
   ${renderWhyPrice(lang)}
   <dialog class="shop-cart" id="shop-cart" aria-labelledby="shop-cart-heading">

@@ -64,7 +64,7 @@
 }
 .shop .shop-basket-row {position:static; margin:0; padding:0}
 .shop .shop-filters {position:relative; gap:clamp(.65rem,1.55vw,1.6rem); min-width:0; flex-wrap:nowrap; overflow-x:auto}
-.shop .shop-filters button {min-height:44px; font-size:.98rem}
+.shop .shop-filters button {min-height:44px; font-size:.98rem; transition:none}
 .shop .shop-filters button:focus-visible {outline-offset:-3px!important}
 .shop .shop-categories {
   display:flex;
@@ -172,6 +172,23 @@
 .shop .shop-filter-state:not([hidden]) {margin-top:-1.55rem; margin-bottom:1.25rem}
 .shop .shop-filter-state button {padding:.25rem .75rem; background:transparent; border:none}
 .shop .shop-filter-state button:hover {text-decoration:underline}
+.shop-applied {display:flex; flex-wrap:wrap; gap:.3rem; flex:1 1 16rem}
+.shop .shop-applied button {
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  padding:.4rem .8rem;
+  background:var(--surface);
+  color:var(--ink);
+  border-radius:1.5rem;
+  font-weight:500;
+  text-align:start;
+  line-height:1.25;
+}
+.shop-applied button::after {content:"×"; font-size:1.2rem; color:var(--sub)}
+.shop .shop-none:has([data-search-all]:not([hidden])) {padding:0; border:none; text-align:start}
+.shop .shop-none [data-search-all] {margin:0; line-height:1.35; white-space:normal}
+.shop-none [data-search-all] b {border-radius:1rem; padding:.1em .55em; background:var(--surface); color:var(--accent); font-size:.9em}
 .shop-section .shop-group-head {margin:0 0 1rem; padding:0; border:0}
 .shop-section .shop-group-head h3 {font-size:clamp(1.35rem,2vw,1.8rem); line-height:1.2}
 .shop .shop-group {margin-bottom:3rem}
@@ -266,7 +283,8 @@ dialog.pd:not(#commands) {padding:0}
 .shop-cart .shop-list {min-height:min(28dvh,12rem)}
 dialog.shop-cart[open] {height:100dvh; max-height:100dvh; overflow:auto; overscroll-behavior:contain}
 .shop-cart .shop-line-qty button {min-width:44px}
-.shop-cart .shop-list li {border-radius:.7rem; overflow-wrap:anywhere}
+.shop-cart .shop-list li {border-radius:.7rem; overflow-wrap:anywhere; animation:none}
+dialog.shop-cart[open], .pd[open] {animation:none}
 .shop-cart .shop-total p {flex-wrap:wrap; gap:.25rem 1rem}
 .shop-cart .shop-save-status:empty {display:none}
 .shop-cart .shop-save, .shop-cart .shop-clear, .shop-cart .shop-line-qty button {min-height:44px}
@@ -320,6 +338,9 @@ dialog.shop-cart[open] {height:100dvh; max-height:100dvh; overflow:auto; overscr
   }
   .shop .shop-refine[data-selected] {box-shadow:inset 0 0 0 1px var(--accent)}
   .shop .shop-options {padding:.85rem}
+  .shop .shop-filter-state:not([hidden]) {gap:.2rem .4rem; margin-top:-1.1rem; margin-bottom:1rem}
+  .shop-applied {order:1; flex-basis:100%; font-size:.84rem}
+  .shop .shop-filter-state [data-reset-catalog] {padding-inline:.25rem}
   .shop .shop-directory {gap:.6rem; padding:.7rem .45rem; font-size:.875rem}
   .shop-directory button {padding:.4rem .3rem; overflow-wrap:anywhere}
   .shop .shop-categories {padding:0; font-size:.875rem; gap:.18rem}
@@ -360,10 +381,10 @@ dialog.shop-cart[open] {height:100dvh; max-height:100dvh; overflow:auto; overscr
 @media(prefers-reduced-motion:no-preference) {
   .shop-intro a span {transition:transform .2s cubic-bezier(.23,1,.32,1)}
   .shop-intro a:hover span {transform:translate(2px,-2px)}
-  .shop-options {animation:shop-refine-in .18s cubic-bezier(.23,1,.32,1)}
-  .pd[open] {animation:shop-detail-in .22s cubic-bezier(.23,1,.32,1)}
-  dialog.shop-cart[open] {animation:shop-cart-in .24s cubic-bezier(.23,1,.32,1)}
+  .shop-options[data-pointer] {animation:shop-refine-in .18s cubic-bezier(.23,1,.32,1)}
+  .pd[open][data-pointer] {animation:shop-detail-in .22s cubic-bezier(.23,1,.32,1)}
+  dialog.shop-cart[open][data-pointer] {animation:shop-cart-in .24s cubic-bezier(.23,1,.32,1)}
   @keyframes shop-refine-in {from {opacity:.45; transform:translateY(-5px)}}
   @keyframes shop-detail-in {from {opacity:.9; transform:translateY(4px)}}
-  @keyframes shop-cart-in {from {clip-path:inset(0 0 0 20%); opacity:.5} to {clip-path:inset(0)}}
+  @keyframes shop-cart-in {from {transform:translateX(18px); opacity:.65}}
 }

@@ -204,8 +204,8 @@ export function renderQuiz(lang, telegramURL, overrides = {}, portal = {}) {
       <progress data-progress aria-labelledby="quiz-progress" max="3" value="1"></progress>
       <fieldset data-step><legend tabindex="-1" aria-describedby="quiz-progress">${t('Масштаб проекта', 'Project size')}</legend><div class="quiz-options">${tierCards}</div></fieldset>
       <fieldset data-step hidden disabled><legend tabindex="-1" aria-describedby="quiz-progress">${t('Что нужно сделать?', 'What do you need?')}</legend>
-        <div class="quiz-options">${typeCards}</div>
         <p role="status" data-selection-needed hidden>${t('Выберите хотя бы одну услугу.', 'Choose at least one service.')}</p>
+        <div class="quiz-options">${typeCards}</div>
       </fieldset>
       <fieldset data-step hidden disabled><legend tabindex="-1" aria-describedby="quiz-progress">${t('Что ещё учесть?', 'Anything else to include?')}</legend>
         <div class="quiz-options">${optionCards}</div>

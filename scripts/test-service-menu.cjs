@@ -26,7 +26,23 @@ async function run() {
     const input = page.locator('[data-svc-search]');
     await input.fill('GPU');
     assert.deepEqual(await page.locator('.svc-leaves li:visible a').evaluateAll(links => links.map(link => new URL(link.href).pathname.split('/').at(-2)).sort()), ['compute', 'hardware']);
+    assert.equal(await page.locator('[data-svc-results] b').textContent(), '2');
+    await page.locator('[data-svc-clear]').click();
+    assert.equal(await input.inputValue(), '');
+    assert(await input.evaluate(el => document.activeElement === el));
+    await input.fill('xyz-none');
+    assert(await page.locator('[data-svc-none]').isVisible());
+    await input.press('Escape');
+    assert.equal(await input.inputValue(), '');
     if (await page.locator('html').getAttribute('lang') === 'ru') {
+      for (const [query, route] of [['телеграм бот', 'telegram-bot'], ['нейросеть', 'private-ai'], ['видеокарты', 'hardware'], ['сайт разработка', 'website']]) {
+        await input.fill(query);
+        assert(await page.locator(`.svc-leaves a[href$="/${route}/"]`).isVisible(), query);
+      }
+      await input.fill('телеграм бот');
+      await input.press('Enter');
+      await page.waitForURL('**/telegram-bot/');
+      await go('services/');
       await input.fill('Интернет магазин');
       assert(await page.locator('.svc-leaves a[href$="/website/"]').isVisible());
     }
@@ -61,6 +77,13 @@ async function run() {
     await page.locator('#commands a[href$="/shop/"]').click();
     await page.locator('[data-shop]').waitFor();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 320, height: 690 });
+    await page.evaluate(() => document.fonts.ready);
+    assert(await page.locator('header .bar').evaluate(bar => {
+      const logo = bar.querySelector('.wordmark').getBoundingClientRect();
+      const tools = bar.querySelector('.tools').getBoundingClientRect();
+      return logo.right <= tools.left && tools.right <= innerWidth - 10;
+    }), 'Header controls must stay inside the frame');
     assert.deepEqual(errors, []);
     console.log('PASS', engine, 'navigation, search, keyboard, deep link, mobile menu');
   } finally { await browser.close(); }

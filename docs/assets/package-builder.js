@@ -4,7 +4,11 @@
 
   const options = [...form.querySelectorAll('input[name="addons"]')];
   const currencyField = form.querySelector('[data-package-currency]');
-  const heroLink = document.querySelector('[data-goal="hero_package"]');
+  const destination = new URL(form.action);
+  const checkoutLinks = [...document.querySelectorAll(
+    '[data-goal="start_menu"], [data-goal="hero_package"], [data-studio-offer="start"] a, #package .pk-links a'
+  )].filter(link => link.origin === destination.origin && link.pathname === destination.pathname)
+    .map(link => ({ link, original: link.href }));
   const basePrice = Number(form.dataset.basePrice);
   const subtotal = form.querySelector('[data-package-subtotal]');
   const totalLabel = form.querySelector('[data-total-label]');
@@ -42,14 +46,14 @@
       currencyField.name = currencyKey;
       currencyField.value = current.get(currencyKey);
     }
-    if (heroLink) {
-      const checkout = new URL(form.action);
+    for (const { link, original } of checkoutLinks) {
+      const checkout = new URL(original);
       if (currencyKey) checkout.searchParams.set(currencyKey, currencyField.value);
       if (selected.size) {
         checkout.searchParams.set('plan', form.elements.plan.value);
         for (const addon of selected) checkout.searchParams.append('addons', addon);
       }
-      heroLink.href = checkout.href;
+      link.href = checkout.href;
     }
 
     const { currency = 'RUB', rate = 1 } = window.devlarionRegion || {};

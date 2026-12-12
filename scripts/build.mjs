@@ -51,6 +51,7 @@ const ribbonSheets = Object.fromEntries(["wide", "compact"].map(size => [
   size, Array.from({length: 15}, (_, page) => `ribbon/${size}-${String(page).padStart(2, "0")}.webp`),
 ]));
 const versionedAssets = await Promise.all([
+  "video/compute-loop.mp4", "video/compute-loop-sm.mp4", "video/compute-loop.jpg",
   "studio-film.css", "studio-film.js", "films/web.mp4", "films/web.webp", "films/keys.mp4", "films/keys.webp", "films/chip.mp4", "films/chip.webp",
   "theme.js", "start.js", "package-builder.js", "v2.js", "v3.js", "v2.css", "brand/fonts.css", "studio.js", "currency.js", "commercial.js", "devlarion-logo.js", "solutions.js", "quiz.js", "payback.js", "portal.js", "shop.js", "shop.css", "shop/copper.webp", "shop/copper.mp4", "viewer3d.js",
   "brand/favicon.ico", "brand/favicon.svg", "brand/favicon-32.png", "brand/favicon-48.png", "brand/apple-touch-icon.png",

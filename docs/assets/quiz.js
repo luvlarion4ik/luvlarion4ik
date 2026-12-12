@@ -40,6 +40,11 @@
     }
   }
 
+  function focusStep(target) {
+    target.focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+
   function showStep(index, focus = true) {
     current = index;
     steps.forEach((step, n) => {
@@ -53,7 +58,7 @@
     back.hidden = index === 0;
     form.querySelector('[data-next]').textContent = index === steps.length - 1
       ? t('Посмотреть оценку', 'See estimate') : t('Дальше', 'Continue');
-    if (focus) steps[index].querySelector('legend').focus();
+    if (focus) focusStep(steps[index].querySelector('legend'));
   }
 
   function inputRate(input, tier) {
@@ -193,7 +198,7 @@
     questions.hidden = true;
     result.hidden = false;
     if (focus) {
-      summary.focus();
+      focusStep(summary);
       goal('quiz_complete');
     }
   }
@@ -224,7 +229,7 @@
     if (questions.hidden || !form.reportValidity()) return;
     if (current === 1 && !checked(services).length) {
       selectionNeeded.hidden = false;
-      services[0].focus();
+      focusStep(services[0]);
       return;
     }
     if (current === 1) applyOptionAvailability();

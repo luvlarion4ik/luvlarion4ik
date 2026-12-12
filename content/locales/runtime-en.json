@@ -107,6 +107,6 @@
   "{units} unit",
   "{units} units",
   "Cluster required",
-  "from {amount} RUB/month",
-  "from {amount} ₽"
+  "from {amount}/month",
+  "Hello! I’d like advice on hardware for {model}, {quant}. Concurrent users: {users}. Estimated memory: {memory}."
 ]

@@ -430,14 +430,6 @@
   display: inline-flex;
 }
 
-.capacity-film video {
-  display: block;
-  max-width: 100%;
-  width: min(100%, 54rem);
-  aspect-ratio: 16 / 9;
-  border-radius: .55rem;
-}
-
 :root:not(.js) .capacity-page :is(.v3d-picks, .calc-grid, .calc-result, .calc-table, #capacity-estimate-title) {
   display: none;
 }

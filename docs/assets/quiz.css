@@ -1,4 +1,5 @@
 .estimate-form {
+  scroll-margin-block-start: -.75rem;
   padding: clamp(1.15rem, 3vw, 2.5rem);
   background: var(--surface);
   border: 1px solid var(--rule);
@@ -82,7 +83,7 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-[data-selection-needed] { margin: -.65rem 0 1rem; color: var(--accent); }
+[data-selection-needed] { margin-top: .65rem; color: var(--accent); }
 .quiz-breakdown { margin: 1.15rem 0; }
 .quiz-breakdown div {
   display: grid;

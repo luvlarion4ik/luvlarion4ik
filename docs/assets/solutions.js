@@ -201,6 +201,7 @@ if (segmentCards.length) {
 
 function redirectLegacySegment() {
   const id = location.hash.slice(1);
+  if (!id) return;
   const route = document.getElementById(id)?.dataset.legacySegment;
   if (!route) return;
   const target = new URL(route, location.href);
@@ -277,32 +278,62 @@ if (servicesMenu) {
   });
 }
 
+// Animate an intentional disclosure, never search results or restored deep links.
+document.addEventListener('click', event => {
+  const summary = event.target.closest('.svc-branch summary, .audience-section summary');
+  if (!summary || !event.detail || summary.parentElement.open || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  requestAnimationFrame(() => {
+    if (!summary.parentElement.open) return;
+    summary.nextElementSibling?.animate([{ opacity: .4, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
+  });
+});
+
 const serviceDirectory = document.querySelector('[data-svc]');
 if (serviceDirectory) {
   const input = serviceDirectory.querySelector('[data-svc-search]');
   const empty = serviceDirectory.querySelector('[data-svc-none]');
-  const normalize = value => value.normalize('NFKC').toLowerCase().replaceAll('ё', 'е')
+  const clear = serviceDirectory.querySelector('[data-svc-clear]');
+  const results = serviceDirectory.querySelector('[data-svc-results]');
+  const normalize = value => value.normalize('NFD').toLowerCase().replace(/\p{M}+/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const aliases = {
+    website: 'сайт сайты разработка лендинг редизайн интернет магазин landing page ecommerce e commerce',
+    'telegram-bot': 'телеграм телеграмм тг tg чатбот чат бот chatbot',
+    'private-ai': 'нейросеть нейросети локальный искусственный интеллект llm on premise',
+    'ai-assistant': 'нейросеть нейросети чатбот чат бот chatbot copilot',
+    hardware: 'видеокарты видеокарта серверы nvidia graphics card grafikkarte carte graphique tarjeta grafica',
+    compute: 'аренда видеокарты память vram nvidia',
+    seo: 'сео поисковое продвижение',
+  };
   const groups = [...serviceDirectory.querySelectorAll('.svc-branch')].map(branch => ({
     branch,
     details: branch.querySelector('details'),
     count: branch.querySelector('summary em'),
     name: normalize(branch.querySelector('.svc-name').textContent),
-    items: [...branch.querySelectorAll('.svc-leaves li')].map(item => ({
-      item, text: normalize([...item.querySelector('a').children].map(el => el.textContent).join(' ')),
-    })),
+    items: [...branch.querySelectorAll('.svc-leaves li')].map(item => {
+      const link = item.querySelector('a');
+      const route = link.pathname.split('/').at(-2);
+      const text = normalize([...link.children].map(el => el.textContent).join(' ') + ' ' + (aliases[route] || ''));
+      return { item, link, text };
+    }),
   }));
 
   let filtering = false;
+  let singleMatch;
   function filterDirectory() {
     const query = normalize(input.value);
+    const words = query.split(' ');
     let total = 0;
     for (const group of groups) {
       if (!filtering) group.wasOpen = group.details.open;
       let matches = 0;
-      for (const { item, text } of group.items) {
-        item.hidden = !group.name.includes(query) && !text.includes(query);
-        if (!item.hidden) matches++;
+      for (const { item, link, text } of group.items) {
+        item.hidden = !group.name.includes(query) && !words.every(word => text.includes(word));
+        if (!item.hidden) {
+          matches++;
+          singleMatch = link;
+        }
       }
       group.branch.hidden = !matches;
       group.details.open = query ? !!matches : group.wasOpen;
@@ -310,10 +341,30 @@ if (serviceDirectory) {
       total += matches;
     }
     filtering = !!query;
+    if (!filtering || total !== 1) singleMatch = null;
+    clear.hidden = !input.value;
+    results.hidden = !filtering || !total;
+    results.querySelector('b').textContent = total;
     empty.hidden = !!total;
   }
+  function clearSearch() {
+    input.value = '';
+    filterDirectory();
+    input.focus({ preventScroll: true });
+  }
   input.addEventListener('input', filterDirectory);
-  input.closest('label').hidden = false;
+  input.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && input.value) {
+      event.preventDefault();
+      clearSearch();
+    } else if (event.key === 'Enter' && singleMatch) {
+      event.preventDefault();
+      singleMatch.click();
+    }
+  });
+  clear.addEventListener('click', clearSearch);
+  input.closest('.svc-search').hidden = false;
   if (input.value) filterDirectory();
 
   function revealGroup() {

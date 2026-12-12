@@ -1,6 +1,7 @@
 const films = {
   'website/': { id: 'web', ru: 'Сайт Orient Logic на ноутбуке и телефоне', en: 'Orient Logic on desktop and mobile' },
-  '': { id: 'keys', manual: true, ru: 'Анимация клавиатуры', en: 'Keyboard animation' },
+  '': { id: 'keys', ru: 'Анимация клавиатуры', en: 'Keyboard animation' },
+  'compute/': { id: 'compute-loop', ru: 'Видеообзор оборудования', en: 'Hardware video overview' },
   'private-ai/': { id: 'chip', ru: 'Анимация процессора', en: 'Processor animation' },
 };
 
@@ -15,9 +16,12 @@ export function filmControl(label, className = 'film-toggle') {
 export function renderStudioFilm(lang, route, asset) {
   const film = films[route];
   if (!film) return '';
-  const src = `${asset}films/${film.id}`;
-  return `<div class="studio-film" data-studio-film${film.manual ? ' data-manual-play' : ''}>
-    <video preload="none" data-src="${src}.mp4" poster="${src}.webp" width="1104" height="760" muted playsinline loop aria-hidden="true"></video>
+  const overview = route === 'compute/';
+  const src = `${asset}${overview ? 'video' : 'films'}/${film.id}`;
+  const compact = overview ? ` data-compact-src="${src}-sm.mp4"` : '';
+  return `<div class="studio-film" data-studio-film>
+    <video preload="none" data-src="${src}.mp4"${compact} poster="${src}.${overview ? 'jpg' : 'webp'}"
+      width="${overview ? 1280 : 1104}" height="${overview ? 720 : 760}" muted playsinline loop aria-hidden="true"></video>
     ${filmControl(film[lang])}
   </div>`;
 }

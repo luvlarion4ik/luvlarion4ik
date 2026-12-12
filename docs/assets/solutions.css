@@ -462,8 +462,8 @@ header .bar nav .services-guides a:first-child {color:var(--accent)}
 .services-guides {grid-column:1/-1;display:flex;gap:.45rem 1.4rem;align-items:center;padding:.5rem 1.45rem;border-top:1px solid var(--rule);font-size:.875rem}
 .services-guides a:first-child {margin-right:auto; font-weight:600}
 @media (prefers-reduced-motion:no-preference) {
-  .services-nav[open] .services-nav-links {animation:service-reveal .19s var(--ease)}
-  .services-nav[open] [role=tabpanel]:not([hidden]) {animation:service-reveal .16s var(--ease)}
+  .services-nav[open]:not(:has(:focus-visible)) .services-nav-links {animation:service-reveal .19s var(--ease)}
+  .services-nav[open]:not(:has(:focus-visible)) [role=tabpanel]:not([hidden]) {animation:service-reveal .16s var(--ease)}
   .services-nav > summary svg,.services-lists a::after {transition:transform .18s var(--ease), opacity .18s}
   .services-tabs button {transition:background .15s, color .15s}
   @keyframes service-reveal {from {opacity:.55;transform:translateY(-5px)}}
@@ -930,8 +930,11 @@ dialog.shop-cart::backdrop {background:rgba(8,10,12,.5)}
 .calc-total,.calc-matrix {padding:1.3rem;border:1px solid var(--rule);border-radius:18px;background:var(--surface)}
 .calc-total small,.calc-matrix small {display:block;color:var(--sub);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
 .calc-total b {display:block;margin:.3rem 0 .8rem;font:400 clamp(2.6rem,6vw,4rem)/1 Georgia,serif;color:var(--accent)}
-.calc-bars {display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--paper)}
-.calc-bars i {transition:flex-basis .6s cubic-bezier(.2,.8,.2,1)}
+.calc-bars {position:relative;height:12px;border-radius:99px;overflow:hidden;background:var(--paper)}
+.calc-bars i {position:absolute;inset:0;transform-origin:left}
+@media (prefers-reduced-motion:no-preference) {
+  .animate-bars .calc-bars i {transition:transform .18s cubic-bezier(.23,1,.32,1)}
+}
 .calc-bars [data-bar=w] {background:var(--accent)}
 .calc-bars [data-bar=k] {background:color-mix(in srgb,var(--accent) 50%,#7fc495)}
 .calc-bars [data-bar=o] {background:var(--rule)}
@@ -962,6 +965,12 @@ dialog.shop-cart::backdrop {background:rgba(8,10,12,.5)}
 .svc-layout .service-growth-map:hover {color:var(--ink);text-decoration:underline;text-underline-offset:.25em}
 .svc-search {max-width:none;margin-bottom:1rem}
 .svc-search[hidden] {display:none}
+.svc-search input::-webkit-search-cancel-button {display:none}
+.svc-search input:not(:placeholder-shown) {padding-right:5rem}
+.svc-search-tools {position:absolute;inset:0 .35rem 0 auto;display:flex;align-items:center;color:var(--sub)}
+.svc-search-tools b {font-weight:500;font-size:.88rem;font-variant-numeric:tabular-nums}
+.svc-search-tools button {background:none;border:0;color:inherit;width:44px;height:44px;font:inherit;font-size:1.55rem;line-height:1;cursor:pointer;border-radius:50%}
+.svc-search-tools button:focus-visible {outline:2px solid var(--accent)}
 .svc-search input {min-height:3.5rem;background:var(--paper);border-color:var(--rule-strong)}
 .svc-tree,.svc-leaves {list-style:none;padding:0;margin:0}
 .svc-branch details {padding:0;border:0;border-bottom:1px solid var(--rule-strong)}
@@ -1015,7 +1024,6 @@ dialog.shop-cart::backdrop {background:rgba(8,10,12,.5)}
 @media (prefers-reduced-motion:no-preference) {
   .svc-num {transition:transform .25s var(--ease)}
   .svc-name,.svc-leaves strong {transition:color .2s}
-  .svc-branch details[open] .svc-leaves {animation:solution-enter .2s ease-out}
   .svc-directory + .studio-offers article {transition:background .22s,box-shadow .22s}
 }
 
