@@ -4156,5 +4156,11 @@
   "Quote ID · Sent on · Next contact · Customer reply · Outcome": "Presupuesto · Enviado · Próximo contacto · Respuesta · Resultado",
   "Date · Total bookings · Attended · Rescheduled · Cancelled · No-shows · Refilled slots": "Fecha · Reservas · Asistencias · Cambios · Cancelaciones · Ausencias · Huecos cubiertos",
   "Date · Checkout started · Delivery selected · Payment attempted · Paid": "Fecha · Inicio de compra · Envío elegido · Intentos de pago · Pagos",
-  "Date · Channel · Enquiry time · First reply · Owner · Outcome": "Fecha · Canal · Hora de consulta · Primera respuesta · Responsable · Resultado"
+  "Date · Channel · Enquiry time · First reply · Owner · Outcome": "Fecha · Canal · Hora de consulta · Primera respuesta · Responsable · Resultado",
+  "Studio example": "Ejemplo del estudio",
+  "Put a short list of popular items and prices at the start of the queue so customers can choose before reaching the till.": "Pon los productos más pedidos y sus precios al principio de la cola para que el cliente elija antes de llegar a caja.",
+  "“I’ve sent the quote. Would tomorrow afternoon or evening work better to go over the options?”": "«Te he enviado el presupuesto. ¿Te viene mejor revisar las opciones mañana por la tarde o por la noche?»",
+  "“See you tomorrow at [time]. If your plans change, reply ‘Reschedule’ and we’ll offer another time.”": "«Te esperamos mañana a las [hora]. Si cambian tus planes, responde “Cambiar” y te propondremos otra hora».",
+  "If checkout requires an account, offer guest checkout. Invite buyers to create an account after purchase.": "Si la tienda exige una cuenta antes del pago, permite comprar como invitado y ofrece el registro tras la compra.",
+  "Assign someone to check incoming requests at the start of each shift. Hand unanswered requests over to the next shift.": "Asigna a alguien la revisión de mensajes al inicio del turno y pasa las consultas pendientes al siguiente turno."
 }

@@ -96,6 +96,7 @@ async function run(browser, width, demo) {
       assert.equal(await variant('auto').getAttribute('aria-pressed'), 'true', 'Keep the chosen scenario');
       assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) < 6, 'The AI reply must not scroll the page');
       assert.ok(await variant('auto').evaluate(el => document.activeElement === el), 'Keep keyboard focus on the scenario');
+      assert.match(await first('.gm-action-example').innerText(), /меню с ценами/);
       await first('[data-gm-action="copy-columns"]').click();
       const columns = await page.evaluate(() => window.testColumns);
       assert.ok(columns.split('\t').length >= 4 && columns.includes('очередь'), 'Reusable spreadsheet columns match the bottleneck');

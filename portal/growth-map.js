@@ -5,6 +5,12 @@
   const gm = (typeof window === 'object' ? window : globalThis).DevlarionGM ??= {};
   const copy = {
     "ru": {
+      "tip.title": "Пример от студии",
+      "tip.counter_wait": "Поставьте в начале очереди меню с ценами на самые частые заказы. Так гости смогут выбрать до кассы.",
+      "tip.quote_followup": "«Я отправил расчёт. Удобно обсудить варианты завтра после обеда или лучше вечером?»",
+      "tip.missed_booking": "«Ждём вас завтра в [время]. Если планы изменились, ответьте „Перенос“, и мы предложим другое время».",
+      "tip.cart_abandon": "Если магазин требует создать аккаунт до оплаты, предложите оформить заказ без регистрации. Создание аккаунта перенесите на экран после покупки.",
+      "tip.slow_first_reply": "Договоритесь, кто проверяет входящие в начале каждой смены. Перед уходом передавайте следующему сотруднику список обращений без ответа.",
       "sheet.copy": "Скопировать столбцы для таблицы",
       "sheet.done": "Скопировано. Вставьте в первую строку таблицы",
       "sheet.counter_wait": "Смена · Встали в очередь · Ушли до заказа · Оформили заказ · Что изменили",
@@ -634,6 +640,12 @@
       "telegram.map": "Карта: {shareUrl}"
     },
     "en": {
+      "tip.title": "Studio example",
+      "tip.counter_wait": "Put a short list of popular items and prices at the start of the queue so customers can choose before reaching the till.",
+      "tip.quote_followup": "“I’ve sent the quote. Would tomorrow afternoon or evening work better to go over the options?”",
+      "tip.missed_booking": "“See you tomorrow at [time]. If your plans change, reply ‘Reschedule’ and we’ll offer another time.”",
+      "tip.cart_abandon": "If checkout requires an account, offer guest checkout. Invite buyers to create an account after purchase.",
+      "tip.slow_first_reply": "Assign someone to check incoming requests at the start of each shift. Hand unanswered requests over to the next shift.",
       "sheet.copy": "Copy spreadsheet columns",
       "sheet.done": "Copied. Paste into the first row of your sheet",
       "sheet.counter_wait": "Shift · Joined the queue · Left before ordering · Ordered · Change tested",

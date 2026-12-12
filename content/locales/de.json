@@ -4156,5 +4156,11 @@
   "Quote ID · Sent on · Next contact · Customer reply · Outcome": "Angebotsnummer · Versanddatum · Nächster Kontakt · Kundenantwort · Ergebnis",
   "Date · Total bookings · Attended · Rescheduled · Cancelled · No-shows · Refilled slots": "Datum · Buchungen · Erschienen · Verschoben · Abgesagt · Ausfälle · Nachbesetzt",
   "Date · Checkout started · Delivery selected · Payment attempted · Paid": "Datum · Kauf begonnen · Versand gewählt · Zahlung versucht · Bezahlt",
-  "Date · Channel · Enquiry time · First reply · Owner · Outcome": "Datum · Kanal · Anfragezeit · Erste Antwort · Zuständig · Ergebnis"
+  "Date · Channel · Enquiry time · First reply · Owner · Outcome": "Datum · Kanal · Anfragezeit · Erste Antwort · Zuständig · Ergebnis",
+  "Studio example": "Beispiel aus dem Studio",
+  "Put a short list of popular items and prices at the start of the queue so customers can choose before reaching the till.": "Zeigen Sie häufig bestellte Produkte mit Preisen am Anfang der Schlange. So können Gäste vor der Kasse auswählen.",
+  "“I’ve sent the quote. Would tomorrow afternoon or evening work better to go over the options?”": "„Das Angebot ist unterwegs. Passt es Ihnen morgen Nachmittag oder abends besser, die Optionen zu besprechen?“",
+  "“See you tomorrow at [time]. If your plans change, reply ‘Reschedule’ and we’ll offer another time.”": "„Wir erwarten Sie morgen um [Uhrzeit]. Wenn sich Ihre Pläne ändern, antworten Sie mit ‚Verschieben‘ und wir bieten einen anderen Termin an.“",
+  "If checkout requires an account, offer guest checkout. Invite buyers to create an account after purchase.": "Falls ein Konto Pflicht ist, lassen Sie Gäste ohne Registrierung bestellen. Bieten Sie die Kontoerstellung erst nach dem Kauf an.",
+  "Assign someone to check incoming requests at the start of each shift. Hand unanswered requests over to the next shift.": "Legen Sie fest, wer zu Schichtbeginn den Posteingang prüft. Übergeben Sie offene Anfragen an die nächste Schicht."
 }

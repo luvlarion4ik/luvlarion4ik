@@ -705,17 +705,22 @@
       const sourceKey = state.aiPending ? 'route.wait' : example ? 'verdict.example' : aiFailed === 'limit' ? 'fast.limit' :
         aiFailed ? 'plan.failed' : ai ? 'plan.ai' : 'plan.local';
       const headline = ai?.headline && fill(ai.headline, salesValues()).trim();
-      const columns = observation() ? '<div class="gm-sheet"><button type="button" class="gm-text-button" data-gm-action="copy-columns" aria-live="polite">' +
+      const focus = observation();
+      const steps = planSteps();
+      const hasMessage = /[«“„]/u.test(steps[1]);
+      const tip = focus && ai && row.leads > 0 && !hasMessage ?
+        '<aside class="gm-action-example"><b>' + text('tip.title') + '</b>' + text('tip.' + focus) + '</aside>' : '';
+      const columns = focus ? '<div class="gm-sheet"><button type="button" class="gm-text-button" data-gm-action="copy-columns" aria-live="polite">' +
         text('sheet.copy') + '</button><textarea hidden readonly rows="2" aria-label="' + text('sheet.copy') + '">' +
-        text('sheet.' + observation()).replaceAll(' · ', '\t') + '</textarea></div>' : '';
+        text('sheet.' + focus).replaceAll(' · ', '\t') + '</textarea></div>' : '';
       return '<div class="gm-verdict-main"><h2 id="gm-result-title" tabindex="-1">' + text('plan.loss') + '</h2>' +
         '<p class="gm-verdict-sum"><strong>' + amountText(row.leaking) + '</strong> ' + text('verdict.unit') + '</p>' +
         flowFigure(text, row, !!profile, n => numbers.format(n)) +
         '<div class="gm-evidence">' + (example ? text('pdf.demo') : text('fast.count', { n: known })) + '</div>' + calc + '</div>' +
         '<div class="gm-plan"><p class="gm-origin">' + (ai ? icon('sparkle') : '') + text(sourceKey) + '</p>' +
         '<h2 tabindex="-1" id="gm-steps-title">' + (headline || text('plan.title')) + '</h2>' + (channel ? '<p class="gm-channel">' + channel + '</p>' : '') +
-        '<ol>' + planSteps().map((item, index) => '<li><div><strong>' +
-          text(['route.measure', 'route.change', 'route.compare'][index]) + '</strong>' + item + (index === 0 ? columns : '') + '</div></li>').join('') + '</ol>' + projection +
+        '<ol>' + steps.map((item, index) => '<li><div><strong>' +
+          text(['route.measure', 'route.change', 'route.compare'][index]) + '</strong>' + item + (index === 0 ? columns : index === 1 ? tip : '') + '</div></li>').join('') + '</ol>' + projection +
         '<div class="gm-plan-actions">' + (example ? button('button', text('mode.demo.back'), { mode: 'restart' }) :
           '<button class="button" type="button" data-gm-action="edit-inputs">' + text('fast.changed') + '</button>') +
         button('gm-text-button', text('plan.map') + icon('arrow'), { 'back-to-map': '' }) + '</div></div>' +

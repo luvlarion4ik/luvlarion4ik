@@ -4156,5 +4156,11 @@
   "Quote ID · Sent on · Next contact · Customer reply · Outcome": "Devis · Date d’envoi · Prochain contact · Réponse · Résultat",
   "Date · Total bookings · Attended · Rescheduled · Cancelled · No-shows · Refilled slots": "Date · Réservations · Présences · Reports · Annulations · Absences · Créneaux réattribués",
   "Date · Checkout started · Delivery selected · Payment attempted · Paid": "Date · Commandes commencées · Livraison choisie · Tentatives de paiement · Paiements",
-  "Date · Channel · Enquiry time · First reply · Owner · Outcome": "Date · Canal · Heure de la demande · Première réponse · Responsable · Résultat"
+  "Date · Channel · Enquiry time · First reply · Owner · Outcome": "Date · Canal · Heure de la demande · Première réponse · Responsable · Résultat",
+  "Studio example": "Exemple du studio",
+  "Put a short list of popular items and prices at the start of the queue so customers can choose before reaching the till.": "Affichez les produits les plus demandés et leurs prix au début de la file pour que les clients choisissent avant la caisse.",
+  "“I’ve sent the quote. Would tomorrow afternoon or evening work better to go over the options?”": "« Je vous ai envoyé le devis. Préférez-vous en discuter demain après-midi ou en soirée ? »",
+  "“See you tomorrow at [time]. If your plans change, reply ‘Reschedule’ and we’ll offer another time.”": "« À demain à [heure]. En cas d’empêchement, répondez “Reporter” et nous vous proposerons un autre créneau. »",
+  "If checkout requires an account, offer guest checkout. Invite buyers to create an account after purchase.": "Si un compte est obligatoire, proposez une commande sans inscription. Invitez le client à créer un compte après l’achat.",
+  "Assign someone to check incoming requests at the start of each shift. Hand unanswered requests over to the next shift.": "Désignez la personne qui relève les messages en début de service. Transmettez les demandes sans réponse à l’équipe suivante."
 }
